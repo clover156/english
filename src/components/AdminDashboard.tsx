@@ -17,6 +17,8 @@ import {
   CalendarClock,
   Copy,
   Check,
+  MessageSquareHeart,
+  Star,
 } from 'lucide-react';
 import {
   CEFR_STAGES,
@@ -37,17 +39,23 @@ import {
   ErrorBankCategory,
   ErrorBankEntry,
   LearnerRecordingItem,
+  LessonReviewDifficulty,
+  LessonReviewRecord,
+  LessonReviewStatus,
+  LessonReviewTag,
   fetchCoachingRequestsAdmin,
   fetchLearnerErrorBank,
   fetchLearnerLessonProgressAdmin,
   fetchLearnerRecordingsAdmin,
   fetchLearnerStatsAdmin,
   fetchLearnersPageAdmin,
+  fetchLessonReviewsAdmin,
   getRecordingDownloadUrl,
   saveLearnerErrorBankAdmin,
   setLearnerStartWeekAdmin,
   tuneFeedbackWithAi,
   updateCoachingRequestStatusAdmin,
+  updateLessonReviewStatusAdmin,
   vnTodayKey,
 } from '../lib/firebase';
 import { speakText } from '../utils/speech';
@@ -60,9 +68,11 @@ interface AdminDashboardProps {
   languageMode: LanguageMode;
 }
 
-type AdminTab = 'learners' | 'coaching';
+type AdminTab = 'learners' | 'coaching' | 'reviews';
 type ProgressFilter = 'all' | 'not_started' | 'in_progress' | 'week1_done';
 type CoachingFilter = 'all' | CoachingRequestStatus;
+type ReviewStatusFilter = 'all' | LessonReviewStatus;
+type ReviewRatingFilter = 'all' | 'low' | 'high';
 
 function formatDateTime(date: Date | null): string {
   if (!date) return '—';
@@ -106,6 +116,27 @@ const COACHING_STATUS_STYLES: Record<CoachingRequestStatus, { vi: string; en: st
   },
 };
 
+const REVIEW_STATUS_LABELS: Record<LessonReviewStatus, { vi: string; en: string }> = {
+  new: { vi: 'Mới nhận', en: 'New' },
+  reviewed: { vi: 'Đã xem', en: 'Reviewed' },
+  resolved: { vi: 'Đã chỉnh bài', en: 'Adjusted' },
+};
+
+const REVIEW_DIFF_LABELS: Record<LessonReviewDifficulty, { vi: string; en: string }> = {
+  too_easy: { vi: 'Hơi dễ', en: 'Too easy' },
+  just_right: { vi: 'Vừa sức', en: 'Just right' },
+  too_hard: { vi: 'Hơi khó', en: 'Too hard' },
+};
+
+const REVIEW_TAG_LABELS: Record<LessonReviewTag, { vi: string; en: string }> = {
+  audio: { vi: 'Giọng đọc / Audio', en: 'Audio' },
+  vocab: { vi: 'Từ vựng & ví dụ', en: 'Vocab' },
+  pronunciation: { vi: 'Chỉnh phát âm', en: 'Pronunciation' },
+  exercises: { vi: 'Bài tập thực hành', en: 'Drills' },
+  pace: { vi: 'Thời lượng bài', en: 'Length' },
+  typo_bug: { vi: 'Lỗi chữ / Giao diện', en: 'Typo / UI' },
+};
+
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminEmail, languageMode }) => {
   const [activeTab, setActiveTab] = useState<AdminTab>('learners');
 
@@ -125,6 +156,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminEmail, lang
   const [coachingNoteDraft, setCoachingNoteDraft] = useState<Record<string, string>>({});
   const [savingReqId, setSavingReqId] = useState<string | null>(null);
   const [copiedContactId, setCopiedContactId] = useState<string | null>(null);
+
+  const [lessonReviews, setLessonReviews] = useState<LessonReviewRecord[]>([]);
+  const [loadingReviews, setLoadingReviews] = useState(true);
+  const [reviewStatusFilter, setReviewStatusFilter] = useState<ReviewStatusFilter>('all');
+  const [reviewRatingFilter, setReviewRatingFilter] = useState<ReviewRatingFilter>('all');
+  const [reviewSearchQuery, setReviewSearchQuery] = useState('');
+  const [reviewNoteDraft, setReviewNoteDraft] = useState<Record<string, string>>({});
+  const [savingReviewId, setSavingReviewId] = useState<string | null>(null);
 
   const [expandedUid, setExpandedUid] = useState<string | null>(null);
   const [detailsByUid, setDetailsByUid] = useState<Record<string, AdminLessonProgressItem[]>>({});
@@ -207,9 +246,29 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminEmail, lang
     await statsPromise;
   }, [loadErrorText]);
 
+  const loadLessonReviews = useCallback(async () => {
+    setLoadingReviews(true);
+    try {
+      const list = await fetchLessonReviewsAdmin(150);
+      setLessonReviews(list);
+      setReviewNoteDraft((prev) => {
+        const next = { ...prev };
+        for (const r of list) {
+          if (next[r.id] === undefined) next[r.id] = r.adminNote;
+        }
+        return next;
+      });
+    } catch (err) {
+      console.error('Admin lesson reviews fetch error:', err);
+    } finally {
+      setLoadingReviews(false);
+    }
+  }, []);
+
   const handleRefreshAll = () => {
     void loadLearners();
     void loadCoachingRequests();
+    void loadLessonReviews();
   };
 
   const loadMoreLearners = async () => {
@@ -235,7 +294,40 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminEmail, lang
   useEffect(() => {
     void loadLearners();
     void loadCoachingRequests();
-  }, [loadLearners, loadCoachingRequests]);
+    void loadLessonReviews();
+  }, [loadLearners, loadCoachingRequests, loadLessonReviews]);
+
+  const handleUpdateReviewStatus = async (
+    review: LessonReviewRecord,
+    nextStatus: LessonReviewStatus
+  ) => {
+    setSavingReviewId(review.id);
+    setErrorMsg(null);
+    const note = reviewNoteDraft[review.id] ?? review.adminNote;
+    try {
+      await updateLessonReviewStatusAdmin({
+        reviewId: review.id,
+        status: nextStatus,
+        adminNote: note,
+      });
+      setLessonReviews((prev) =>
+        prev.map((item) =>
+          item.id === review.id
+            ? { ...item, status: nextStatus, adminNote: note, updatedAt: new Date() }
+            : item
+        )
+      );
+    } catch (err) {
+      console.error('Failed to update lesson review status:', err);
+      setErrorMsg(
+        languageMode === 'en'
+          ? 'Could not update review status right now.'
+          : 'Chưa cập nhật được trạng thái đánh giá tài liệu lúc này.'
+      );
+    } finally {
+      setSavingReviewId(null);
+    }
+  };
 
   const handleUpdateCoachingStatus = async (
     req: CoachingRequestRecord,
@@ -447,6 +539,88 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminEmail, lang
     return coachingRequests.filter((r) => r.status === coachingFilter);
   }, [coachingRequests, coachingFilter]);
 
+  const newReviewsCount = useMemo(
+    () => lessonReviews.filter((r) => r.status === 'new').length,
+    [lessonReviews]
+  );
+
+  const avgReviewRating = useMemo(() => {
+    if (lessonReviews.length === 0) return 0;
+    return lessonReviews.reduce((sum, r) => sum + r.rating, 0) / lessonReviews.length;
+  }, [lessonReviews]);
+
+  const justRightReviewRatio = useMemo(() => {
+    if (lessonReviews.length === 0) return 0;
+    const countRight = lessonReviews.filter((r) => r.difficulty === 'just_right').length;
+    return Math.round((countRight / lessonReviews.length) * 100);
+  }, [lessonReviews]);
+
+  const lowRatingReviewsCount = useMemo(
+    () => lessonReviews.filter((r) => r.rating <= 3).length,
+    [lessonReviews]
+  );
+
+  const filteredReviews = useMemo(() => {
+    const q = reviewSearchQuery.trim().toLowerCase();
+    return lessonReviews.filter((rev) => {
+      if (reviewStatusFilter !== 'all' && rev.status !== reviewStatusFilter) return false;
+      if (reviewRatingFilter === 'low' && rev.rating > 3) return false;
+      if (reviewRatingFilter === 'high' && rev.rating < 4) return false;
+      if (!q) return true;
+      return (
+        rev.lessonTitle.toLowerCase().includes(q) ||
+        rev.lessonId.toLowerCase().includes(q) ||
+        rev.learnerName.toLowerCase().includes(q) ||
+        (rev.learnerEmail && rev.learnerEmail.toLowerCase().includes(q)) ||
+        rev.comment.toLowerCase().includes(q) ||
+        `tuần ${rev.weekNumber}`.includes(q) ||
+        `week ${rev.weekNumber}`.includes(q)
+      );
+    });
+  }, [lessonReviews, reviewStatusFilter, reviewRatingFilter, reviewSearchQuery]);
+
+  const handleExportReviewsCsv = () => {
+    const headers = [
+      'Tuần',
+      'Ngày',
+      'Mã bài',
+      'Tên bài học',
+      'Học viên',
+      'Email',
+      'Số sao',
+      'Độ khó',
+      'Mục góp ý',
+      'Nhận xét chi tiết',
+      'Trạng thái Admin',
+      'Ghi chú Admin',
+      'Thời gian cập nhật',
+    ];
+    const rows = filteredReviews.map((r) => [
+      r.weekNumber,
+      r.dayNumber,
+      r.lessonId,
+      r.lessonTitle,
+      r.learnerName,
+      r.learnerEmail || '',
+      r.rating,
+      REVIEW_DIFF_LABELS[r.difficulty].vi,
+      r.tags.map((t) => REVIEW_TAG_LABELS[t].vi).join('; '),
+      r.comment,
+      REVIEW_STATUS_LABELS[r.status].vi,
+      r.adminNote,
+      formatDateTime(r.updatedAt || r.createdAt),
+    ]);
+    const csvContent =
+      '\uFEFF' + [headers, ...rows].map((row) => row.map(escapeCsvCell).join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `escapeless-danh-gia-tai-lieu-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   const loadedCount = learners.length;
   const totalLearners = serverStats?.totalLearners ?? loadedCount;
   const activeLearners =
@@ -513,10 +687,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminEmail, lang
           <button
             type="button"
             onClick={handleRefreshAll}
-            disabled={loading || loadingCoaching}
+            disabled={loading || loadingCoaching || loadingReviews}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl transition-colors whitespace-nowrap shrink-0"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading || loadingCoaching ? 'animate-spin' : ''}`} />
+            <RefreshCw
+              className={`w-3.5 h-3.5 ${loading || loadingCoaching || loadingReviews ? 'animate-spin' : ''}`}
+            />
             <span>{languageMode === 'en' ? 'Refresh' : 'Làm mới'}</span>
           </button>
 
@@ -531,11 +707,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminEmail, lang
               <span>{languageMode === 'en' ? 'Export CSV' : 'Xuất CSV'}</span>
             </button>
           )}
+
+          {activeTab === 'reviews' && (
+            <button
+              type="button"
+              onClick={handleExportReviewsCsv}
+              disabled={filteredReviews.length === 0}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#10A37F] hover:bg-[#0D8A6B] disabled:bg-slate-300 dark:disabled:bg-slate-700 rounded-xl transition-colors whitespace-nowrap shrink-0"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>{languageMode === 'en' ? 'Export Reviews CSV' : 'Xuất CSV đánh giá'}</span>
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Primary Tab Bar: Learners vs. 1-on-1 Coaching Requests */}
-      <div className="inline-flex items-center gap-1 p-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl">
+      {/* Primary Tab Bar: Learners vs. 1-on-1 Coaching Requests vs. Material Reviews */}
+      <div className="inline-flex flex-wrap items-center gap-1 p-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl">
         <button
           type="button"
           onClick={() => setActiveTab('learners')}
@@ -565,6 +753,26 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminEmail, lang
           {pendingCoachingCount > 0 && (
             <span className="px-1.5 py-0.5 text-[11px] font-mono font-bold rounded-md bg-[#10A37F] text-white">
               {pendingCoachingCount}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('reviews')}
+          className={`inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl transition-colors whitespace-nowrap ${
+            activeTab === 'reviews'
+              ? 'bg-[#18181B] dark:bg-white text-white dark:text-slate-950'
+              : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+          }`}
+        >
+          <MessageSquareHeart className="w-4 h-4 shrink-0" />
+          <span>
+            {languageMode === 'en' ? 'Material Reviews' : 'Đánh giá tài liệu'}
+          </span>
+          {newReviewsCount > 0 && (
+            <span className="px-1.5 py-0.5 text-[11px] font-mono font-bold rounded-md bg-amber-500 text-white">
+              {newReviewsCount}
             </span>
           )}
         </button>
@@ -737,6 +945,303 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminEmail, lang
                               {languageMode === 'en'
                                 ? COACHING_STATUS_STYLES[statusOption].en
                                 : COACHING_STATUS_STYLES[statusOption].vi}
+                            </button>
+                          )
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* TAB 3: POST-LESSON MATERIAL REVIEWS & FEEDBACK */}
+      {activeTab === 'reviews' && (
+        <section className="space-y-4">
+          {/* 4-Column Quality Summary Strip */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-1">
+              <div className="text-xs text-slate-500 dark:text-slate-400">
+                {languageMode === 'en' ? 'Total Reviews' : 'Tổng đánh giá'}
+              </div>
+              <div className="text-2xl font-mono tabular-nums font-bold text-slate-900 dark:text-white">
+                {lessonReviews.length}
+              </div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">
+                {languageMode === 'en' ? `${newReviewsCount} unread new` : `${newReviewsCount} góp ý mới chưa xem`}
+              </div>
+            </div>
+
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-1">
+              <div className="text-xs text-slate-500 dark:text-slate-400">
+                {languageMode === 'en' ? 'Average Score' : 'Điểm trung bình'}
+              </div>
+              <div className="text-2xl font-mono tabular-nums font-bold text-amber-600 dark:text-amber-400">
+                {lessonReviews.length > 0 ? `${avgReviewRating.toFixed(1)} / 5` : '—'}
+              </div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">
+                {languageMode === 'en' ? 'across all rated lessons' : 'trên toàn bộ bài đã đánh giá'}
+              </div>
+            </div>
+
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-1">
+              <div className="text-xs text-slate-500 dark:text-slate-400">
+                {languageMode === 'en' ? '“Just Right” Pace' : 'Tỷ lệ vừa sức'}
+              </div>
+              <div className="text-2xl font-mono tabular-nums font-bold text-[#047857] dark:text-emerald-400">
+                {lessonReviews.length > 0 ? `${justRightReviewRatio}%` : '—'}
+              </div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">
+                {languageMode === 'en' ? 'learners say level fits well' : 'học viên thấy độ khó hợp lý'}
+              </div>
+            </div>
+
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-1">
+              <div className="text-xs text-slate-500 dark:text-slate-400">
+                {languageMode === 'en' ? 'Needs Attention (≤ 3★)' : 'Cần chú ý (≤ 3 sao)'}
+              </div>
+              <div className="text-2xl font-mono tabular-nums font-bold text-rose-600 dark:text-rose-400">
+                {lowRatingReviewsCount}
+              </div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">
+                {languageMode === 'en' ? 'priority lessons to refine' : 'bài ưu tiên xem để tinh chỉnh'}
+              </div>
+            </div>
+          </div>
+
+          {/* Search & Filters */}
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="relative flex-1 min-w-[220px]">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={reviewSearchQuery}
+                onChange={(e) => setReviewSearchQuery(e.target.value)}
+                placeholder={
+                  languageMode === 'en'
+                    ? 'Search by week, lesson, learner, or comment…'
+                    : 'Tìm theo tuần, tên bài, học viên hoặc nội dung góp ý…'
+                }
+                className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-[#10A37F]"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
+                {(
+                  [
+                    { id: 'all', vi: 'Tất cả', en: 'All' },
+                    { id: 'new', vi: 'Mới nhận', en: 'New' },
+                    { id: 'reviewed', vi: 'Đã xem', en: 'Reviewed' },
+                    { id: 'resolved', vi: 'Đã chỉnh bài', en: 'Adjusted' },
+                  ] as { id: ReviewStatusFilter; vi: string; en: string }[]
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setReviewStatusFilter(tab.id)}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
+                      reviewStatusFilter === tab.id
+                        ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-white shadow-2xs'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {languageMode === 'en' ? tab.en : tab.vi}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
+                {(
+                  [
+                    { id: 'all', vi: 'Mọi sao', en: 'All ★' },
+                    { id: 'low', vi: '≤ 3 sao', en: '≤ 3★' },
+                    { id: 'high', vi: '4–5 sao', en: '4–5★' },
+                  ] as { id: ReviewRatingFilter; vi: string; en: string }[]
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setReviewRatingFilter(tab.id)}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
+                      reviewRatingFilter === tab.id
+                        ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-white shadow-2xs'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {languageMode === 'en' ? tab.en : tab.vi}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {loadingReviews ? (
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-12 flex items-center justify-center gap-2.5 text-sm text-slate-500 dark:text-slate-400">
+              <Loader2 className="w-4 h-4 animate-spin text-[#10A37F]" />
+              <span>
+                {languageMode === 'en'
+                  ? 'Loading lesson material reviews…'
+                  : 'Đang tải danh sách đánh giá tài liệu…'}
+              </span>
+            </div>
+          ) : filteredReviews.length === 0 ? (
+            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-12 text-center space-y-2">
+              <MessageSquareHeart className="w-7 h-7 text-slate-300 dark:text-slate-600 mx-auto" />
+              <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+                {languageMode === 'en'
+                  ? 'No material reviews in this filter yet'
+                  : 'Chưa có đánh giá tài liệu nào trong bộ lọc này'}
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {languageMode === 'en'
+                  ? 'As soon as learners rate a lesson at the bottom of the page, their feedback appears here.'
+                  : 'Ngay khi học viên chấm sao và gửi góp ý ở cuối mỗi bài học, nội dung sẽ hiện trực tiếp tại đây.'}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {filteredReviews.map((rev) => {
+                const diffLabel = REVIEW_DIFF_LABELS[rev.difficulty];
+                const statusLabel = REVIEW_STATUS_LABELS[rev.status];
+
+                return (
+                  <div
+                    key={rev.id}
+                    className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-3.5"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                          <span className="font-mono font-semibold text-[#00897B] dark:text-emerald-400">
+                            {languageMode === 'en'
+                              ? `Week ${rev.weekNumber} · Day ${rev.dayNumber}`
+                              : `Tuần ${rev.weekNumber} · Ngày ${rev.dayNumber}`}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-mono">{rev.lessonId}</span>
+                          <span aria-hidden="true">·</span>
+                          <span
+                            className={`font-semibold ${
+                              rev.status === 'new'
+                                ? 'text-amber-600 dark:text-amber-400'
+                                : rev.status === 'resolved'
+                                  ? 'text-[#047857] dark:text-emerald-400'
+                                  : 'text-slate-600 dark:text-slate-300'
+                            }`}
+                          >
+                            {languageMode === 'en' ? statusLabel.en : statusLabel.vi}
+                          </span>
+                        </div>
+
+                        <h3 className="text-base font-bold text-slate-900 dark:text-white leading-snug">
+                          {rev.lessonTitle || rev.lessonId}
+                        </h3>
+
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                          <span className="font-semibold text-slate-800 dark:text-slate-100">
+                            {rev.learnerName}
+                          </span>
+                          {rev.learnerEmail && (
+                            <>
+                              <span aria-hidden="true" className="text-slate-400">·</span>
+                              <span className="font-mono text-slate-500 dark:text-slate-400">
+                                {rev.learnerEmail}
+                              </span>
+                            </>
+                          )}
+                          <span aria-hidden="true" className="text-slate-400">·</span>
+                          <span className="text-slate-500 dark:text-slate-400">
+                            {formatDateTime(rev.updatedAt || rev.createdAt)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col sm:items-end gap-1 shrink-0">
+                        <div className="inline-flex items-center gap-1 text-amber-500">
+                          {[1, 2, 3, 4, 5].map((s) => (
+                            <Star
+                              key={s}
+                              className={`w-4 h-4 ${
+                                s <= rev.rating
+                                  ? 'fill-current'
+                                  : 'text-slate-200 dark:text-slate-700'
+                              }`}
+                            />
+                          ))}
+                          <span className="ml-1 text-xs font-mono font-bold text-slate-800 dark:text-slate-100">
+                            {rev.rating}/5
+                          </span>
+                        </div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400">
+                          <span
+                            className={`font-semibold ${
+                              rev.difficulty === 'too_hard'
+                                ? 'text-rose-600 dark:text-rose-400'
+                                : rev.difficulty === 'too_easy'
+                                  ? 'text-sky-600 dark:text-sky-400'
+                                  : 'text-[#047857] dark:text-emerald-400'
+                            }`}
+                          >
+                            {languageMode === 'en' ? diffLabel.en : diffLabel.vi}
+                          </span>
+                          {rev.tags.length > 0 && (
+                            <span>
+                              {' · '}
+                              {rev.tags
+                                .map((t) =>
+                                  languageMode === 'en'
+                                    ? REVIEW_TAG_LABELS[t].en
+                                    : REVIEW_TAG_LABELS[t].vi
+                                )
+                                .join(' · ')}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {rev.comment && (
+                      <div className="bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 rounded-xl px-4 py-3 text-sm text-slate-800 dark:text-slate-200 leading-relaxed">
+                        “{rev.comment}”
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <input
+                        type="text"
+                        maxLength={500}
+                        value={reviewNoteDraft[rev.id] ?? rev.adminNote}
+                        onChange={(e) =>
+                          setReviewNoteDraft((prev) => ({ ...prev, [rev.id]: e.target.value }))
+                        }
+                        placeholder={
+                          languageMode === 'en'
+                            ? 'Admin note (e.g. simplified pattern 2, re-checked IPA)…'
+                            : 'Ghi chú chỉnh sửa của Admin (vd: đã bổ sung ví dụ dễ hơn ở mục 03)…'
+                        }
+                        className="flex-1 min-w-[220px] px-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-[#10A37F]"
+                      />
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {(['new', 'reviewed', 'resolved'] as LessonReviewStatus[]).map(
+                          (statusOption) => (
+                            <button
+                              key={statusOption}
+                              type="button"
+                              disabled={savingReviewId === rev.id}
+                              onClick={() => handleUpdateReviewStatus(rev, statusOption)}
+                              className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap ${
+                                rev.status === statusOption
+                                  ? 'bg-[#18181B] dark:bg-white text-white dark:text-slate-950 border-transparent'
+                                  : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
+                              }`}
+                            >
+                              {languageMode === 'en'
+                                ? REVIEW_STATUS_LABELS[statusOption].en
+                                : REVIEW_STATUS_LABELS[statusOption].vi}
                             </button>
                           )
                         )}

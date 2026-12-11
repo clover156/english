@@ -226,6 +226,82 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidLessonReview(data) {
+      return data.keys().hasAll([
+          'userId',
+          'learnerName',
+          'lessonId',
+          'weekNumber',
+          'dayNumber',
+          'lessonTitle',
+          'rating',
+          'difficulty',
+          'tags',
+          'comment',
+          'languageMode',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'learnerName',
+          'learnerEmail',
+          'lessonId',
+          'weekNumber',
+          'dayNumber',
+          'lessonTitle',
+          'rating',
+          'difficulty',
+          'tags',
+          'comment',
+          'languageMode',
+          'status',
+          'adminNote',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId is string
+        && isValidId(data.userId)
+        && data.learnerName is string
+        && data.learnerName.size() >= 1
+        && data.learnerName.size() <= 100
+        && (!('learnerEmail' in data) || (
+          data.learnerEmail is string
+          && data.learnerEmail.size() <= 254
+        ))
+        && data.lessonId is string
+        && isValidLessonId(data.lessonId)
+        && data.weekNumber is int
+        && data.weekNumber >= 1
+        && data.weekNumber <= 596
+        && data.dayNumber is int
+        && data.dayNumber >= 1
+        && data.dayNumber <= 7
+        && data.lessonTitle is string
+        && data.lessonTitle.size() >= 1
+        && data.lessonTitle.size() <= 160
+        && data.rating is int
+        && data.rating >= 1
+        && data.rating <= 5
+        && data.difficulty is string
+        && data.difficulty in ['too_easy', 'just_right', 'too_hard']
+        && data.tags is list
+        && data.tags.size() <= 6
+        && data.comment is string
+        && data.comment.size() <= 800
+        && data.languageMode is string
+        && data.languageMode in ['bilingual', 'vi', 'en']
+        && data.status is string
+        && data.status in ['new', 'reviewed', 'resolved']
+        && (!('adminNote' in data) || (
+          data.adminNote is string
+          && data.adminNote.size() <= 500
+        ))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     // Collection: /admins/{adminId} (Server/Console-managed only; client cannot escalate)
     match /admins/{adminId} {
       allow get: if isOwner(adminId) && isValidId(adminId);
@@ -475,6 +551,52 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt']);
+
+      allow delete: if false;
+    }
+
+    // Collection: /lessonReviews/{reviewId}
+    // Post-lesson material ratings & learner feedback: verified learners create/update
+    // their own review per lesson, verified admins read all and update status/adminNote.
+    match /lessonReviews/{reviewId} {
+      allow get: if isValidId(reviewId) && (
+        isAdmin()
+        || (isSignedIn() && resource.data.userId == request.auth.uid)
+      );
+
+      allow list: if isAdmin()
+        || (isSignedIn() && resource.data.userId == request.auth.uid);
+
+      allow create: if isVerifiedUser()
+        && isValidId(reviewId)
+        && isValidLessonReview(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'new'
+        && !('adminNote' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if (
+        isVerifiedUser()
+        && isValidId(reviewId)
+        && isValidLessonReview(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().lessonId == existing().lessonId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().status == 'new'
+        && incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'difficulty', 'tags', 'comment', 'languageMode', 'learnerName', 'status', 'updatedAt'])
+      ) || (
+        isAdmin()
+        && isValidId(reviewId)
+        && isValidLessonReview(incoming())
+        && incoming().userId == existing().userId
+        && incoming().lessonId == existing().lessonId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt'])
+      );
 
       allow delete: if false;
     }

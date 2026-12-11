@@ -51,25 +51,25 @@ export const SelfAssessmentRubric: React.FC<SelfAssessmentRubricProps> = ({
   ];
 
   return (
-    <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+    <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
-          <div className="text-xs text-slate-500">
+          <div className="text-xs font-semibold text-[#00897B] dark:text-emerald-400">
             {languageMode === 'en'
               ? 'End-of-Week Check-In · See how confident you feel'
-              : 'Tự chấm sau tuần đầu tiên · Xem mình đã tự tin tới đâu nhé'}
+              : 'Tự chấm cuối tuần · Xem mình đã tự tin tới đâu nhé'}
           </div>
-          <h3 className="text-xl font-semibold text-slate-900">
+          <h3 className="text-xl font-bold text-slate-900 dark:text-white">
             {languageMode === 'en' ? title.en : title.vi}
           </h3>
         </div>
 
         <div className="flex items-center gap-4">
           <div className="text-right">
-            <div className="text-xs text-slate-500">
+            <div className="text-xs text-slate-500 dark:text-slate-400">
               {languageMode === 'en' ? 'Your Score' : 'Điểm của bạn'}
             </div>
-            <div className="text-2xl font-mono tabular-nums font-semibold text-slate-900">
+            <div className="text-2xl font-mono tabular-nums font-semibold text-slate-900 dark:text-white">
               {totalScore}
               <span className="text-sm text-slate-400">/{maxTotal}</span>
             </div>
@@ -80,7 +80,7 @@ export const SelfAssessmentRubric: React.FC<SelfAssessmentRubricProps> = ({
               type="button"
               onClick={resetScores}
               aria-label="Reset rubric"
-              className="p-2 text-slate-500 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
+              className="p-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors"
             >
               <RotateCcw className="w-4 h-4" />
             </button>
@@ -89,16 +89,16 @@ export const SelfAssessmentRubric: React.FC<SelfAssessmentRubricProps> = ({
       </div>
 
       {/* Criteria rows */}
-      <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg overflow-hidden">
+      <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
         {criteria.map((item) => {
           const selected = scores[item.id];
           return (
-            <div key={item.id} className="p-4 bg-white space-y-3">
+            <div key={item.id} className="p-4 bg-white dark:bg-slate-900 space-y-3">
               <div className="space-y-0.5">
-                <p className="text-sm font-semibold text-slate-900">
+                <p className="text-sm font-semibold text-slate-900 dark:text-white">
                   {languageMode === 'en' ? item.label.en : item.label.vi}
                 </p>
-                <p className="text-xs text-slate-600">
+                <p className="text-xs text-slate-600 dark:text-slate-300">
                   {languageMode === 'en' ? item.description.en : item.description.vi}
                 </p>
               </div>

@@ -283,55 +283,84 @@ async function loadAudioUrl(
       return url;
     }
 
-    const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 12_000);
-    let res: Response;
-    try {
-      res = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(body),
-        signal: controller.signal,
-      });
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') {
-        throw new Error(defaultError);
-      }
-      throw err;
-    } finally {
-      window.clearTimeout(timeoutId);
-    }
-
-    if (!res.ok) {
-      let errText = defaultError;
-      let code: string | undefined;
+    let lastError: Error = new Error(defaultError);
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 15_000);
       try {
-        const data = await res.json();
-        if (data?.error) errText = data.error;
-        code = data?.code;
-      } catch {
-        // ignore JSON parse error
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(body),
+          signal: controller.signal,
+        });
+
+        if (!res.ok) {
+          let errText = defaultError;
+          let code: string | undefined;
+          try {
+            const data = await res.json();
+            if (data?.error) errText = data.error;
+            code = data?.code;
+          } catch {
+            // ignore JSON parse error
+          }
+          if (res.status === 401 || code === 'AUTH_REQUIRED') {
+            throw new TtsAuthRequiredError(errText);
+          }
+          lastError = new Error(errText);
+          // Retry once on transient 5xx / timeout errors
+          if (attempt === 0 && res.status >= 500) {
+            await new Promise((r) => window.setTimeout(r, 350));
+            continue;
+          }
+          throw lastError;
+        }
+
+        const contentType = (res.headers.get('content-type') || '').toLowerCase();
+        if (!contentType.startsWith('audio/')) {
+          lastError = new Error(defaultError);
+          if (attempt === 0) {
+            await new Promise((r) => window.setTimeout(r, 350));
+            continue;
+          }
+          throw lastError;
+        }
+
+        const blob = await res.blob();
+        if (blob.size === 0) {
+          lastError = new Error(defaultError);
+          if (attempt === 0) {
+            await new Promise((r) => window.setTimeout(r, 350));
+            continue;
+          }
+          throw lastError;
+        }
+
+        void persistentPut(key, blob);
+        const url = URL.createObjectURL(blob);
+        blobUrlCache.set(key, url);
+        return url;
+      } catch (err) {
+        if (err instanceof TtsAuthRequiredError) throw err;
+        lastError =
+          err instanceof DOMException && err.name === 'AbortError'
+            ? new Error(defaultError)
+            : err instanceof Error
+              ? err
+              : new Error(defaultError);
+        if (attempt === 0) {
+          await new Promise((r) => window.setTimeout(r, 350));
+          continue;
+        }
+        throw lastError;
+      } finally {
+        window.clearTimeout(timeoutId);
       }
-      if (res.status === 401 || code === 'AUTH_REQUIRED') throw new TtsAuthRequiredError(errText);
-      throw new Error(errText);
     }
-
-    const contentType = (res.headers.get('content-type') || '').toLowerCase();
-    if (!contentType.startsWith('audio/')) {
-      throw new Error(defaultError);
-    }
-
-    const blob = await res.blob();
-    if (blob.size === 0) {
-      throw new Error(defaultError);
-    }
-
-    void persistentPut(key, blob);
-    const url = URL.createObjectURL(blob);
-    blobUrlCache.set(key, url);
-    return url;
+    throw lastError;
   })();
 
   inFlightRequests.set(key, promise);
@@ -444,17 +473,28 @@ function speakWithBrowserVoice(
 
   const voices = synth.getVoices().length > 0 ? synth.getVoices() : cachedSynthVoices;
   const preferMale = voiceName === 'Puck' || voiceName === 'Charon';
-  const maleHints = /(daniel|alex|aaron|arthur|fred|ralph|oliver|ryan|andrew|guy|david|mark|male)/i;
-  const femaleHints = /(samantha|ava|allison|susan|victoria|karen|serena|kate|martha|libby|jenny|zira|female)/i;
+  // Strictly ban legacy robotic / novelty OS voices so fallback never sounds mechanical
+  const roboticBanRe =
+    /(fred|ralph|albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|junior|kathy|organ|princess|superstar|trinoids|whisper|wobbles|zarvox|espeak|compact|eloquence|reed|shelley|sandy|grandma|grandpa|eddy|flo|rocko)/i;
+  const naturalQualityRe =
+    /(natural|neural|online|enhanced|premium|siri|google us english|google uk english)/i;
+  const maleHints = /(daniel|alex|aaron|arthur|oliver|ryan|andrew|guy|brian|jamie|male)/i;
+  const femaleHints =
+    /(ava|samantha|allison|emma|victoria|karen|serena|kate|martha|libby|jenny|zoe|aria|female)/i;
   const genderHints = preferMale ? maleHints : femaleHints;
 
-  const langVoices = voices.filter((v) => v.lang.toLowerCase().startsWith(targetLang.toLowerCase()));
-  const enVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('en'));
-  const enVoice =
-    langVoices.find((v) => genderHints.test(v.name)) ||
-    langVoices[0] ||
-    enVoices.find((v) => genderHints.test(v.name)) ||
-    enVoices[0];
+  const cleanVoices = voices.filter((v) => !roboticBanRe.test(v.name));
+  const pool = cleanVoices.length > 0 ? cleanVoices : voices;
+  const langVoices = pool.filter((v) => v.lang.toLowerCase().startsWith(targetLang.toLowerCase()));
+  const enVoices = pool.filter((v) => v.lang.toLowerCase().startsWith('en'));
+
+  const pickBest = (list: SpeechSynthesisVoice[]) =>
+    list.find((v) => naturalQualityRe.test(v.name) && genderHints.test(v.name)) ||
+    list.find((v) => naturalQualityRe.test(v.name)) ||
+    list.find((v) => genderHints.test(v.name)) ||
+    list[0];
+
+  const enVoice = pickBest(langVoices) || pickBest(enVoices);
   if (enVoice) utterance.voice = enVoice;
 
   currentUtterance = utterance;
@@ -515,8 +555,9 @@ function playAudioUrl(
     return;
   }
 
-  const targetRate =
-    rate < 0.8 ? 0.88 : rate >= 1.1 ? 1.14 : rate > 0.98 ? 1.0 : 0.95;
+  // Neural TTS already synthesizes natural slow speech natively at -15% when pace === 'slow'.
+  // Keep playbackRate at 1.0 whenever possible so audio stays 100% warm with zero metallic stretching.
+  const targetRate = rate < 0.8 ? 0.92 : rate >= 1.1 ? 1.12 : 1.0;
   audio.muted = false;
   audio.onended = () => {
     if (myToken !== playbackToken) return;

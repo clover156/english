@@ -956,7 +956,7 @@ export default function App() {
           {/* Zone 2: Clean Icon + Text Primary Tabs (High-contrast active pill) */}
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-1.5 text-sm font-medium"
+            className="hidden lg:flex items-center gap-1.5 text-sm font-medium"
           >
             <button
               type="button"
@@ -1117,7 +1117,7 @@ export default function App() {
 
         {/* Row 2: Slim Frozen Utility Bar (Study Language + IPA + Preview + Support + Theme) */}
         <div className="border-t border-slate-100 dark:border-slate-800/80 bg-[#FCFCFD]/95 dark:bg-slate-900/90">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-3 overflow-x-auto">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-3 overflow-x-auto no-scrollbar">
             {/* Left: Language Mode Switcher */}
             <div className="flex items-center gap-2.5 shrink-0">
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400 hidden sm:inline whitespace-nowrap">
@@ -1227,86 +1227,6 @@ export default function App() {
           </div>
         </div>
 
-        {/* Compact Mobile Navigation Strip */}
-        <nav
-          aria-label="Mobile navigation"
-          className="md:hidden border-t border-slate-100 dark:border-slate-800 px-2 py-1.5 flex items-center justify-around gap-1 text-xs font-medium text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-950"
-        >
-          <button
-            type="button"
-            onClick={() => {
-              setRoute('overview');
-              window.scrollTo({ top: 0, behavior: 'auto' });
-            }}
-            className={`px-2.5 py-1.5 rounded-full whitespace-nowrap transition-colors ${
-              route === 'overview'
-                ? 'bg-[#00897B] text-white font-semibold'
-                : 'hover:bg-slate-50 dark:hover:bg-slate-800'
-            }`}
-          >
-            {languageMode === 'en' ? 'Roadmap' : 'Lộ trình'}
-          </button>
-          <button
-            type="button"
-            onClick={() => openLesson(selectedLessonId)}
-            className={`px-2.5 py-1.5 rounded-full whitespace-nowrap transition-colors ${
-              route === 'lesson'
-                ? 'bg-[#00897B] text-white font-semibold'
-                : 'hover:bg-slate-50 dark:hover:bg-slate-800'
-            }`}
-          >
-            {languageMode === 'en' ? 'Lesson' : 'Bài học'}
-          </button>
-          <button
-            type="button"
-            onClick={() => navigateRoute('vocab')}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full whitespace-nowrap transition-colors ${
-              route === 'vocab'
-                ? 'bg-[#00897B] text-white font-semibold'
-                : 'hover:bg-slate-50 dark:hover:bg-slate-800'
-            }`}
-          >
-            <span>{languageMode === 'en' ? 'Notebook' : 'Sổ từ'}</span>
-            {savedWords.length > 0 && (
-              <span
-                className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-mono font-bold tabular-nums leading-none ${
-                  route === 'vocab'
-                    ? 'bg-white text-[#00796B]'
-                    : 'bg-amber-500 text-white'
-                }`}
-              >
-                {savedWords.length}
-              </span>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => openCardsForLesson(selectedLessonId)}
-            className={`px-2.5 py-1.5 rounded-full whitespace-nowrap transition-colors ${
-              route === 'cards'
-                ? 'bg-[#00897B] text-white font-semibold'
-                : 'hover:bg-slate-50 dark:hover:bg-slate-800'
-            }`}
-          >
-            {languageMode === 'en' ? 'Cards' : 'Thẻ ôn'}
-          </button>
-          {userIsAdmin && (
-            <button
-              type="button"
-              onClick={() => {
-                setRoute('admin');
-                window.scrollTo({ top: 0, behavior: 'auto' });
-              }}
-              className={`px-2.5 py-1.5 rounded-full whitespace-nowrap transition-colors ${
-                route === 'admin'
-                  ? 'bg-[#00897B] text-white font-semibold'
-                  : 'hover:bg-slate-50 dark:hover:bg-slate-800'
-              }`}
-            >
-              {languageMode === 'en' ? 'Admin' : 'Admin'}
-            </button>
-          )}
-        </nav>
       </header>
 
       {isOffline && (
@@ -1408,6 +1328,8 @@ export default function App() {
               errorBankEntries={errorBankEntries}
               savedWordIds={savedWordIds}
               onToggleSaveWord={handleToggleSaveWord}
+              learnerName={user?.displayName || undefined}
+              learnerEmail={user?.email || null}
             />
           )
         )}
@@ -1544,7 +1466,7 @@ export default function App() {
 
       {/* Bright Community Support Banner & Clean ESCAPELESS Footer */}
       <footer className="border-t border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-950 mt-14">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-6 space-y-6">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-24 lg:pb-6 space-y-6">
           {/* Warm Community VietQR Card */}
           <div className="bg-[#FAFAFB] dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-5 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1 max-w-2xl">
@@ -1621,6 +1543,109 @@ export default function App() {
           </div>
         </div>
       </footer>
+
+      {/* Native-Style Fixed Bottom Tab Bar for Mobile & Tablet (< 1024px) */}
+      <nav
+        aria-label={languageMode === 'en' ? 'Mobile navigation' : 'Điều hướng chính'}
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-t border-slate-200/90 dark:border-slate-800 pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_10px_rgba(15,23,42,0.05)]"
+      >
+        <div className="max-w-2xl mx-auto px-1.5 py-1 flex items-center justify-around gap-0.5">
+          <button
+            type="button"
+            onClick={() => {
+              setRoute('overview');
+              window.scrollTo({ top: 0, behavior: 'auto' });
+            }}
+            aria-current={route === 'overview' ? 'page' : undefined}
+            className={`flex-1 min-w-0 min-h-[52px] flex flex-col items-center justify-center gap-0.5 px-1 py-1 rounded-xl transition-colors ${
+              route === 'overview'
+                ? 'text-[#00897B] dark:text-emerald-400 bg-emerald-50/90 dark:bg-emerald-950/50 font-semibold'
+                : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+            }`}
+          >
+            <Map className="w-[18px] h-[18px] shrink-0" />
+            <span className="text-[11px] leading-tight truncate max-w-full">
+              {languageMode === 'en' ? 'Roadmap' : 'Lộ trình'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openLesson(selectedLessonId)}
+            aria-current={route === 'lesson' ? 'page' : undefined}
+            className={`flex-1 min-w-0 min-h-[52px] flex flex-col items-center justify-center gap-0.5 px-1 py-1 rounded-xl transition-colors ${
+              route === 'lesson'
+                ? 'text-[#00897B] dark:text-emerald-400 bg-emerald-50/90 dark:bg-emerald-950/50 font-semibold'
+                : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+            }`}
+          >
+            <BookOpen className="w-[18px] h-[18px] shrink-0" />
+            <span className="text-[11px] leading-tight truncate max-w-full">
+              {languageMode === 'en' ? 'Lesson' : 'Bài học'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigateRoute('vocab')}
+            aria-current={route === 'vocab' ? 'page' : undefined}
+            className={`relative flex-1 min-w-0 min-h-[52px] flex flex-col items-center justify-center gap-0.5 px-1 py-1 rounded-xl transition-colors ${
+              route === 'vocab'
+                ? 'text-[#00897B] dark:text-emerald-400 bg-emerald-50/90 dark:bg-emerald-950/50 font-semibold'
+                : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+            }`}
+          >
+            <span className="relative inline-flex items-center justify-center">
+              <Bookmark className="w-[18px] h-[18px] shrink-0" />
+              {savedWords.length > 0 && (
+                <span className="absolute -top-1.5 -right-3 inline-flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full text-[9px] font-mono font-bold tabular-nums leading-none bg-amber-500 text-white shadow-2xs">
+                  {savedWords.length > 99 ? '99+' : savedWords.length}
+                </span>
+              )}
+            </span>
+            <span className="text-[11px] leading-tight truncate max-w-full">
+              {languageMode === 'en' ? 'Notebook' : 'Sổ từ'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openCardsForLesson(selectedLessonId)}
+            aria-current={route === 'cards' ? 'page' : undefined}
+            className={`flex-1 min-w-0 min-h-[52px] flex flex-col items-center justify-center gap-0.5 px-1 py-1 rounded-xl transition-colors ${
+              route === 'cards'
+                ? 'text-[#00897B] dark:text-emerald-400 bg-emerald-50/90 dark:bg-emerald-950/50 font-semibold'
+                : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+            }`}
+          >
+            <Layers className="w-[18px] h-[18px] shrink-0" />
+            <span className="text-[11px] leading-tight truncate max-w-full">
+              {languageMode === 'en' ? 'Cards' : 'Thẻ ôn'}
+            </span>
+          </button>
+
+          {userIsAdmin && (
+            <button
+              type="button"
+              onClick={() => {
+                setRoute('admin');
+                window.scrollTo({ top: 0, behavior: 'auto' });
+              }}
+              aria-current={route === 'admin' ? 'page' : undefined}
+              className={`flex-1 min-w-0 min-h-[52px] flex flex-col items-center justify-center gap-0.5 px-1 py-1 rounded-xl transition-colors ${
+                route === 'admin'
+                  ? 'text-[#00897B] dark:text-emerald-400 bg-emerald-50/90 dark:bg-emerald-950/50 font-semibold'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+              }`}
+            >
+              <Shield className="w-[18px] h-[18px] shrink-0" />
+              <span className="text-[11px] leading-tight truncate max-w-full">
+                {languageMode === 'en' ? 'Admin' : 'Quản trị'}
+              </span>
+            </button>
+          )}
+        </div>
+      </nav>
 
       <LiveCoachingModal
         isOpen={coachingOpen}

@@ -51,6 +51,180 @@ interface WordLookupProviderProps {
   children: React.ReactNode;
 }
 
+const VIETNAMESE_DIACRITIC_RE =
+  /[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]/i;
+
+const IPA_SYMBOL_RE = /[ˈˌɪʊəɛɔæʌɜːʃʒθðŋ]/;
+
+const VIETNAMESE_UNACCENTED_WORDS = new Set([
+  'ai', 'am', 'an', 'anh', 'ba', 'bai', 'ban', 'bao', 'bay', 'bi', 'biet', 'bo', 'bon',
+  'bot', 'buoi', 'buon', 'ca', 'cac', 'cach', 'cai', 'can', 'cao', 'cau', 'cha', 'cham',
+  'chay', 'chi', 'chia', 'chin', 'cho', 'chu', 'chua', 'chuan', 'chung', 'co', 'coi',
+  'con', 'cong', 'cu', 'cua', 'cung', 'da', 'dai', 'dang', 'dau', 'day', 'de', 'dem',
+  'den', 'dep', 'di', 'do', 'doc', 'doi', 'dong', 'du', 'dua', 'dung', 'duoc', 'duoi',
+  'em', 'ga', 'gan', 'gap', 'gi', 'gia', 'giao', 'gio', 'giong', 'giu', 'giua', 'giup',
+  'goi', 'gom', 'hai', 'han', 'hay', 'het', 'hieu', 'hoa', 'hoac', 'hoc', 'hoi', 'hom',
+  'hon', 'hop', 'huong', 'it', 'ke', 'kem', 'keo', 'ket', 'kha', 'khac', 'khach', 'khi',
+  'kho', 'khoa', 'khoang', 'khong', 'khu', 'kia', 'kiem', 'kieu', 'kinh', 'la', 'lai',
+  'lam', 'lan', 'lay', 'le', 'len', 'lich', 'lien', 'lo', 'loai', 'loi', 'lon', 'lop',
+  'luc', 'luon', 'luu', 'ly', 'ma', 'mai', 'mang', 'mat', 'may', 'me', 'men', 'mi',
+  'mien', 'minh', 'mo', 'moi', 'mon', 'mot', 'mua', 'muc', 'muoi', 'muon', 'my', 'nam',
+  'nang', 'nao', 'nay', 'nen', 'neu', 'nga', 'ngai', 'ngan', 'ngay', 'nghe', 'nghi',
+  'nghia', 'nghin', 'ngoai', 'ngon', 'ngoi', 'ngu', 'nguoi', 'nha', 'nhan', 'nhanh',
+  'nhap', 'nhat', 'nhau', 'nhe', 'nhieu', 'nhin', 'nho', 'nhom', 'nhu', 'nhung', 'noi',
+  'nua', 'nuoc', 'oi', 'on', 'ong', 'phai', 'phan', 'phat', 'phi', 'phia', 'phim',
+  'pho', 'phong', 'phu', 'phut', 'qua', 'quan', 'quang', 'quay', 'quen', 'quy', 'quyen',
+  'ra', 'rac', 'rang', 'rat', 're', 'rieng', 'roi', 'rong', 'ru', 'rut', 'sa', 'sach',
+  'sai', 'sang', 'sao', 'sau', 'se', 'so', 'song', 'su', 'sua', 'suc', 'suong', 'ta',
+  'tai', 'tam', 'tan', 'tang', 'tao', 'tap', 'tat', 'tay', 'te', 'ten', 'tha', 'thai',
+  'tham', 'than', 'thang', 'thanh', 'thao', 'thap', 'that', 'thay', 'the', 'them',
+  'theo', 'thi', 'thich', 'thien', 'thieu', 'tho', 'thoa', 'thoi', 'thong', 'thu',
+  'thua', 'thuc', 'thue', 'thung', 'thuoc', 'thuong', 'ti', 'tia', 'tich', 'tien',
+  'tieng', 'tiep', 'tiet', 'tieu', 'tim', 'tin', 'tinh', 'to', 'toa', 'toan', 'toc',
+  'toi', 'tom', 'ton', 'tong', 'tot', 'tra', 'trai', 'tram', 'trang', 'tranh', 'trao',
+  'tren', 'tri', 'trieu', 'tro', 'troi', 'trong', 'tru', 'trua', 'truc', 'trung',
+  'truoc', 'tu', 'tua', 'tuan', 'tui', 'tung', 'tuy', 'ty', 'uong', 'va', 'vai', 'van',
+  'vang', 'vao', 'vay', 've', 'vi', 'via', 'viec', 'vien', 'viet', 'vinh', 'vo', 'voi',
+  'vong', 'vu', 'vua', 'vui', 'vung', 'vuot', 'xa', 'xau', 'xe', 'xem', 'xin', 'xong',
+  'xu', 'xua', 'xuan', 'xuat', 'xui', 'xung', 'xuong', 'yeu',
+]);
+
+const SKIP_ACRONYMS = new Set(['vi', 'vn', 'vnd', 'px', 'ms', 'mb', 'kb', 'id', 'url']);
+
+interface CaretPositionLike {
+  offsetNode: Node | null;
+  offset: number;
+}
+
+type DocumentWithCaret = Document & {
+  caretPositionFromPoint?: (x: number, y: number) => CaretPositionLike | null;
+  caretRangeFromPoint?: (x: number, y: number) => Range | null;
+};
+
+function getTextNodeAtPoint(x: number, y: number): { node: Text; offset: number } | null {
+  const doc = document as DocumentWithCaret;
+  if (typeof doc.caretPositionFromPoint === 'function') {
+    const pos = doc.caretPositionFromPoint(x, y);
+    if (pos?.offsetNode && pos.offsetNode.nodeType === Node.TEXT_NODE) {
+      return { node: pos.offsetNode as Text, offset: pos.offset };
+    }
+  }
+  if (typeof doc.caretRangeFromPoint === 'function') {
+    const range = doc.caretRangeFromPoint(x, y);
+    if (range?.startContainer && range.startContainer.nodeType === Node.TEXT_NODE) {
+      return { node: range.startContainer as Text, offset: range.startOffset };
+    }
+  }
+  return null;
+}
+
+function isUnicodeWordChar(ch: string): boolean {
+  return /[\p{L}'’-]/u.test(ch);
+}
+
+function extractEnglishWordAtPoint(
+  x: number,
+  y: number,
+  lessonMap: Map<string, WordLookupEntry>
+): { word: string; rect: AnchorRect } | null {
+  const el = document.elementFromPoint(x, y) as HTMLElement | null;
+  if (!el) return null;
+  if (
+    el.closest(
+      '[data-word-lookup-popover="true"], [data-word-token="true"], input, textarea, select, canvas, svg, code, pre'
+    )
+  ) {
+    return null;
+  }
+
+  const caret = getTextNodeAtPoint(x, y);
+  if (!caret) return null;
+
+  const { node } = caret;
+  const text = node.data || '';
+  if (!text.trim() || IPA_SYMBOL_RE.test(text)) return null;
+
+  let idx = Math.min(caret.offset, text.length - 1);
+  if (idx < 0) return null;
+  if (!isUnicodeWordChar(text[idx])) {
+    if (idx > 0 && isUnicodeWordChar(text[idx - 1])) {
+      idx -= 1;
+    } else {
+      return null;
+    }
+  }
+
+  let start = idx;
+  let end = idx + 1;
+  while (start > 0 && isUnicodeWordChar(text[start - 1])) start -= 1;
+  while (end < text.length && isUnicodeWordChar(text[end])) end += 1;
+
+  // Trim leading/trailing punctuation such as apostrophes or hyphens
+  while (start < end && /['’-]/.test(text[start])) start += 1;
+  while (end > start && /['’-]/.test(text[end - 1])) end -= 1;
+  if (end - start < 2) return null;
+
+  // Skip tokens attached to digits (e.g. W12, A1, 0.75x, 10m) or enclosed in IPA slashes /word/
+  const beforeChar = start > 0 ? text[start - 1] : '';
+  const afterChar = end < text.length ? text[end] : '';
+  if (/\d/.test(beforeChar) || /\d/.test(afterChar)) return null;
+  if (beforeChar === '/' && afterChar === '/') return null;
+
+  const rawWord = text.slice(start, end);
+  // Must be pure ASCII English letters (with optional inner apostrophe/hyphen)
+  if (!/^[A-Za-z]+(?:['’-][A-Za-z]+)*$/.test(rawWord)) return null;
+
+  const lower = rawWord.toLowerCase();
+  if (SKIP_ACRONYMS.has(lower)) return null;
+
+  // Distinguish unaccented Vietnamese words inside Vietnamese sentences from genuine English words
+  const parentText = (node.parentElement?.textContent || text).slice(0, 320);
+  const hasVietnameseContext =
+    VIETNAMESE_DIACRITIC_RE.test(text) || VIETNAMESE_DIACRITIC_RE.test(parentText);
+  if (hasVietnameseContext) {
+    if (VIETNAMESE_UNACCENTED_WORDS.has(lower)) return null;
+    const knownInstant = lookupWordInstant(rawWord, lessonMap);
+    if (!knownInstant && rawWord.length < 3) return null;
+  }
+
+  // Ensure pointer is actually on the word's visual bounding box (never trigger on empty margin)
+  const range = document.createRange();
+  range.setStart(node, start);
+  range.setEnd(node, end);
+  const domRect = range.getBoundingClientRect();
+  if (domRect.width <= 0 || domRect.height <= 0) return null;
+  if (
+    x < domRect.left - 3 ||
+    x > domRect.right + 3 ||
+    y < domRect.top - 3 ||
+    y > domRect.bottom + 3
+  ) {
+    return null;
+  }
+
+  return {
+    word: rawWord,
+    rect: {
+      top: domRect.top,
+      bottom: domRect.bottom,
+      left: domRect.left,
+      right: domRect.right,
+      width: domRect.width,
+    },
+  };
+}
+
+function elementToAnchorRect(el: HTMLElement): AnchorRect {
+  const domRect = el.getBoundingClientRect();
+  return {
+    top: domRect.top,
+    bottom: domRect.bottom,
+    left: domRect.left,
+    right: domRect.right,
+    width: domRect.width,
+  };
+}
+
 export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
   languageMode,
   lessonVocab = [],
@@ -67,6 +241,10 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
 
   const [popover, setPopover] = useState<PopoverState | null>(null);
   const [peekVi, setPeekVi] = useState(false);
+  const [globalHighlight, setGlobalHighlight] = useState<{
+    word: string;
+    rect: AnchorRect;
+  } | null>(null);
 
   const hoverOpenTimerRef = useRef<number | null>(null);
   const hoverCloseTimerRef = useRef<number | null>(null);
@@ -74,6 +252,7 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
   const requestSeqRef = useRef(0);
   const pinnedRef = useRef(false);
   pinnedRef.current = Boolean(popover?.pinned);
+  const lastHoverKeyRef = useRef<string>('');
 
   const clearTimers = useCallback(() => {
     if (hoverOpenTimerRef.current !== null) {
@@ -86,19 +265,10 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
     }
   }, []);
 
-  const triggerLookup = useCallback(
-    (rawWord: string, el: HTMLElement, pinned: boolean) => {
+  const triggerLookupAtRect = useCallback(
+    (rawWord: string, rect: AnchorRect, pinned: boolean) => {
       const clean = normalizeLookupKey(rawWord);
       if (!clean || clean.length < 1) return;
-
-      const domRect = el.getBoundingClientRect();
-      const rect: AnchorRect = {
-        top: domRect.top,
-        bottom: domRect.bottom,
-        left: domRect.left,
-        right: domRect.right,
-        width: domRect.width,
-      };
 
       const instant = lookupWordInstant(rawWord, lessonMap);
       const needsEnrich = !instant || !instant.ipa || !instant.meaningEn || !instant.meaningVi;
@@ -133,8 +303,8 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
     [lessonMap]
   );
 
-  const openOnHover = useCallback(
-    (word: string, el: HTMLElement) => {
+  const openOnHoverRect = useCallback(
+    (word: string, rect: AnchorRect) => {
       if (pinnedRef.current) return;
       if (hoverCloseTimerRef.current !== null) {
         window.clearTimeout(hoverCloseTimerRef.current);
@@ -145,10 +315,17 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
       }
       hoverOpenTimerRef.current = window.setTimeout(() => {
         hoverOpenTimerRef.current = null;
-        triggerLookup(word, el, false);
+        triggerLookupAtRect(word, rect, false);
       }, 220);
     },
-    [triggerLookup]
+    [triggerLookupAtRect]
+  );
+
+  const openOnHover = useCallback(
+    (word: string, el: HTMLElement) => {
+      openOnHoverRect(word, elementToAnchorRect(el));
+    },
+    [openOnHoverRect]
   );
 
   const cancelHover = useCallback(() => {
@@ -166,17 +343,111 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
     }, 240);
   }, []);
 
-  const openOnClick = useCallback(
-    (word: string, el: HTMLElement) => {
+  const openOnClickRect = useCallback(
+    (word: string, rect: AnchorRect) => {
       clearTimers();
-      triggerLookup(word, el, true);
+      triggerLookupAtRect(word, rect, true);
       const clean = normalizeLookupKey(word);
       if (clean) {
         speakText(clean, { rate: 1.0, speaker: 'A' });
       }
     },
-    [clearTimers, triggerLookup]
+    [clearTimers, triggerLookupAtRect]
   );
+
+  const openOnClick = useCallback(
+    (word: string, el: HTMLElement) => {
+      openOnClickRect(word, elementToAnchorRect(el));
+    },
+    [openOnClickRect]
+  );
+
+  // Global English word hover + click lookup across ALL text on screen (headings, titles, cards, tips, modals)
+  useEffect(() => {
+    let rafId: number | null = null;
+    let latestX = 0;
+    let latestY = 0;
+
+    const processMouseMove = () => {
+      rafId = null;
+      const target = document.elementFromPoint(latestX, latestY) as HTMLElement | null;
+      if (!target) return;
+      if (popoverRef.current?.contains(target)) {
+        return;
+      }
+      if (target.closest('[data-word-token="true"]')) {
+        if (lastHoverKeyRef.current !== '') {
+          lastHoverKeyRef.current = '';
+          setGlobalHighlight(null);
+        }
+        return;
+      }
+
+      const hit = extractEnglishWordAtPoint(latestX, latestY, lessonMap);
+      if (hit) {
+        const key = `${hit.word}@${Math.round(hit.rect.left)}:${Math.round(hit.rect.top)}`;
+        if (lastHoverKeyRef.current !== key) {
+          lastHoverKeyRef.current = key;
+          setGlobalHighlight(hit);
+          openOnHoverRect(hit.word, hit.rect);
+        }
+      } else if (lastHoverKeyRef.current !== '') {
+        lastHoverKeyRef.current = '';
+        setGlobalHighlight(null);
+        cancelHover();
+      }
+    };
+
+    const onMouseMove = (e: MouseEvent) => {
+      latestX = e.clientX;
+      latestY = e.clientY;
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(processMouseMove);
+      }
+    };
+
+    const onGlobalClick = (e: MouseEvent) => {
+      if (e.defaultPrevented) return;
+      const sel = window.getSelection?.()?.toString().trim();
+      if (sel && sel.length > 0) return;
+
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      if (popoverRef.current?.contains(target)) return;
+      if (target.closest('[data-word-token="true"]')) return;
+      // Never hijack clicks on real interactive UI controls (buttons, links, inputs, tabs, options)
+      if (
+        target.closest(
+          'button, a, input, textarea, select, label, summary, [role="button"], [role="tab"], [role="option"], [role="menuitem"]'
+        )
+      ) {
+        return;
+      }
+
+      const hit = extractEnglishWordAtPoint(e.clientX, e.clientY, lessonMap);
+      if (hit) {
+        setGlobalHighlight(hit);
+        openOnClickRect(hit.word, hit.rect);
+      }
+    };
+
+    const onGlobalScroll = () => {
+      if (lastHoverKeyRef.current !== '') {
+        lastHoverKeyRef.current = '';
+        setGlobalHighlight(null);
+      }
+    };
+
+    document.addEventListener('mousemove', onMouseMove, { passive: true });
+    document.addEventListener('click', onGlobalClick);
+    window.addEventListener('scroll', onGlobalScroll, { passive: true });
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      document.removeEventListener('mousemove', onMouseMove);
+      document.removeEventListener('click', onGlobalClick);
+      window.removeEventListener('scroll', onGlobalScroll);
+    };
+  }, [lessonMap, openOnHoverRect, cancelHover, openOnClickRect]);
 
   // Close on outside click, Escape, or scroll
   useEffect(() => {
@@ -187,9 +458,15 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
       if (popoverRef.current?.contains(target)) return;
       if (target.closest('[data-word-token="true"]')) return;
       setPopover(null);
+      setGlobalHighlight(null);
+      lastHoverKeyRef.current = '';
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setPopover(null);
+      if (e.key === 'Escape') {
+        setPopover(null);
+        setGlobalHighlight(null);
+        lastHoverKeyRef.current = '';
+      }
     };
     const onScroll = () => {
       if (!pinnedRef.current) {
@@ -219,28 +496,45 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
     [languageMode, lessonPhrases, openOnHover, cancelHover, openOnClick]
   );
 
-  // Clamp floating popover inside viewport
+  // Clamp floating popover inside viewport (reserving room for mobile/tablet bottom nav)
   const popoverStyle = useMemo<React.CSSProperties | undefined>(() => {
     if (!popover || typeof window === 'undefined') return undefined;
     const cardWidth = Math.min(304, window.innerWidth - 24);
     const centerX = popover.rect.left + popover.rect.width / 2;
     const left = Math.max(12, Math.min(centerX - cardWidth / 2, window.innerWidth - cardWidth - 12));
-    const showAbove = popover.rect.bottom + 180 > window.innerHeight && popover.rect.top > 180;
-    return {
-      width: cardWidth,
-      left,
-      top: showAbove ? undefined : popover.rect.bottom + 8,
-      bottom: showAbove ? window.innerHeight - popover.rect.top + 8 : undefined,
-    };
+    const bottomSafe = window.innerWidth < 1024 ? 84 : 16;
+    const spaceBelow = window.innerHeight - bottomSafe - popover.rect.bottom;
+    const showAbove = spaceBelow < 185 && popover.rect.top > 185;
+    if (showAbove) {
+      const bottom = Math.max(bottomSafe, window.innerHeight - popover.rect.top + 8);
+      return { width: cardWidth, left, bottom };
+    }
+    const maxTop = Math.max(12, window.innerHeight - bottomSafe - 160);
+    const top = Math.min(popover.rect.bottom + 8, maxTop);
+    return { width: cardWidth, left, top };
   }, [popover]);
 
   return (
     <WordLookupContext.Provider value={contextValue}>
       {children}
 
+      {globalHighlight && (
+        <div
+          aria-hidden="true"
+          style={{
+            left: globalHighlight.rect.left - 2,
+            top: globalHighlight.rect.top - 1,
+            width: globalHighlight.rect.width + 4,
+            height: globalHighlight.rect.bottom - globalHighlight.rect.top + 2,
+          }}
+          className="fixed z-40 pointer-events-none rounded-xs bg-[#10A37F]/10 border-b-2 border-dotted border-[#10A37F]/80 transition-opacity duration-100"
+        />
+      )}
+
       {popover && popoverStyle && (
         <div
           ref={popoverRef}
+          data-word-lookup-popover="true"
           role="dialog"
           aria-label={`Word lookup: ${popover.displayWord}`}
           style={popoverStyle}
@@ -253,7 +547,7 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
           onMouseLeave={() => {
             if (!popover.pinned) cancelHover();
           }}
-          className="fixed z-50 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl shadow-slate-900/15 dark:shadow-black/40 p-3.5 space-y-2.5 text-left"
+          className="fixed z-50 max-h-[min(320px,45vh)] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl shadow-slate-900/15 dark:shadow-black/40 p-3.5 space-y-2.5 text-left"
         >
           {/* Header: word + POS + close */}
           <div className="flex items-start justify-between gap-2">

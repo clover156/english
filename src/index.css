@@ -8,6 +8,12 @@
 }
 
 @layer base {
+  html,
+  body {
+    overflow-x: clip;
+    overscroll-behavior-y: none;
+  }
+
   html {
     font-family: var(--font-sans);
     scroll-behavior: auto;
@@ -28,6 +34,50 @@
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
+
+  /* Snappy, tactile controls across iOS Safari, Android Chrome, iPad, macOS & Windows */
+  button,
+  a,
+  select,
+  summary,
+  [role="button"] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  button:not(:disabled),
+  a[href],
+  summary,
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:not(:disabled):active {
+    transform: scale(0.98);
+  }
+}
+
+/* Prevent iOS Safari auto-zoom jitter when tapping inputs/selects/textareas on touch devices */
+@media (hover: none) and (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

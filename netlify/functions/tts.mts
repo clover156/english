@@ -12,12 +12,40 @@ interface NetlifyConfig {
 
 const ALLOWED_VOICES = new Set(['Kore', 'Zephyr', 'Puck', 'Charon', 'Fenrir']);
 
-const EDGE_VOICE_MAP: Record<string, { primary: string; fallback: string; accent: 'us' | 'gb' }> = {
-  Kore: { primary: 'en-US-AvaMultilingualNeural', fallback: 'en-US-JennyNeural', accent: 'us' },
-  Zephyr: { primary: 'en-GB-LibbyNeural', fallback: 'en-GB-SoniaNeural', accent: 'gb' },
-  Puck: { primary: 'en-US-AndrewMultilingualNeural', fallback: 'en-US-GuyNeural', accent: 'us' },
-  Charon: { primary: 'en-GB-RyanNeural', fallback: 'en-GB-ThomasNeural', accent: 'gb' },
-  Fenrir: { primary: 'en-US-AndrewMultilingualNeural', fallback: 'en-US-GuyNeural', accent: 'us' },
+const EDGE_VOICE_MAP: Record<
+  string,
+  { primary: string; fallback: string; backup: string; accent: 'us' | 'gb' }
+> = {
+  Kore: {
+    primary: 'en-US-AvaMultilingualNeural',
+    fallback: 'en-US-EmmaMultilingualNeural',
+    backup: 'en-US-JennyNeural',
+    accent: 'us',
+  },
+  Zephyr: {
+    primary: 'en-GB-LibbyNeural',
+    fallback: 'en-GB-SoniaNeural',
+    backup: 'en-GB-MaisieNeural',
+    accent: 'gb',
+  },
+  Puck: {
+    primary: 'en-US-AndrewMultilingualNeural',
+    fallback: 'en-US-BrianMultilingualNeural',
+    backup: 'en-US-GuyNeural',
+    accent: 'us',
+  },
+  Charon: {
+    primary: 'en-GB-RyanNeural',
+    fallback: 'en-GB-ThomasNeural',
+    backup: 'en-US-BrianMultilingualNeural',
+    accent: 'gb',
+  },
+  Fenrir: {
+    primary: 'en-US-AndrewMultilingualNeural',
+    fallback: 'en-US-BrianMultilingualNeural',
+    backup: 'en-US-GuyNeural',
+    accent: 'us',
+  },
 };
 
 async function tryOxfordWordMp3(text: string, accent: 'us' | 'gb'): Promise<Buffer | null> {
@@ -40,7 +68,7 @@ async function synthEdgeVoice(
   text: string,
   edgeVoice: string,
   pace: 'slow' | 'natural',
-  timeoutMs = 6000
+  timeoutMs = 9000
 ): Promise<Buffer> {
   const tts = new MsEdgeTTS();
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -83,11 +111,14 @@ async function synthesizeEdgeMp3(
     const oxford = await tryOxfordWordMp3(text, cfg.accent);
     if (oxford) return oxford;
   }
-  try {
-    return await synthEdgeVoice(text, cfg.primary, pace);
-  } catch {
-    return await synthEdgeVoice(text, cfg.fallback, pace);
+  for (const candidate of [cfg.primary, cfg.fallback, cfg.backup]) {
+    try {
+      return await synthEdgeVoice(text, candidate, pace);
+    } catch {
+      // try next natural neural voice
+    }
   }
+  throw new Error('All neural TTS voices temporarily unavailable.');
 }
 
 function jsonError(status: number, code: string, error: string): Response {

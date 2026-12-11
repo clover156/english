@@ -42,6 +42,7 @@ import { ListeningQuiz } from './ListeningQuiz';
 import { LessonIllustration } from './LessonIllustration';
 import { ProsodyGuide } from './ProsodyGuide';
 import { InteractiveText } from './InteractiveText';
+import { LessonFeedbackCard } from './LessonFeedbackCard';
 
 interface LessonViewProps {
   lesson: LessonDay;
@@ -62,6 +63,8 @@ interface LessonViewProps {
   errorBankEntries?: ErrorBankEntry[];
   savedWordIds?: Set<string>;
   onToggleSaveWord?: (item: VocabItem, lessonId: string, weekNumber: number) => void;
+  learnerName?: string;
+  learnerEmail?: string | null;
 }
 
 export const LessonView: React.FC<LessonViewProps> = ({
@@ -83,6 +86,8 @@ export const LessonView: React.FC<LessonViewProps> = ({
   errorBankEntries = [],
   savedWordIds,
   onToggleSaveWord,
+  learnerName,
+  learnerEmail,
 }) => {
   const [quickMode, setQuickMode] = useState(initialQuickMode);
   const [revealedViWords, setRevealedViWords] = useState<Record<string, boolean>>({});
@@ -155,7 +160,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
             aria-label={languageMode === 'en' ? 'Select week' : 'Chọn tuần học'}
             value={lesson.weekNumber}
             onChange={(e) => handleJumpWeek(Number(e.target.value))}
-            className="flex-1 min-w-[200px] sm:flex-none sm:w-[380px] md:w-[440px] h-9 px-3.5 text-sm font-semibold text-[#18181B] dark:text-white bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 focus:outline-none focus:border-[#00897B] rounded-xl transition-colors truncate"
+            className="flex-1 min-w-0 sm:flex-none sm:w-[380px] md:w-[440px] h-9 px-3.5 text-sm font-semibold text-[#18181B] dark:text-white bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 focus:outline-none focus:border-[#00897B] rounded-xl transition-colors truncate"
           >
             {CEFR_STAGES.filter((s) => s.publishedWeekCount > 0).map((stage) => (
               <optgroup
@@ -457,10 +462,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
         </section>
       )}
 
-      {/* 01. Smart Audio Player */}
-      <AudioPlayer lesson={lesson} languageMode={languageMode} />
-
-      {/* 02. Core Vocabulary */}
+      {/* 01. Core Vocabulary (preview key words & IPA before listening) */}
       <section className="space-y-4">
         <div className="flex items-start gap-3">
           <span className="w-10 h-10 rounded-xl bg-amber-100/90 dark:bg-amber-950/70 text-amber-600 dark:text-amber-400 inline-flex items-center justify-center shrink-0 mt-0.5">
@@ -472,8 +474,8 @@ export const LessonView: React.FC<LessonViewProps> = ({
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {languageMode === 'en'
-                ? 'Tap the speaker to hear each word, or hover/click any word for IPA & meaning'
-                : 'Bấm hình loa để nghe chuẩn, hoặc di chuột/bấm vào bất kỳ từ nào để xem IPA & nghĩa'}
+                ? 'Tap the speaker to hear each word, or hover/click any English word anywhere on screen for IPA & meaning'
+                : 'Bấm hình loa để nghe chuẩn, hoặc di chuột/bấm vào bất kỳ từ tiếng Anh nào trên màn hình để xem IPA & nghĩa'}
             </p>
           </div>
         </div>
@@ -595,6 +597,19 @@ export const LessonView: React.FC<LessonViewProps> = ({
         </div>
       </section>
 
+      {/* 02. Smart Audio Player (Listen & Shadow after unlocking today's core words) */}
+      <section className="space-y-4">
+        <div className="flex items-center gap-3">
+          <span className="w-10 h-10 rounded-xl bg-teal-100/90 dark:bg-emerald-950/70 text-[#00897B] dark:text-emerald-400 inline-flex items-center justify-center shrink-0">
+            <Volume2 className="w-5 h-5" />
+          </span>
+          <h2 className="text-xl sm:text-2xl font-bold text-[#18181B] dark:text-white">
+            02. {languageMode === 'en' ? 'Listen & Shadow Audio' : 'Nghe mẫu & Nhại theo Audio'}
+          </h2>
+        </div>
+        <AudioPlayer lesson={lesson} languageMode={languageMode} />
+      </section>
+
       {/* 03. Sentence Patterns */}
       <section className="space-y-4">
         <div className="flex items-center gap-3">
@@ -602,7 +617,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
             <MessageSquareQuote className="w-5 h-5" />
           </span>
           <h2 className="text-xl sm:text-2xl font-bold text-[#18181B] dark:text-white">
-            02. {languageMode === 'en' ? 'Sentence Patterns' : 'Mẫu câu giao tiếp'}
+            03. {languageMode === 'en' ? 'Sentence Patterns' : 'Mẫu câu giao tiếp'}
           </h2>
         </div>
 
@@ -660,7 +675,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
           <div className="space-y-1">
             <div className="text-xs font-semibold text-[#B45309] dark:text-amber-300">
               {languageMode === 'en'
-                ? '5-Minute Focus Mode · Core Audio, Vocab & Patterns'
+                ? '5-Minute Focus Mode · Core Vocab, Audio & Patterns'
                 : 'Chế độ học nhanh 5 phút · Đã gom phần cốt lõi'}
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-300">
@@ -686,7 +701,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
             <AudioLines className="w-5 h-5" />
           </span>
           <h2 className="text-xl sm:text-2xl font-bold text-[#18181B] dark:text-white">
-            03. {languageMode === 'en' ? 'Pronunciation Focus' : 'Chỉnh phát âm trọng tâm'}
+            04. {languageMode === 'en' ? 'Pronunciation Focus' : 'Chỉnh phát âm trọng tâm'}
           </h2>
         </div>
 
@@ -742,7 +757,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
 
       {hasInteractivePractice ? (
         <>
-          {/* 04. Practice Steps BEFORE interactive quizzes & drills so instructions match what sits below */}
+          {/* 05. Practice Steps BEFORE interactive quizzes & drills so instructions match what sits below */}
           <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
             <div className="flex items-start gap-3">
               <span className="w-10 h-10 rounded-xl bg-emerald-100/90 dark:bg-emerald-950/70 text-[#00897B] dark:text-emerald-400 inline-flex items-center justify-center shrink-0 mt-0.5">
@@ -755,7 +770,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
                     : 'Hướng dẫn thực hành · Làm lần lượt từ trên xuống dưới'}
                 </div>
                 <h2 className="text-xl sm:text-2xl font-bold text-[#18181B] dark:text-white">
-                  04. {languageMode === 'en' ? "Today's Practice Steps" : 'Các bước thực hành hôm nay'}
+                  05. {languageMode === 'en' ? "Today's Practice Steps" : 'Các bước thực hành hôm nay'}
                 </h2>
               </div>
             </div>
@@ -780,7 +795,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
             </ol>
           </section>
 
-          {/* Interactive Practice Modules in natural learning order: Listening -> Speed Drill -> Role-Play -> Self-Check */}
+          {/* Interactive Practice Modules in natural order: Listening Quiz -> Speed Drill -> Role-Play */}
           {lesson.listeningQuiz && (
             <ListeningQuiz
               instruction={lesson.listeningQuiz.instruction}
@@ -809,16 +824,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
             />
           )}
 
-          {lesson.selfAssessment && (
-            <SelfAssessmentRubric
-              title={lesson.selfAssessment.title}
-              criteria={lesson.selfAssessment.criteria}
-              languageMode={languageMode}
-              lessonId={lesson.id}
-            />
-          )}
-
-          {/* 05. Voice Practice */}
+          {/* 06. Voice Practice (produce your own spoken answer BEFORE self-evaluating) */}
           <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
             <div className="flex items-start gap-3">
               <span className="w-10 h-10 rounded-xl bg-rose-100/90 dark:bg-rose-950/70 text-rose-600 dark:text-rose-400 inline-flex items-center justify-center shrink-0 mt-0.5">
@@ -831,7 +837,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
                     : 'Thực hành nói · 3 phút cuối bài'}
                 </div>
                 <h2 className="text-xl sm:text-2xl font-bold text-[#18181B] dark:text-white">
-                  05. {languageMode === 'en' ? 'Try Saying It Yourself' : 'Tự nói & nghe lại giọng mình'}
+                  06. {languageMode === 'en' ? 'Try Saying It Yourself' : 'Tự nói & nghe lại giọng mình'}
                 </h2>
               </div>
             </div>
@@ -849,9 +855,19 @@ export const LessonView: React.FC<LessonViewProps> = ({
                 : lesson.dailyMission.nextDayTeaser.vi}
             </div>
           </section>
+
+          {/* 07. End-of-Week Self-Assessment comes AFTER Voice Recording so learners grade their real output */}
+          {lesson.selfAssessment && (
+            <SelfAssessmentRubric
+              title={lesson.selfAssessment.title}
+              criteria={lesson.selfAssessment.criteria}
+              languageMode={languageMode}
+              lessonId={lesson.id}
+            />
+          )}
         </>
       ) : (
-        /* 04. Combined Daily Mission & Voice Practice when there are no separate interactive modules */
+        /* 05. Combined Daily Mission & Voice Practice when there are no separate interactive modules */
         <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
           <div className="flex items-start gap-3">
             <span className="w-10 h-10 rounded-xl bg-rose-100/90 dark:bg-rose-950/70 text-rose-600 dark:text-rose-400 inline-flex items-center justify-center shrink-0 mt-0.5">
@@ -864,7 +880,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
                   : 'Thực hành nói · 3 phút cuối bài'}
               </div>
               <h2 className="text-xl sm:text-2xl font-bold text-[#18181B] dark:text-white">
-                04. {languageMode === 'en' ? 'Try Saying It Yourself' : 'Tự nói & nghe lại giọng mình'}
+                05. {languageMode === 'en' ? 'Try Saying It Yourself' : 'Tự nói & nghe lại giọng mình'}
               </h2>
             </div>
           </div>
@@ -943,6 +959,14 @@ export const LessonView: React.FC<LessonViewProps> = ({
           )}
         </button>
       </section>
+
+      {/* Post-Lesson Material Review & Feedback for Admin */}
+      <LessonFeedbackCard
+        lesson={lesson}
+        languageMode={languageMode}
+        learnerName={learnerName}
+        learnerEmail={learnerEmail}
+      />
 
       {/* Previous / Next Day Navigation (Crisp Side-by-Side Cards) */}
       <nav

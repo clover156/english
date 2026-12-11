@@ -102,12 +102,40 @@ const adminApp = initializeAdminApp({
 const adminAuth = getAdminAuth(adminApp);
 
 // 4 primary + 4 fallback Neural voices via Microsoft Edge TTS (free, unlimited)
-const EDGE_VOICE_MAP: Record<string, { primary: string; fallback: string; accent: 'us' | 'gb' }> = {
-  Kore: { primary: 'en-US-AvaMultilingualNeural', fallback: 'en-US-JennyNeural', accent: 'us' },
-  Zephyr: { primary: 'en-GB-LibbyNeural', fallback: 'en-GB-SoniaNeural', accent: 'gb' },
-  Puck: { primary: 'en-US-AndrewMultilingualNeural', fallback: 'en-US-GuyNeural', accent: 'us' },
-  Charon: { primary: 'en-GB-RyanNeural', fallback: 'en-GB-ThomasNeural', accent: 'gb' },
-  Fenrir: { primary: 'en-US-AndrewMultilingualNeural', fallback: 'en-US-GuyNeural', accent: 'us' },
+const EDGE_VOICE_MAP: Record<
+  string,
+  { primary: string; fallback: string; backup: string; accent: 'us' | 'gb' }
+> = {
+  Kore: {
+    primary: 'en-US-AvaMultilingualNeural',
+    fallback: 'en-US-EmmaMultilingualNeural',
+    backup: 'en-US-JennyNeural',
+    accent: 'us',
+  },
+  Zephyr: {
+    primary: 'en-GB-LibbyNeural',
+    fallback: 'en-GB-SoniaNeural',
+    backup: 'en-GB-MaisieNeural',
+    accent: 'gb',
+  },
+  Puck: {
+    primary: 'en-US-AndrewMultilingualNeural',
+    fallback: 'en-US-BrianMultilingualNeural',
+    backup: 'en-US-GuyNeural',
+    accent: 'us',
+  },
+  Charon: {
+    primary: 'en-GB-RyanNeural',
+    fallback: 'en-GB-ThomasNeural',
+    backup: 'en-US-BrianMultilingualNeural',
+    accent: 'gb',
+  },
+  Fenrir: {
+    primary: 'en-US-AndrewMultilingualNeural',
+    fallback: 'en-US-BrianMultilingualNeural',
+    backup: 'en-US-GuyNeural',
+    accent: 'us',
+  },
 };
 
 async function tryOxfordWordMp3(text: string, accent: 'us' | 'gb'): Promise<Buffer | null> {
@@ -130,7 +158,7 @@ async function synthEdgeVoice(
   text: string,
   edgeVoice: string,
   pace: 'slow' | 'natural',
-  timeoutMs = 8000
+  timeoutMs = 9000
 ): Promise<Buffer> {
   const tts = new MsEdgeTTS();
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -175,11 +203,14 @@ async function synthesizeEdgeMp3(
     const oxford = await tryOxfordWordMp3(text, cfg.accent);
     if (oxford) return oxford;
   }
-  try {
-    return await synthEdgeVoice(text, cfg.primary, pace);
-  } catch {
-    return await synthEdgeVoice(text, cfg.fallback, pace);
+  for (const candidate of [cfg.primary, cfg.fallback, cfg.backup]) {
+    try {
+      return await synthEdgeVoice(text, candidate, pace);
+    } catch {
+      // try next natural neural voice
+    }
   }
+  throw httpError(502, 'NO_AUDIO', 'All neural TTS voices temporarily unavailable.');
 }
 
 // ---------------------------------------------------------------------------
@@ -639,13 +670,23 @@ async function createApp() {
   const WORD_LOOKUP_TTL_MS = 24 * 60 * 60 * 1000;
   const WORD_LOOKUP_RE = /^[a-zA-Z][a-zA-Z0-9' -]{0,47}$/;
 
-  async function fetchJsonWithTimeout(url: string, timeoutMs = 2500): Promise<unknown> {
+  const WIKTIONARY_UA = 'EscapelessEnglish/1.0 (https://escapelessenglish.netlify.app)';
+  const SPECIALIZED_TERM_RE =
+    /\{\{\s*(?:term|context|lb|label|qualifier)\s*\|[^}]*(?:Rađiô|Quân sự|Hàng hải|Kỹ thuật|Toán học|Y học|Hóa học|Vật lý|Sinh vật|Địa chất|Thiên văn|từ cổ|nghĩa cổ|Hàng không|Giải phẫu|Thực vật|Động vật|Tôn giáo|Sử học|Kiến trúc|Điện học|Cơ khí|Luật|Pháp lý|Âm nhạc|Hội họa|Triết học|Tin học|Tech|Thông tục)/i;
+  const INFLECTION_STUB_RE =
+    /^\{\{\s*(?:plural of|past of|third-person|present participle|inflection of|form of|en-third-person|en-past|en-simple|alternative form|alt form|misspelling|obsolete)/i;
+
+  async function fetchJsonWithTimeout(
+    url: string,
+    timeoutMs = 2800,
+    userAgent = WIKTIONARY_UA
+  ): Promise<unknown> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const resp = await fetch(url, {
         signal: controller.signal,
-        headers: { 'User-Agent': 'EscapelessEnglish/1.0' },
+        headers: { 'User-Agent': userAgent },
       });
       if (!resp.ok) return null;
       return await resp.json();
@@ -691,39 +732,197 @@ async function createApp() {
     return { ipa, partOfSpeech, meaningEn };
   }
 
-  function extractTranslateVi(raw: unknown): string {
-    if (!Array.isArray(raw) || !Array.isArray(raw[0])) return '';
-    const segments = raw[0] as Array<unknown>;
-    return segments
-      .map((seg) => (Array.isArray(seg) && typeof seg[0] === 'string' ? seg[0] : ''))
-      .join('')
+  function sanitizeTranslationText(raw: string): string {
+    return raw
+      .replace(/<\/?[a-zA-Z][^>]*>/g, '')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#0*39;|&apos;/gi, "'")
+      .replace(/&amp;/gi, '&')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/^[….\s]+/, '')
+      .replace(/\s+/g, ' ')
       .trim();
   }
 
-  function extractMyMemoryVi(raw: unknown): string {
+  function getLemmaCandidatesServer(word: string): string[] {
+    const out: string[] = [];
+    if (word.includes(' ') || word.length < 4) return out;
+    if (word.endsWith("'s") && word.length > 3) out.push(word.slice(0, -2));
+    if (word.endsWith('ies') && word.length > 4) out.push(`${word.slice(0, -3)}y`);
+    if (word.endsWith('ied') && word.length > 4) out.push(`${word.slice(0, -3)}y`);
+    if (word.endsWith('ing') && word.length > 5) {
+      const stem = word.slice(0, -3);
+      out.push(stem, `${stem}e`);
+      if (stem.length >= 2 && stem[stem.length - 1] === stem[stem.length - 2]) {
+        out.push(stem.slice(0, -1));
+      }
+    }
+    if (word.endsWith('ed') && word.length > 4) {
+      const stem = word.slice(0, -2);
+      out.push(stem, `${stem}e`);
+      if (stem.length >= 2 && stem[stem.length - 1] === stem[stem.length - 2]) {
+        out.push(stem.slice(0, -1));
+      }
+    }
+    if (word.endsWith('es') && word.length > 4) {
+      out.push(word.slice(0, -2), word.slice(0, -1));
+    }
+    if (word.endsWith('s') && !word.endsWith('ss') && word.length > 3) {
+      out.push(word.slice(0, -1));
+    }
+    return Array.from(new Set(out));
+  }
+
+  function cleanWiktionaryGloss(line: string): { text: string; specialized: boolean } | null {
+    let s = line.replace(/^#+\s*/, '').trim();
+    if (!s || INFLECTION_STUB_RE.test(s)) return null;
+    const specialized = SPECIALIZED_TERM_RE.test(s);
+    s = s
+      .replace(/\{\{\s*(?:term|context|lb|label|qualifier)\s*\|([^}]+)\}\}/gi, (_m, inner: string) => {
+        const parts = inner
+          .split('|')
+          .map((x) => x.trim())
+          .filter((x) => x && x !== 'en' && !x.includes('='));
+        return parts.length ? `(${parts.join(', ')}) ` : '';
+      })
+      .replace(/\{\{[^}]*\}\}/g, '')
+      .replace(/\[\[[^\]|]+\|([^\]]+)\]\]/g, '$1')
+      .replace(/\[\[([^\]]+)\]\]/g, '$1')
+      .replace(/'{2,3}/g, '')
+      .replace(/\(\s*\)/g, '')
+      .replace(/\s+/g, ' ')
+      .replace(/\s+([.,;:])/g, '$1')
+      .trim();
+    s = sanitizeTranslationText(s);
+    if (!s || s.length < 2) return null;
+    if (/^(?:Động từ chia|Số nhiều của|Quá khứ của|Dạng )/i.test(s)) return null;
+    return { text: s, specialized };
+  }
+
+  function extractViWiktionary(
+    wikitext: string,
+    targetPos: string
+  ): { meaningVi: string; ipa: string } {
+    if (!wikitext) return { meaningVi: '', ipa: '' };
+    const engStart = wikitext.search(/\{\{-eng-\}\}|==\s*Tiếng Anh\s*==/i);
+    if (engStart === -1) return { meaningVi: '', ipa: '' };
+    let eng = wikitext.slice(engStart);
+    const nextLang = eng
+      .slice(10)
+      .search(
+        /\n\{\{-(?!eng-|pron-|noun|verb|adj|adv|prep|conj|interj|art|num|det|part|abbr|pref|suf|phrase|idiom|forms|ref|syn|ant|der|rel|see|etym|usage|note)[a-z]{2,4}-\}\}|\n==\s*[^=]+\s*==\s*\n/i
+      );
+    if (nextLang !== -1) eng = eng.slice(0, nextLang + 10);
+
+    const ipaMatch = eng.match(/\/([^/\n]{2,36})\//);
+    const ipa = ipaMatch ? `/${ipaMatch[1].trim()}/` : '';
+
+    const lines = eng.split('\n');
+    let currentPos = '';
+    const senses: Array<{ pos: string; text: string; specialized: boolean }> = [];
+
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (/\{\{-noun-\}\}|===\s*Danh từ\s*===/i.test(line)) {
+        currentPos = 'noun';
+        continue;
+      }
+      if (/\{\{-verb(?:-[ti])?-\}\}|===\s*(?:Ngoại |Nội )?Động từ\s*===/i.test(line)) {
+        currentPos = 'verb';
+        continue;
+      }
+      if (/\{\{-adj-\}\}|===\s*Tính từ\s*===/i.test(line)) {
+        currentPos = 'adjective';
+        continue;
+      }
+      if (/\{\{-adv-\}\}|===\s*(?:Phó|Trạng) từ\s*===/i.test(line)) {
+        currentPos = 'adverb';
+        continue;
+      }
+      if (/\{\{-prep-\}\}|===\s*Giới từ\s*===/i.test(line)) {
+        currentPos = 'preposition';
+        continue;
+      }
+      if (/\{\{-conj-\}\}|===\s*Liên từ\s*===/i.test(line)) {
+        currentPos = 'conjunction';
+        continue;
+      }
+      if (/\{\{-interj-\}\}|===\s*Thán từ\s*===/i.test(line)) {
+        currentPos = 'interjection';
+        continue;
+      }
+      if (
+        /\{\{-(?:ref|syn|ant|der|rel|see|etym|forms|pron)-\}\}|===\s*(?:Tham khảo|Từ dẫn xuất|Chia động từ|Cách phát âm|Đồng nghĩa|Trái nghĩa)\s*===/i.test(
+          line
+        )
+      ) {
+        currentPos = 'skip';
+        continue;
+      }
+      if (currentPos === 'skip') continue;
+      if (/^#\s+[^:*#]/.test(line)) {
+        const cleaned = cleanWiktionaryGloss(line);
+        if (cleaned) senses.push({ pos: currentPos, ...cleaned });
+      }
+    }
+
+    const general = senses.filter((x) => !x.specialized);
+    if (general.length === 0) return { meaningVi: '', ipa };
+
+    const normPos = targetPos.toLowerCase();
+    const posMatched = normPos ? general.filter((x) => x.pos === normPos) : [];
+    const pool = posMatched.length > 0 ? posMatched : general;
+    const picked: string[] = [];
+    let totalLen = 0;
+    for (const item of pool) {
+      const clean = item.text.replace(/\.$/, '');
+      if (picked.length > 0 && totalLen + clean.length > 105) break;
+      picked.push(clean);
+      totalLen += clean.length;
+      if (picked.length >= 2) break;
+    }
+    return { meaningVi: picked.join(' · '), ipa };
+  }
+
+  function extractMyMemoryVi(raw: unknown, allowRawFallback = true): string {
     if (!raw || typeof raw !== 'object') return '';
     const data = raw as {
       responseStatus?: number;
       responseData?: { translatedText?: string };
+      matches?: Array<{
+        translation?: string;
+        subject?: string;
+        quality?: string | number;
+        source?: string;
+        match?: number;
+      }>;
     };
     if (data.responseStatus !== 200) return '';
+
+    // Prefer non-IT, general-domain en-US matches over noisy software-localization strings
+    if (Array.isArray(data.matches) && data.matches.length > 0) {
+      const good = data.matches
+        .filter((m) => {
+          const text = sanitizeTranslationText(String(m.translation || ''));
+          if (!text || /^MYMEMORY WARNING/i.test(text)) return false;
+          if (/Computer_Science|Software|IT|Engineering/i.test(String(m.subject || ''))) return false;
+          return true;
+        })
+        .sort((a, b) => Number(b.quality || 0) - Number(a.quality || 0));
+      if (good.length > 0 && allowRawFallback) {
+        const bestText = sanitizeTranslationText(String(good[0].translation || ''));
+        if (bestText) return bestText;
+      }
+    }
+
     const text =
       typeof data.responseData?.translatedText === 'string'
-        ? data.responseData.translatedText.trim()
+        ? sanitizeTranslationText(data.responseData.translatedText)
         : '';
     if (!text || /^MYMEMORY WARNING/i.test(text)) return '';
     return text;
-  }
-
-  function simpleLemmaFallback(word: string): string | null {
-    if (word.includes(' ') || word.length < 4) return null;
-    if (word.endsWith('ies') && word.length > 4) return `${word.slice(0, -3)}y`;
-    if (word.endsWith('ied') && word.length > 4) return `${word.slice(0, -3)}y`;
-    if (word.endsWith('ing') && word.length > 5) return word.slice(0, -3);
-    if (word.endsWith('ed') && word.length > 4) return word.slice(0, -2);
-    if (word.endsWith('es') && word.length > 4) return word.slice(0, -2);
-    if (word.endsWith('s') && !word.endsWith('ss') && word.length > 3) return word.slice(0, -1);
-    return null;
   }
 
   app.get('/api/word-lookup', async (req, res) => {
@@ -744,40 +943,81 @@ async function createApp() {
       return res.json(cached.data);
     }
 
+    const lemmas = getLemmaCandidatesServer(cacheKey);
+    const wikiTitles = Array.from(new Set([cacheKey, ...lemmas])).slice(0, 4).join('|');
     const encoded = encodeURIComponent(cacheKey);
-    const [dictRaw, viGoogleRaw, viMemoryRaw] = await Promise.all([
-      fetchJsonWithTimeout(`https://api.dictionaryapi.dev/api/v2/entries/en/${encoded}`, 2500),
+
+    const [dictRaw, wikiRaw] = await Promise.all([
+      fetchJsonWithTimeout(`https://api.dictionaryapi.dev/api/v2/entries/en/${encoded}`, 2600),
       fetchJsonWithTimeout(
-        `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&q=${encoded}`,
-        2000
-      ),
-      fetchJsonWithTimeout(
-        `https://api.mymemory.translated.net/get?q=${encoded}&langpair=en|vi`,
-        2500
+        `https://vi.wiktionary.org/w/api.php?action=query&prop=revisions&rvprop=content&rvslots=main&titles=${encodeURIComponent(wikiTitles)}&format=json&formatversion=2`,
+        2600
       ),
     ]);
 
     let dictInfo = extractDictionaryInfo(dictRaw);
-    if (!dictInfo.ipa || !dictInfo.meaningEn) {
-      const lemma = simpleLemmaFallback(cacheKey);
-      if (lemma) {
-        const lemmaRaw = await fetchJsonWithTimeout(
-          `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(lemma)}`,
-          2200
-        );
-        const lemmaInfo = extractDictionaryInfo(lemmaRaw);
-        dictInfo = {
-          ipa: dictInfo.ipa || lemmaInfo.ipa,
-          partOfSpeech: dictInfo.partOfSpeech || lemmaInfo.partOfSpeech,
-          meaningEn: dictInfo.meaningEn || lemmaInfo.meaningEn,
+    if ((!dictInfo.ipa || !dictInfo.meaningEn) && lemmas.length > 0) {
+      const lemmaRaw = await fetchJsonWithTimeout(
+        `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(lemmas[0])}`,
+        2200
+      );
+      const lemmaInfo = extractDictionaryInfo(lemmaRaw);
+      dictInfo = {
+        ipa: dictInfo.ipa || lemmaInfo.ipa,
+        partOfSpeech: dictInfo.partOfSpeech || lemmaInfo.partOfSpeech,
+        meaningEn: dictInfo.meaningEn || lemmaInfo.meaningEn,
+      };
+    }
+
+    // 1. Primary VI meaning: human-curated Vietnamese Wiktionary (matched by POS)
+    let meaningVi = '';
+    let wikiIpa = '';
+    const wikiPages = (
+      wikiRaw as {
+        query?: {
+          pages?: Array<{
+            title?: string;
+            revisions?: Array<{ slots?: { main?: { content?: string } } }>;
+          }>;
         };
+      } | null
+    )?.query?.pages;
+
+    if (Array.isArray(wikiPages)) {
+      const byTitle = new Map<string, string>();
+      for (const page of wikiPages) {
+        const title = String(page.title || '').toLowerCase();
+        const content = page.revisions?.[0]?.slots?.main?.content || '';
+        if (title && content) byTitle.set(title, content);
+      }
+      for (const candidate of [cacheKey, ...lemmas]) {
+        const parsed = extractViWiktionary(byTitle.get(candidate) || '', dictInfo.partOfSpeech);
+        if (!wikiIpa && parsed.ipa) wikiIpa = parsed.ipa;
+        if (parsed.meaningVi) {
+          meaningVi = parsed.meaningVi;
+          break;
+        }
       }
     }
 
-    const meaningVi = extractTranslateVi(viGoogleRaw) || extractMyMemoryVi(viMemoryRaw);
+    // 2. Fallback when Wiktionary has no general sense:
+    //    Translate the English definition (so single words never get hijacked by UI jargon),
+    //    or translate multi-word/hyphenated phrases directly when no definition exists.
+    if (!meaningVi) {
+      const translateSource =
+        dictInfo.meaningEn && !cacheKey.includes(' ')
+          ? dictInfo.meaningEn.slice(0, 180)
+          : cacheKey;
+      const mmRaw = await fetchJsonWithTimeout(
+        `https://api.mymemory.translated.net/get?q=${encodeURIComponent(translateSource)}&langpair=en|vi`,
+        2600
+      );
+      meaningVi = extractMyMemoryVi(mmRaw, !dictInfo.meaningEn);
+    }
+
     const result: WordLookupResult = {
       word: cacheKey,
-      ipa: dictInfo.ipa,
+      ipa: dictInfo.ipa || wikiIpa,
       partOfSpeech: dictInfo.partOfSpeech,
       meaningEn: dictInfo.meaningEn,
       meaningVi,
@@ -1187,6 +1427,221 @@ Return STRICT JSON with exactly these 5 string keys:
     target.adminNote = nextNote;
     target.updatedAtMs = Date.now();
     await persistCoachingStore();
+    return res.json({ ok: true });
+  });
+
+  // -------------------------------------------------------------------------
+  // Direct Post-Lesson Material Reviews Inbox (guest + fallback submit;
+  // Admin reads & updates status via Firebase ID Token verification)
+  // -------------------------------------------------------------------------
+  interface StoredLessonReview {
+    id: string;
+    userId: string;
+    learnerName: string;
+    learnerEmail: string;
+    lessonId: string;
+    weekNumber: number;
+    dayNumber: number;
+    lessonTitle: string;
+    rating: number;
+    difficulty: 'too_easy' | 'just_right' | 'too_hard';
+    tags: string[];
+    comment: string;
+    languageMode: 'bilingual' | 'vi' | 'en';
+    status: 'new' | 'reviewed' | 'resolved';
+    adminNote: string;
+    createdAtMs: number;
+    updatedAtMs: number;
+  }
+
+  const REVIEWS_STORE_FILE = process.env.K_SERVICE
+    ? '/tmp/escapeless-lesson-reviews.json'
+    : path.join(__dirname, '.lesson-reviews.json');
+  const VALID_REVIEW_STATUSES = new Set(['new', 'reviewed', 'resolved']);
+  const VALID_REVIEW_DIFFS = new Set(['too_easy', 'just_right', 'too_hard']);
+  const VALID_REVIEW_TAGS = new Set([
+    'audio',
+    'vocab',
+    'pronunciation',
+    'exercises',
+    'pace',
+    'typo_bug',
+  ]);
+  const reviewHitsByIp = new Map<string, number[]>();
+  const REVIEW_WINDOW_MS = 10 * 60 * 1000;
+  const REVIEW_MAX_PER_WINDOW = 15;
+
+  let lessonReviewsCache: StoredLessonReview[] = [];
+  try {
+    if (fs.existsSync(REVIEWS_STORE_FILE)) {
+      const raw = fs.readFileSync(REVIEWS_STORE_FILE, 'utf-8');
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        lessonReviewsCache = parsed.slice(0, 1000);
+      }
+    }
+  } catch {
+    lessonReviewsCache = [];
+  }
+
+  const persistReviewsStore = async () => {
+    try {
+      await fsp.writeFile(
+        REVIEWS_STORE_FILE,
+        JSON.stringify(lessonReviewsCache.slice(0, 1000), null, 2),
+        'utf-8'
+      );
+    } catch {
+      // In-memory store stays active on read-only environments
+    }
+  };
+
+  app.post('/api/lesson-reviews', async (req: Request, res: Response) => {
+    const rawIp =
+      (typeof req.headers['x-forwarded-for'] === 'string'
+        ? req.headers['x-forwarded-for'].split(',')[0]?.trim()
+        : undefined) ||
+      req.socket.remoteAddress ||
+      'unknown';
+    const now = Date.now();
+    const recent = (reviewHitsByIp.get(rawIp) || []).filter((t) => now - t < REVIEW_WINDOW_MS);
+    if (recent.length >= REVIEW_MAX_PER_WINDOW) {
+      return res.status(429).json({
+        error: 'Bạn gửi đánh giá hơi nhanh, vui lòng đợi vài phút rồi thử lại nhé.',
+      });
+    }
+    recent.push(now);
+    reviewHitsByIp.set(rawIp, recent);
+
+    const lessonId =
+      typeof req.body?.lessonId === 'string' && SAFE_ID_RE.test(req.body.lessonId.trim())
+        ? req.body.lessonId.trim().slice(0, 40)
+        : '';
+    const rating =
+      typeof req.body?.rating === 'number' && Number.isFinite(req.body.rating)
+        ? Math.round(req.body.rating)
+        : 0;
+
+    if (!lessonId || rating < 1 || rating > 5) {
+      return res.status(400).json({ error: 'Vui lòng chọn số sao từ 1 đến 5.' });
+    }
+
+    const uid =
+      typeof req.body?.uid === 'string' && SAFE_ID_RE.test(req.body.uid)
+        ? req.body.uid.slice(0, 128)
+        : 'guest';
+    const learnerName =
+      typeof req.body?.learnerName === 'string' && req.body.learnerName.trim()
+        ? req.body.learnerName.trim().slice(0, 100)
+        : 'Học viên';
+    const learnerEmail =
+      typeof req.body?.learnerEmail === 'string' ? req.body.learnerEmail.trim().slice(0, 254) : '';
+    const weekNumber =
+      typeof req.body?.weekNumber === 'number' && Number.isFinite(req.body.weekNumber)
+        ? Math.max(1, Math.min(596, Math.round(req.body.weekNumber)))
+        : 1;
+    const dayNumber =
+      typeof req.body?.dayNumber === 'number' && Number.isFinite(req.body.dayNumber)
+        ? Math.max(1, Math.min(7, Math.round(req.body.dayNumber)))
+        : 1;
+    const lessonTitle =
+      typeof req.body?.lessonTitle === 'string' && req.body.lessonTitle.trim()
+        ? req.body.lessonTitle.trim().slice(0, 160)
+        : lessonId;
+    const difficulty =
+      typeof req.body?.difficulty === 'string' && VALID_REVIEW_DIFFS.has(req.body.difficulty)
+        ? (req.body.difficulty as StoredLessonReview['difficulty'])
+        : 'just_right';
+    const rawTags: unknown[] = Array.isArray(req.body?.tags) ? req.body.tags : [];
+    const tags: string[] = Array.from(
+      new Set(
+        rawTags.filter((t): t is string => typeof t === 'string' && VALID_REVIEW_TAGS.has(t))
+      )
+    ).slice(0, 6);
+    const comment =
+      typeof req.body?.comment === 'string' ? req.body.comment.trim().slice(0, 800) : '';
+    const languageMode: 'bilingual' | 'vi' | 'en' =
+      req.body?.languageMode === 'en' || req.body?.languageMode === 'vi'
+        ? req.body.languageMode
+        : 'bilingual';
+
+    const existing =
+      uid !== 'guest'
+        ? lessonReviewsCache.find((r) => r.userId === uid && r.lessonId === lessonId)
+        : undefined;
+
+    if (existing) {
+      existing.learnerName = learnerName;
+      existing.learnerEmail = learnerEmail || existing.learnerEmail;
+      existing.rating = rating;
+      existing.difficulty = difficulty;
+      existing.tags = tags;
+      existing.comment = comment;
+      existing.languageMode = languageMode;
+      existing.status = 'new';
+      existing.updatedAtMs = now;
+      await persistReviewsStore();
+      return res.json({ ok: true, id: existing.id });
+    }
+
+    const id = `rev_${now}_${crypto.randomBytes(4).toString('hex')}`;
+    const record: StoredLessonReview = {
+      id,
+      userId: uid,
+      learnerName,
+      learnerEmail,
+      lessonId,
+      weekNumber,
+      dayNumber,
+      lessonTitle,
+      rating,
+      difficulty,
+      tags,
+      comment,
+      languageMode,
+      status: 'new',
+      adminNote: '',
+      createdAtMs: now,
+      updatedAtMs: now,
+    };
+
+    lessonReviewsCache.unshift(record);
+    lessonReviewsCache = lessonReviewsCache.slice(0, 1000);
+    await persistReviewsStore();
+    return res.json({ ok: true, id });
+  });
+
+  app.get('/api/admin/lesson-reviews', requireLearner, (req: Request, res: Response) => {
+    const callerEmail = String(res.locals.email || '');
+    if (!ADMIN_EMAILS.has(callerEmail)) {
+      return res.status(403).json({ error: 'Admin access required.' });
+    }
+    return res.json({ items: lessonReviewsCache });
+  });
+
+  app.patch('/api/admin/lesson-reviews/:id', requireLearner, async (req: Request, res: Response) => {
+    const callerEmail = String(res.locals.email || '');
+    if (!ADMIN_EMAILS.has(callerEmail)) {
+      return res.status(403).json({ error: 'Admin access required.' });
+    }
+    const targetId = String(req.params.id || '').trim();
+    const target = lessonReviewsCache.find((r) => r.id === targetId);
+    if (!target) {
+      return res.status(404).json({ error: 'Review not found.' });
+    }
+    const nextStatus =
+      typeof req.body?.status === 'string' && VALID_REVIEW_STATUSES.has(req.body.status)
+        ? (req.body.status as StoredLessonReview['status'])
+        : target.status;
+    const nextNote =
+      typeof req.body?.adminNote === 'string'
+        ? req.body.adminNote.trim().slice(0, 500)
+        : target.adminNote;
+
+    target.status = nextStatus;
+    target.adminNote = nextNote;
+    target.updatedAtMs = Date.now();
+    await persistReviewsStore();
     return res.json({ ok: true });
   });
 

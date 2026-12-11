@@ -1539,3 +1539,385 @@ export async function updateCoachingRequestStatusAdmin(params: {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Post-Lesson Material Review & Learner Feedback (/lessonReviews/{reviewId})
+// ---------------------------------------------------------------------------
+
+export type LessonReviewDifficulty = 'too_easy' | 'just_right' | 'too_hard';
+export type LessonReviewTag =
+  | 'audio'
+  | 'vocab'
+  | 'pronunciation'
+  | 'exercises'
+  | 'pace'
+  | 'typo_bug';
+export type LessonReviewStatus = 'new' | 'reviewed' | 'resolved';
+
+export interface LessonReviewRecord {
+  id: string;
+  userId: string;
+  learnerName: string;
+  learnerEmail?: string;
+  lessonId: string;
+  weekNumber: number;
+  dayNumber: number;
+  lessonTitle: string;
+  rating: number;
+  difficulty: LessonReviewDifficulty;
+  tags: LessonReviewTag[];
+  comment: string;
+  languageMode: LanguageMode;
+  status: LessonReviewStatus;
+  adminNote: string;
+  createdAt: Date | null;
+  updatedAt: Date | null;
+  source?: 'firestore' | 'server';
+}
+
+const VALID_REVIEW_DIFFICULTIES: LessonReviewDifficulty[] = ['too_easy', 'just_right', 'too_hard'];
+const VALID_REVIEW_TAGS: LessonReviewTag[] = [
+  'audio',
+  'vocab',
+  'pronunciation',
+  'exercises',
+  'pace',
+  'typo_bug',
+];
+const VALID_REVIEW_STATUSES: LessonReviewStatus[] = ['new', 'reviewed', 'resolved'];
+
+function sanitizeReviewTags(tags: string[]): LessonReviewTag[] {
+  const unique = new Set<LessonReviewTag>();
+  for (const tag of tags) {
+    if (VALID_REVIEW_TAGS.includes(tag as LessonReviewTag)) {
+      unique.add(tag as LessonReviewTag);
+    }
+  }
+  return Array.from(unique).slice(0, 6);
+}
+
+/**
+ * Fetches a signed-in learner's existing review for a specific lesson (1 read).
+ */
+export async function fetchMyLessonReview(
+  uid: string,
+  lessonId: string
+): Promise<LessonReviewRecord | null> {
+  const safeLessonId = sanitizeLessonId(lessonId);
+  const reviewId = `${uid}__${safeLessonId}`;
+  try {
+    const snap = await getDoc(doc(db, 'lessonReviews', reviewId));
+    if (!snap.exists()) return null;
+    const d = snap.data();
+    const rawDiff = typeof d.difficulty === 'string' ? d.difficulty : 'just_right';
+    const rawStatus = typeof d.status === 'string' ? d.status : 'new';
+    return {
+      id: snap.id,
+      userId: typeof d.userId === 'string' ? d.userId : uid,
+      learnerName: typeof d.learnerName === 'string' ? d.learnerName : 'Học viên',
+      learnerEmail: typeof d.learnerEmail === 'string' ? d.learnerEmail : undefined,
+      lessonId: typeof d.lessonId === 'string' ? d.lessonId : safeLessonId,
+      weekNumber: typeof d.weekNumber === 'number' ? d.weekNumber : 1,
+      dayNumber: typeof d.dayNumber === 'number' ? d.dayNumber : 1,
+      lessonTitle: typeof d.lessonTitle === 'string' ? d.lessonTitle : '',
+      rating: typeof d.rating === 'number' ? Math.max(1, Math.min(5, Math.round(d.rating))) : 5,
+      difficulty: VALID_REVIEW_DIFFICULTIES.includes(rawDiff as LessonReviewDifficulty)
+        ? (rawDiff as LessonReviewDifficulty)
+        : 'just_right',
+      tags: Array.isArray(d.tags) ? sanitizeReviewTags(d.tags) : [],
+      comment: typeof d.comment === 'string' ? d.comment : '',
+      languageMode: ALLOWED_LANGS.includes(d.languageMode) ? d.languageMode : 'bilingual',
+      status: VALID_REVIEW_STATUSES.includes(rawStatus as LessonReviewStatus)
+        ? (rawStatus as LessonReviewStatus)
+        : 'new',
+      adminNote: typeof d.adminNote === 'string' ? d.adminNote : '',
+      createdAt: toSafeDate(d.createdAt),
+      updatedAt: toSafeDate(d.updatedAt),
+      source: 'firestore',
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Creates or updates a signed-in learner's post-lesson material review in Firestore.
+ */
+export async function submitLessonReviewCloud(params: {
+  uid: string;
+  learnerName: string;
+  learnerEmail?: string | null;
+  lessonId: string;
+  weekNumber: number;
+  dayNumber: number;
+  lessonTitle: string;
+  rating: number;
+  difficulty: LessonReviewDifficulty;
+  tags: LessonReviewTag[];
+  comment: string;
+  languageMode: LanguageMode;
+}): Promise<string> {
+  const safeLessonId = sanitizeLessonId(params.lessonId);
+  const reviewId = `${params.uid}__${safeLessonId}`;
+  const reviewRef = doc(db, 'lessonReviews', reviewId);
+  const safeName = params.learnerName.trim().slice(0, 100) || 'Learner';
+  const safeEmail = (params.learnerEmail || '').trim().slice(0, 254);
+  const safeTitle = params.lessonTitle.trim().slice(0, 160) || safeLessonId;
+  const safeRating = Math.max(1, Math.min(5, Math.round(params.rating)));
+  const safeDiff = VALID_REVIEW_DIFFICULTIES.includes(params.difficulty)
+    ? params.difficulty
+    : 'just_right';
+  const safeTags = sanitizeReviewTags(params.tags);
+  const safeComment = params.comment.trim().slice(0, 800);
+  const safeLang = sanitizeLanguage(params.languageMode);
+  const safeWeek = Math.max(1, Math.min(596, Math.round(params.weekNumber)));
+  const safeDay = Math.max(1, Math.min(7, Math.round(params.dayNumber)));
+
+  try {
+    const existing = await getDoc(reviewRef);
+    if (existing.exists()) {
+      await updateDoc(reviewRef, {
+        learnerName: safeName,
+        rating: safeRating,
+        difficulty: safeDiff,
+        tags: safeTags,
+        comment: safeComment,
+        languageMode: safeLang,
+        status: 'new',
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      await setDoc(reviewRef, {
+        userId: params.uid,
+        learnerName: safeName,
+        ...(safeEmail ? { learnerEmail: safeEmail } : {}),
+        lessonId: safeLessonId,
+        weekNumber: safeWeek,
+        dayNumber: safeDay,
+        lessonTitle: safeTitle,
+        rating: safeRating,
+        difficulty: safeDiff,
+        tags: safeTags,
+        comment: safeComment,
+        languageMode: safeLang,
+        status: 'new',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    return reviewId;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `lessonReviews/${reviewId}`);
+  }
+}
+
+/**
+ * Frictionless fallback review submission via /api/lesson-reviews
+ * (works for guests or if Firestore rules haven't been re-published yet).
+ */
+export async function submitLessonReviewDirect(params: {
+  uid?: string | null;
+  learnerName: string;
+  learnerEmail?: string | null;
+  lessonId: string;
+  weekNumber: number;
+  dayNumber: number;
+  lessonTitle: string;
+  rating: number;
+  difficulty: LessonReviewDifficulty;
+  tags: LessonReviewTag[];
+  comment: string;
+  languageMode: LanguageMode;
+}): Promise<string> {
+  const res = await fetch('/api/lesson-reviews', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      uid: params.uid || 'guest',
+      learnerName: params.learnerName.trim().slice(0, 100) || 'Học viên',
+      learnerEmail: (params.learnerEmail || '').trim().slice(0, 254),
+      lessonId: sanitizeLessonId(params.lessonId),
+      weekNumber: Math.max(1, Math.min(596, Math.round(params.weekNumber))),
+      dayNumber: Math.max(1, Math.min(7, Math.round(params.dayNumber))),
+      lessonTitle: params.lessonTitle.trim().slice(0, 160),
+      rating: Math.max(1, Math.min(5, Math.round(params.rating))),
+      difficulty: VALID_REVIEW_DIFFICULTIES.includes(params.difficulty)
+        ? params.difficulty
+        : 'just_right',
+      tags: sanitizeReviewTags(params.tags),
+      comment: params.comment.trim().slice(0, 800),
+      languageMode: sanitizeLanguage(params.languageMode),
+    }),
+  });
+  const data = (await res.json().catch(() => ({}))) as { id?: string; error?: string };
+  if (!res.ok) {
+    throw new Error(data.error || 'Could not submit lesson review.');
+  }
+  return data.id || `rev_${Date.now()}`;
+}
+
+/**
+ * Admin-only: fetches the latest lesson material reviews from both Firestore
+ * and the direct server inbox, merged newest-first.
+ */
+export async function fetchLessonReviewsAdmin(maxRows = 150): Promise<LessonReviewRecord[]> {
+  const safeLimit = Math.max(1, Math.min(300, Math.round(maxRows)));
+  const merged: LessonReviewRecord[] = [];
+
+  try {
+    const q = query(
+      collection(db, 'lessonReviews'),
+      orderBy('updatedAt', 'desc'),
+      limit(safeLimit)
+    );
+    const snap = await getDocs(q);
+    for (const docSnap of snap.docs) {
+      const d = docSnap.data();
+      const rawDiff = typeof d.difficulty === 'string' ? d.difficulty : 'just_right';
+      const rawStatus = typeof d.status === 'string' ? d.status : 'new';
+      merged.push({
+        id: docSnap.id,
+        userId: typeof d.userId === 'string' ? d.userId : '',
+        learnerName: typeof d.learnerName === 'string' ? d.learnerName : 'Học viên',
+        learnerEmail: typeof d.learnerEmail === 'string' ? d.learnerEmail : undefined,
+        lessonId: typeof d.lessonId === 'string' ? d.lessonId : '',
+        weekNumber: typeof d.weekNumber === 'number' ? d.weekNumber : 1,
+        dayNumber: typeof d.dayNumber === 'number' ? d.dayNumber : 1,
+        lessonTitle: typeof d.lessonTitle === 'string' ? d.lessonTitle : '',
+        rating: typeof d.rating === 'number' ? Math.max(1, Math.min(5, Math.round(d.rating))) : 5,
+        difficulty: VALID_REVIEW_DIFFICULTIES.includes(rawDiff as LessonReviewDifficulty)
+          ? (rawDiff as LessonReviewDifficulty)
+          : 'just_right',
+        tags: Array.isArray(d.tags) ? sanitizeReviewTags(d.tags) : [],
+        comment: typeof d.comment === 'string' ? d.comment : '',
+        languageMode: ALLOWED_LANGS.includes(d.languageMode) ? d.languageMode : 'bilingual',
+        status: VALID_REVIEW_STATUSES.includes(rawStatus as LessonReviewStatus)
+          ? (rawStatus as LessonReviewStatus)
+          : 'new',
+        adminNote: typeof d.adminNote === 'string' ? d.adminNote : '',
+        createdAt: toSafeDate(d.createdAt),
+        updatedAt: toSafeDate(d.updatedAt),
+        source: 'firestore',
+      });
+    }
+  } catch {
+    // Rules for /lessonReviews may not be published yet; server inbox still loads below
+  }
+
+  try {
+    const currentUser = auth.currentUser;
+    if (currentUser) {
+      const token = await currentUser.getIdToken();
+      const res = await fetch('/api/admin/lesson-reviews', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          items?: Array<{
+            id: string;
+            userId?: string;
+            learnerName?: string;
+            learnerEmail?: string;
+            lessonId?: string;
+            weekNumber?: number;
+            dayNumber?: number;
+            lessonTitle?: string;
+            rating?: number;
+            difficulty?: string;
+            tags?: string[];
+            comment?: string;
+            languageMode?: LanguageMode;
+            status?: string;
+            adminNote?: string;
+            createdAtMs?: number;
+            updatedAtMs?: number;
+          }>;
+        };
+        for (const item of data.items || []) {
+          const rawDiff = typeof item.difficulty === 'string' ? item.difficulty : 'just_right';
+          const rawStatus = typeof item.status === 'string' ? item.status : 'new';
+          merged.push({
+            id: item.id,
+            userId: item.userId || 'guest',
+            learnerName: item.learnerName || 'Học viên',
+            learnerEmail: item.learnerEmail || undefined,
+            lessonId: item.lessonId || '',
+            weekNumber: typeof item.weekNumber === 'number' ? item.weekNumber : 1,
+            dayNumber: typeof item.dayNumber === 'number' ? item.dayNumber : 1,
+            lessonTitle: item.lessonTitle || '',
+            rating:
+              typeof item.rating === 'number'
+                ? Math.max(1, Math.min(5, Math.round(item.rating)))
+                : 5,
+            difficulty: VALID_REVIEW_DIFFICULTIES.includes(rawDiff as LessonReviewDifficulty)
+              ? (rawDiff as LessonReviewDifficulty)
+              : 'just_right',
+            tags: Array.isArray(item.tags) ? sanitizeReviewTags(item.tags) : [],
+            comment: item.comment || '',
+            languageMode:
+              item.languageMode && ALLOWED_LANGS.includes(item.languageMode)
+                ? item.languageMode
+                : 'bilingual',
+            status: VALID_REVIEW_STATUSES.includes(rawStatus as LessonReviewStatus)
+              ? (rawStatus as LessonReviewStatus)
+              : 'new',
+            adminNote: item.adminNote || '',
+            createdAt: typeof item.createdAtMs === 'number' ? new Date(item.createdAtMs) : null,
+            updatedAt: typeof item.updatedAtMs === 'number' ? new Date(item.updatedAtMs) : null,
+            source: 'server',
+          });
+        }
+      }
+    }
+  } catch {
+    // Non-blocking
+  }
+
+  merged.sort((a, b) => (b.updatedAt?.getTime() || 0) - (a.updatedAt?.getTime() || 0));
+  return merged.slice(0, safeLimit);
+}
+
+/**
+ * Admin-only: updates a lesson review's triage status and optional internal note.
+ */
+export async function updateLessonReviewStatusAdmin(params: {
+  reviewId: string;
+  status: LessonReviewStatus;
+  adminNote?: string;
+}): Promise<void> {
+  const safeStatus = VALID_REVIEW_STATUSES.includes(params.status) ? params.status : 'reviewed';
+  const safeNote = (params.adminNote ?? '').trim().slice(0, 500);
+
+  if (params.reviewId.startsWith('rev_')) {
+    const currentUser = auth.currentUser;
+    if (!currentUser) throw new Error('Sign in required.');
+    const token = await currentUser.getIdToken();
+    const res = await fetch(
+      `/api/admin/lesson-reviews/${encodeURIComponent(params.reviewId)}`,
+      {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ status: safeStatus, adminNote: safeNote }),
+      }
+    );
+    if (!res.ok) {
+      throw new Error('Could not update lesson review status.');
+    }
+    return;
+  }
+
+  const reviewPath = `lessonReviews/${params.reviewId}`;
+  try {
+    await updateDoc(doc(db, 'lessonReviews', params.reviewId), {
+      status: safeStatus,
+      adminNote: safeNote,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, reviewPath);
+  }
+}
+
+

@@ -240,6 +240,112 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "LessonReview": {
+      "title": "LessonReview",
+      "description": "Learner post-lesson material rating, difficulty signal, topic tags, and feedback note for Admin curriculum tuning.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the learner submitting the review."
+        },
+        "learnerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Learner display name."
+        },
+        "learnerEmail": {
+          "type": "string",
+          "maxLength": 254,
+          "description": "Optional learner Gmail address."
+        },
+        "lessonId": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Curriculum lesson ID (e.g. a0-w1-d1)."
+        },
+        "weekNumber": {
+          "type": "integer",
+          "description": "Week number (1 to 596)."
+        },
+        "dayNumber": {
+          "type": "integer",
+          "description": "Day number within the week (1 to 7)."
+        },
+        "lessonTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Readable lesson title at time of review."
+        },
+        "rating": {
+          "type": "integer",
+          "description": "1 to 5 star quality rating for the lesson material."
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["too_easy", "just_right", "too_hard"],
+          "description": "Perceived lesson difficulty level."
+        },
+        "tags": {
+          "type": "array",
+          "maxItems": 6,
+          "items": {
+            "type": "string",
+            "maxLength": 30
+          },
+          "description": "Selected material areas (audio, vocab, pronunciation, exercises, pace, typo_bug)."
+        },
+        "comment": {
+          "type": "string",
+          "maxLength": 800,
+          "description": "Optional open feedback note for Admin."
+        },
+        "languageMode": {
+          "type": "string",
+          "enum": ["bilingual", "vi", "en"],
+          "description": "UI language mode active when reviewing."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "reviewed", "resolved"],
+          "description": "Admin triage status."
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional internal note written by Admin after reviewing."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "learnerName",
+        "lessonId",
+        "weekNumber",
+        "dayNumber",
+        "lessonTitle",
+        "rating",
+        "difficulty",
+        "tags",
+        "comment",
+        "languageMode",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -262,6 +368,10 @@
     "/coachingRequests/{requestId}": {
       "schema": { "$ref": "#/entities/CoachingRequest" },
       "description": "1-on-1 live coaching booking requests created by verified learners and managed by verified admins."
+    },
+    "/lessonReviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/LessonReview" },
+      "description": "Post-lesson material ratings and learner feedback reviewed by verified admins."
     }
   }
 }

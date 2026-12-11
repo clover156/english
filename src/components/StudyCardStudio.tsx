@@ -83,8 +83,12 @@ function drawRoundedRect(
 function renderSlideToCanvas(
   canvas: HTMLCanvasElement,
   lesson: LessonDay,
-  slide: SlideIndex
+  slide: SlideIndex,
+  languageMode: LanguageMode
 ) {
+  const isEn = languageMode === 'en';
+  const isViOnly = languageMode === 'vi';
+
   canvas.width = CARD_W;
   canvas.height = CARD_H;
   const ctx = canvas.getContext('2d');
@@ -103,7 +107,11 @@ function renderSlideToCanvas(
   const contentW = CARD_W - padX * 2;
   ctx.fillStyle = '#475569';
   ctx.font = `600 25px ${FONT_SANS}`;
-  const metaText = `${lesson.level}  ·  Week ${lesson.weekNumber}  ·  Day ${lesson.dayNumber}  ·  Slide ${slide + 1}/3`;
+  const metaText = isEn
+    ? `${lesson.level}  ·  Week ${lesson.weekNumber}  ·  Day ${lesson.dayNumber}  ·  Card ${slide + 1}/3`
+    : isViOnly
+      ? `${lesson.level}  ·  Tuần ${lesson.weekNumber}  ·  Ngày ${lesson.dayNumber}  ·  Thẻ ${slide + 1}/3`
+      : `${lesson.level}  ·  Week ${lesson.weekNumber}  ·  Day ${lesson.dayNumber}  ·  Slide ${slide + 1}/3`;
   ctx.fillText(truncateToWidth(ctx, metaText, contentW), padX, 90);
 
   // Thin divider
@@ -119,11 +127,24 @@ function renderSlideToCanvas(
     // Slide 1: Title, Goal & Vocabulary
     ctx.fillStyle = '#0F172A';
     ctx.font = `700 46px ${FONT_SANS}`;
-    let y = wrapCanvasText(ctx, lesson.title.vi, padX, 186, contentW, 58, 2);
+    const mainTitle = isEn ? lesson.title.en : lesson.title.vi;
+    let y = wrapCanvasText(ctx, mainTitle, padX, 186, contentW, 58, 2);
 
-    ctx.fillStyle = '#475569';
-    ctx.font = `500 26px ${FONT_SANS}`;
-    y = wrapCanvasText(ctx, lesson.title.en, padX, y + 4, contentW, 34, 1);
+    const subTitle = isEn
+      ? lesson.subtitle.en && lesson.subtitle.en !== lesson.title.en
+        ? lesson.subtitle.en
+        : ''
+      : isViOnly
+        ? lesson.subtitle.vi && lesson.subtitle.vi !== lesson.title.vi
+          ? lesson.subtitle.vi
+          : ''
+        : lesson.title.en;
+
+    if (subTitle) {
+      ctx.fillStyle = '#475569';
+      ctx.font = `500 26px ${FONT_SANS}`;
+      y = wrapCanvasText(ctx, subTitle, padX, y + 4, contentW, 34, 1);
+    }
 
     // Goal box
     const goalTop = y + 18;
@@ -137,16 +158,40 @@ function renderSlideToCanvas(
 
     ctx.fillStyle = '#047857';
     ctx.font = `700 21px ${FONT_SANS}`;
-    ctx.fillText('Mục tiêu hôm nay · Today’s Goal', padX + 30, goalTop + 42);
+    ctx.fillText(
+      isEn
+        ? 'Today’s Goal'
+        : isViOnly
+          ? 'Mục tiêu hôm nay'
+          : 'Mục tiêu hôm nay · Today’s Goal',
+      padX + 30,
+      goalTop + 42
+    );
     ctx.fillStyle = '#0F172A';
     ctx.font = `500 24px ${FONT_SANS}`;
-    wrapCanvasText(ctx, lesson.goal.vi, padX + 30, goalTop + 82, contentW - 60, 34, 2);
+    wrapCanvasText(
+      ctx,
+      isEn ? lesson.goal.en : lesson.goal.vi,
+      padX + 30,
+      goalTop + 82,
+      contentW - 60,
+      34,
+      2
+    );
 
     // Core Vocabulary list (up to 4 cards cleanly fitted above footer)
     const vocabStart = goalTop + goalH + 40;
     ctx.fillStyle = '#0F172A';
     ctx.font = `700 26px ${FONT_SANS}`;
-    ctx.fillText('Từ vựng cốt lõi · Core Vocabulary', padX, vocabStart);
+    ctx.fillText(
+      isEn
+        ? 'Core Vocabulary'
+        : isViOnly
+          ? 'Từ vựng cốt lõi'
+          : 'Từ vựng cốt lõi · Core Vocabulary',
+      padX,
+      vocabStart
+    );
 
     const displayVocab = lesson.vocab.slice(0, 4);
     const footerLimit = CARD_H - 118;
@@ -178,14 +223,22 @@ function renderSlideToCanvas(
         ctx.fillText(truncateToWidth(ctx, v.ipa, ipaMaxW), padX + 48 + wordWidth, cardY + 46);
       }
 
-      ctx.fillStyle = '#334155';
-      ctx.font = `500 23px ${FONT_SANS}`;
-      ctx.fillText(truncateToWidth(ctx, v.meaningVi, innerW), padX + 30, cardY + 86);
+      if (isEn) {
+        if (v.exampleEn) {
+          ctx.fillStyle = '#334155';
+          ctx.font = `500 22px ${FONT_SANS}`;
+          wrapCanvasText(ctx, `“${v.exampleEn}”`, padX + 30, cardY + 88, innerW, 31, 2);
+        }
+      } else {
+        ctx.fillStyle = '#334155';
+        ctx.font = `500 23px ${FONT_SANS}`;
+        ctx.fillText(truncateToWidth(ctx, v.meaningVi, innerW), padX + 30, cardY + 86);
 
-      if (cardH >= 134 && v.exampleEn) {
-        ctx.fillStyle = '#64748B';
-        ctx.font = `400 20px ${FONT_SANS}`;
-        ctx.fillText(truncateToWidth(ctx, `“${v.exampleEn}”`, innerW), padX + 30, cardY + 122);
+        if (cardH >= 134 && v.exampleEn) {
+          ctx.fillStyle = '#64748B';
+          ctx.font = `400 20px ${FONT_SANS}`;
+          ctx.fillText(truncateToWidth(ctx, `“${v.exampleEn}”`, innerW), padX + 30, cardY + 122);
+        }
       }
 
       cardY += cardH + gap;
@@ -194,11 +247,27 @@ function renderSlideToCanvas(
     // Slide 2: Sentence Patterns & Pronunciation Tip
     ctx.fillStyle = '#0F172A';
     ctx.font = `700 46px ${FONT_SANS}`;
-    ctx.fillText('Mẫu câu & Chỉnh phát âm', padX, 192);
+    ctx.fillText(
+      isEn ? 'Patterns & Pronunciation' : 'Mẫu câu & Chỉnh phát âm',
+      padX,
+      192
+    );
 
     ctx.fillStyle = '#475569';
     ctx.font = `500 25px ${FONT_SANS}`;
-    ctx.fillText('Sentence Patterns & Pronunciation Clinic', padX, 238);
+    ctx.fillText(
+      truncateToWidth(
+        ctx,
+        isEn
+          ? lesson.title.en
+          : isViOnly
+            ? lesson.title.vi
+            : 'Sentence Patterns & Pronunciation Clinic',
+        contentW
+      ),
+      padX,
+      238
+    );
 
     let y = 286;
     const shownPatterns = lesson.patterns.slice(0, 2);
@@ -213,14 +282,18 @@ function renderSlideToCanvas(
 
       ctx.fillStyle = '#0D8A6B';
       ctx.font = `700 21px ${FONT_SANS}`;
-      ctx.fillText(`Mẫu câu 0${idx + 1}`, padX + 32, y + 40);
+      ctx.fillText(isEn ? `Pattern 0${idx + 1}` : `Mẫu câu 0${idx + 1}`, padX + 32, y + 40);
 
       const distinctTpl = formatPatternTemplateForDisplay(p.template, p.exampleEn);
       let textTop = y + 84;
       if (distinctTpl) {
         ctx.fillStyle = '#64748B';
         ctx.font = `500 19px ${FONT_MONO}`;
-        ctx.fillText(truncateToWidth(ctx, `Khung: ${distinctTpl}`, contentW - 64), padX + 32, y + 72);
+        ctx.fillText(
+          truncateToWidth(ctx, `${isEn ? 'Frame' : 'Khung'}: ${distinctTpl}`, contentW - 64),
+          padX + 32,
+          y + 72
+        );
         textTop = y + 112;
       }
 
@@ -236,17 +309,20 @@ function renderSlideToCanvas(
         shownPatterns.length === 1 ? 3 : 2
       );
 
-      ctx.fillStyle = '#475569';
-      ctx.font = `500 22px ${FONT_SANS}`;
-      wrapCanvasText(
-        ctx,
-        p.exampleVi,
-        padX + 32,
-        Math.max(afterEn + 8, textTop + 72),
-        contentW - 64,
-        30,
-        shownPatterns.length === 1 ? 3 : 2
-      );
+      const secondaryPatternText = isEn ? p.note?.en || '' : p.exampleVi;
+      if (secondaryPatternText) {
+        ctx.fillStyle = '#475569';
+        ctx.font = `500 22px ${FONT_SANS}`;
+        wrapCanvasText(
+          ctx,
+          secondaryPatternText,
+          padX + 32,
+          Math.max(afterEn + 8, textTop + 72),
+          contentW - 64,
+          30,
+          shownPatterns.length === 1 ? 3 : 2
+        );
+      }
 
       y += boxH + 22;
     });
@@ -266,7 +342,11 @@ function renderSlideToCanvas(
       ctx.fillStyle = '#B45309';
       ctx.font = `700 22px ${FONT_SANS}`;
       ctx.fillText(
-        truncateToWidth(ctx, `Lưu ý phát âm · ${tip.target}  ${tip.ipa}`, contentW - 64),
+        truncateToWidth(
+          ctx,
+          `${isEn ? 'Pronunciation Focus' : 'Lưu ý phát âm'} · ${tip.target}  ${tip.ipa}`,
+          contentW - 64
+        ),
         padX + 32,
         pronY + 48
       );
@@ -275,7 +355,9 @@ function renderSlideToCanvas(
       ctx.font = `600 23px ${FONT_SANS}`;
       const ty = wrapCanvasText(
         ctx,
-        `Lỗi hay gặp: ${tip.commonMistake.vi}`,
+        isEn
+          ? `Common mistake: ${tip.commonMistake.en}`
+          : `Lỗi hay gặp: ${tip.commonMistake.vi}`,
         padX + 32,
         pronY + 96,
         contentW - 64,
@@ -287,7 +369,7 @@ function renderSlideToCanvas(
       ctx.font = `500 23px ${FONT_SANS}`;
       wrapCanvasText(
         ctx,
-        `Cách sửa: ${tip.howToFix.vi}`,
+        isEn ? `How to fix: ${tip.howToFix.en}` : `Cách sửa: ${tip.howToFix.vi}`,
         padX + 32,
         ty + 14,
         contentW - 64,
@@ -299,11 +381,17 @@ function renderSlideToCanvas(
     // Slide 3: Daily Practice & Next Day Teaser
     ctx.fillStyle = '#0F172A';
     ctx.font = `700 46px ${FONT_SANS}`;
-    ctx.fillText('Thực hành hôm nay', padX, 192);
+    ctx.fillText(isEn ? 'Today’s Practice' : 'Thực hành hôm nay', padX, 192);
 
     ctx.fillStyle = '#475569';
     ctx.font = `500 26px ${FONT_SANS}`;
-    ctx.fillText(`Mỗi ngày ${lesson.durationMinutes} phút nghe và nói theo`, padX, 240);
+    ctx.fillText(
+      isEn
+        ? `${lesson.durationMinutes} minutes a day · Listen & speak aloud`
+        : `Mỗi ngày ${lesson.durationMinutes} phút nghe và nói theo`,
+      padX,
+      240
+    );
 
     let y = 296;
     lesson.dailyMission.steps.slice(0, 3).forEach((step, idx) => {
@@ -321,7 +409,7 @@ function renderSlideToCanvas(
 
       ctx.fillStyle = '#0F172A';
       ctx.font = `600 24px ${FONT_SANS}`;
-      wrapCanvasText(ctx, step.vi, padX + 94, y + 52, contentW - 126, 36, 3);
+      wrapCanvasText(ctx, isEn ? step.en : step.vi, padX + 94, y + 52, contentW - 126, 36, 3);
 
       y += stepH + 22;
     });
@@ -337,7 +425,11 @@ function renderSlideToCanvas(
 
     ctx.fillStyle = '#047857';
     ctx.font = `700 21px ${FONT_SANS}`;
-    ctx.fillText('Câu luyện nói hôm nay', padX + 32, promptY + 40);
+    ctx.fillText(
+      isEn ? 'Today’s Speaking Prompt' : 'Câu luyện nói hôm nay',
+      padX + 32,
+      promptY + 40
+    );
     ctx.fillStyle = '#064E3B';
     ctx.font = `600 24px ${FONT_SANS}`;
     wrapCanvasText(
@@ -353,10 +445,24 @@ function renderSlideToCanvas(
     // Save & Next Day teaser
     ctx.fillStyle = '#334155';
     ctx.font = `600 23px ${FONT_SANS}`;
-    ctx.fillText('Lưu thẻ này về máy để lúc rảnh mở ra ôn lại nhé.', padX, 1104);
+    ctx.fillText(
+      isEn
+        ? 'Save this card to review quickly anytime on your phone.'
+        : 'Lưu thẻ này về máy để lúc rảnh mở ra ôn lại nhé.',
+      padX,
+      1104
+    );
     ctx.fillStyle = '#0D8A6B';
     ctx.font = `500 23px ${FONT_SANS}`;
-    wrapCanvasText(ctx, lesson.dailyMission.nextDayTeaser.vi, padX, 1148, contentW, 34, 2);
+    wrapCanvasText(
+      ctx,
+      isEn ? lesson.dailyMission.nextDayTeaser.en : lesson.dailyMission.nextDayTeaser.vi,
+      padX,
+      1148,
+      contentW,
+      34,
+      2
+    );
   }
 
   // Subtle diagonal two-tone ESCAPELESS watermark layer baked into saved cards
@@ -388,7 +494,7 @@ function renderSlideToCanvas(
 
   ctx.fillStyle = '#94A3B8';
   ctx.font = `500 24px ${FONT_SANS}`;
-  const tagline = 'Tiếng Anh từ con số 0';
+  const tagline = isEn ? 'Everyday English · A0 to C2' : 'Tiếng Anh từ con số 0';
   const tagWidth = ctx.measureText(tagline).width;
   ctx.fillText(tagline, CARD_W - padX - tagWidth, CARD_H - 39);
 }
@@ -401,7 +507,7 @@ export const StudyCardStudio: React.FC<StudyCardStudioProps> = ({ lesson, langua
     let cancelled = false;
     const draw = () => {
       if (!cancelled && canvasRef.current) {
-        renderSlideToCanvas(canvasRef.current, lesson, activeSlide);
+        renderSlideToCanvas(canvasRef.current, lesson, activeSlide, languageMode);
       }
     };
     draw();
@@ -411,13 +517,13 @@ export const StudyCardStudio: React.FC<StudyCardStudioProps> = ({ lesson, langua
     return () => {
       cancelled = true;
     };
-  }, [lesson, activeSlide]);
+  }, [lesson, activeSlide, languageMode]);
 
   const downloadSlide = (slideIdx: SlideIndex) => {
     const offscreen = document.createElement('canvas');
-    renderSlideToCanvas(offscreen, lesson, slideIdx);
+    renderSlideToCanvas(offscreen, lesson, slideIdx, languageMode);
     const link = document.createElement('a');
-    link.download = `Escapeless-W${lesson.weekNumber}-D${lesson.dayNumber}-Card${slideIdx + 1}.png`;
+    link.download = `Escapeless-W${lesson.weekNumber}-D${lesson.dayNumber}-Card${slideIdx + 1}-${languageMode}.png`;
     link.href = offscreen.toDataURL('image/png');
     link.click();
   };

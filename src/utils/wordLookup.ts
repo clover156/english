@@ -16,8 +16,23 @@ interface CompactBuiltInEntry {
   en: string;
 }
 
-const STORAGE_CACHE_KEY = 'escapeless-word-lookup-cache-v1';
+const STORAGE_CACHE_KEY = 'escapeless-word-lookup-cache-v3';
 const MAX_CACHE_ENTRIES = 450;
+
+function sanitizeGloss(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  const cleaned = raw
+    .replace(/<\/?[a-zA-Z][^>]*>/g, '')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#0*39;|&apos;/gi, "'")
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return cleaned || undefined;
+}
 
 /**
  * High-frequency English words & contractions for instant 0ms hover lookup
@@ -278,6 +293,97 @@ const BUILTIN_DICT: Record<string, CompactBuiltInEntry> = {
   sorry: { ipa: '/ˈsɔːr.i/', pos: 'adjective', vi: 'xin lỗi / lấy làm tiếc', en: 'feeling regret or apologizing' },
   okay: { ipa: '/oʊˈkeɪ/', pos: 'adjective', vi: 'ổn / đồng ý', en: 'satisfactory or agreed' },
   ok: { ipa: '/oʊˈkeɪ/', pos: 'adjective', vi: 'ổn / được thôi', en: 'satisfactory or agreed' },
+
+  // Everyday learning, communication & commonly mistranslated words
+  guide: { ipa: '/ɡaɪd/', pos: 'noun/verb', vi: 'người hướng dẫn / tài liệu hướng dẫn; dẫn đường', en: 'someone or something that leads, directs, or explains' },
+  guides: { ipa: '/ɡaɪdz/', pos: 'noun/verb', vi: 'người hướng dẫn / tài liệu hướng dẫn; hướng dẫn', en: 'people or documents that guide, explain, or direct' },
+  feedback: { ipa: '/ˈfiːd.bæk/', pos: 'noun', vi: 'phản hồi / nhận xét góp ý', en: 'helpful comments or assessment about how you did' },
+  confidence: { ipa: '/ˈkɑːn.fɪ.dəns/', pos: 'noun', vi: 'sự tự tin / lòng tin', en: 'the feeling of trusting your own abilities' },
+  confident: { ipa: '/ˈkɑːn.fɪ.dənt/', pos: 'adjective', vi: 'tự tin', en: 'feeling sure about yourself and your abilities' },
+  mindset: { ipa: '/ˈmaɪnd.set/', pos: 'noun', vi: 'tư duy / tâm thế', en: 'a habitual way of thinking or attitude' },
+  pattern: { ipa: '/ˈpæt.ərn/', pos: 'noun', vi: 'mẫu câu / kiểu mẫu', en: 'a repeated form, structure, or sentence template' },
+  focus: { ipa: '/ˈfoʊ.kəs/', pos: 'noun/verb', vi: 'trọng tâm / tập trung', en: 'the main point of attention; to concentrate' },
+  practice: { ipa: '/ˈpræk.tɪs/', pos: 'noun/verb', vi: 'luyện tập / thực hành', en: 'repeated exercise to improve a skill' },
+  practise: { ipa: '/ˈpræk.tɪs/', pos: 'verb', vi: 'luyện tập / thực hành', en: 'to exercise a skill repeatedly' },
+  shadow: { ipa: '/ˈʃæd.oʊ/', pos: 'verb/noun', vi: 'nhại theo giọng bản xứ / cái bóng', en: 'to repeat immediately after a speaker; a dark area' },
+  shadowing: { ipa: '/ˈʃæd.oʊ.ɪŋ/', pos: 'noun', vi: 'kỹ thuật nghe và nói nhại theo giọng bản xứ', en: 'listening and repeating speech almost simultaneously' },
+  lesson: { ipa: '/ˈles.ən/', pos: 'noun', vi: 'bài học', en: 'a structured period or unit of learning' },
+  vocabulary: { ipa: '/voʊˈkæb.jə.ler.i/', pos: 'noun', vi: 'từ vựng', en: 'the words used in a language or topic' },
+  pronunciation: { ipa: '/prəˌnʌn.siˈeɪ.ʃən/', pos: 'noun', vi: 'phát âm / cách phát âm', en: 'the way in which a word is spoken' },
+  fluency: { ipa: '/ˈfluː.ən.si/', pos: 'noun', vi: 'sự trôi chảy / độ lưu loát', en: 'the ability to speak smoothly and naturally' },
+  fluent: { ipa: '/ˈfluː.ənt/', pos: 'adjective', vi: 'trôi chảy / lưu loát', en: 'able to speak a language easily and accurately' },
+  routine: { ipa: '/ruːˈtiːn/', pos: 'noun', vi: 'thói quen hằng ngày / lịch sinh hoạt', en: 'a regular sequence of actions done every day' },
+  rubric: { ipa: '/ˈruː.brɪk/', pos: 'noun', vi: 'bảng tiêu chí tự đánh giá', en: 'a clear checklist of criteria used to score progress' },
+  assessment: { ipa: '/əˈses.mənt/', pos: 'noun', vi: 'sự đánh giá / kiểm tra năng lực', en: 'the process of evaluating progress or quality' },
+  review: { ipa: '/rɪˈvjuː/', pos: 'verb/noun', vi: 'ôn tập / xem lại / đánh giá', en: 'to look over again to remember or improve' },
+  drill: { ipa: '/drɪl/', pos: 'noun/verb', vi: 'bài luyện phản xạ / rèn luyện', en: 'focused, repetitive practice to build speed' },
+  streak: { ipa: '/striːk/', pos: 'noun', vi: 'chuỗi ngày học liên tiếp', en: 'an unbroken series of consecutive days' },
+  goal: { ipa: '/ɡoʊl/', pos: 'noun', vi: 'mục tiêu', en: 'an aim or desired result you work toward' },
+  tip: { ipa: '/tɪp/', pos: 'noun', vi: 'mẹo hay / lời khuyên nhỏ', en: 'a useful piece of practical advice' },
+  step: { ipa: '/step/', pos: 'noun/verb', vi: 'bước / bước đi', en: 'one stage in a process or a movement of the foot' },
+  core: { ipa: '/kɔːr/', pos: 'adjective/noun', vi: 'cốt lõi / trọng tâm', en: 'central, basic, and most important' },
+  essential: { ipa: '/ɪˈsen.ʃəl/', pos: 'adjective', vi: 'thiết yếu / cực kỳ quan trọng', en: 'absolutely necessary and fundamental' },
+  natural: { ipa: '/ˈnætʃ.ər.əl/', pos: 'adjective', vi: 'tự nhiên', en: 'sounding relaxed, real, and unforced' },
+  record: { ipa: '/rɪˈkɔːrd/', pos: 'verb/noun', vi: 'thu âm / ghi lại / bản ghi', en: 'to capture sound or save information' },
+  recording: { ipa: '/rɪˈkɔːr.dɪŋ/', pos: 'noun', vi: 'bản thu âm / việc thu âm', en: 'captured audio that you can play back' },
+  progress: { ipa: '/ˈprɑː.ɡres/', pos: 'noun', vi: 'tiến độ / sự tiến bộ', en: 'forward movement toward a goal' },
+  overview: { ipa: '/ˈoʊ.vər.vjuː/', pos: 'noun', vi: 'tổng quan', en: 'a brief general summary of a topic' },
+  schedule: { ipa: '/ˈskedʒ.uːl/', pos: 'noun/verb', vi: 'lịch học / lịch trình / lên lịch', en: 'a plan of times for activities' },
+  dialogue: { ipa: '/ˈdaɪ.ə.lɔːɡ/', pos: 'noun', vi: 'đoạn hội thoại', en: 'a conversation between two or more people' },
+  phrase: { ipa: '/freɪz/', pos: 'noun', vi: 'cụm từ', en: 'a small group of words used together' },
+  sentence: { ipa: '/ˈsen.təns/', pos: 'noun', vi: 'câu', en: 'a complete grammatical unit of words' },
+  meaning: { ipa: '/ˈmiː.nɪŋ/', pos: 'noun', vi: 'ý nghĩa / nghĩa', en: 'what a word, sentence, or gesture expresses' },
+  sound: { ipa: '/saʊnd/', pos: 'noun/verb', vi: 'âm thanh / phát âm / nghe có vẻ', en: 'what is heard; to seem when spoken' },
+  stress: { ipa: '/stres/', pos: 'noun/verb', vi: 'trọng âm / nhấn mạnh / căng thẳng', en: 'extra emphasis placed on a syllable or word' },
+  rhythm: { ipa: '/ˈrɪð.əm/', pos: 'noun', vi: 'nhịp điệu', en: 'the regular flow and beat of natural speech' },
+  intonation: { ipa: '/ˌɪn.təˈneɪ.ʃən/', pos: 'noun', vi: 'ngữ điệu (lên xuống giọng)', en: 'the rise and fall of the voice when speaking' },
+  pace: { ipa: '/peɪs/', pos: 'noun', vi: 'tốc độ / nhịp độ', en: 'the speed at which someone speaks or moves' },
+  slow: { ipa: '/sloʊ/', pos: 'adjective', vi: 'chậm', en: 'moving or speaking at a low speed' },
+  fast: { ipa: '/fæst/', pos: 'adjective/adverb', vi: 'nhanh', en: 'moving or speaking at high speed' },
+  beginner: { ipa: '/bɪˈɡɪn.ər/', pos: 'noun', vi: 'người mới bắt đầu', en: 'a person who is just starting to learn something' },
+  intermediate: { ipa: '/ˌɪn.tərˈmiː.di.ət/', pos: 'adjective', vi: 'trung cấp', en: 'between beginner and advanced level' },
+  advanced: { ipa: '/ədˈvænst/', pos: 'adjective', vi: 'nâng cao', en: 'at a high or complex level of skill' },
+  complete: { ipa: '/kəmˈpliːt/', pos: 'verb/adjective', vi: 'hoàn thành / đầy đủ', en: 'to finish; having all necessary parts' },
+  unlock: { ipa: '/ʌnˈlɑːk/', pos: 'verb', vi: 'mở khóa / khai mở', en: 'to open or make available to use' },
+  save: { ipa: '/seɪv/', pos: 'verb', vi: 'lưu lại / tiết kiệm', en: 'to store for later use or avoid wasting' },
+  view: { ipa: '/vjuː/', pos: 'verb/noun', vi: 'xem / góc nhìn / khung cảnh', en: 'to look at; a perspective or sight' },
+  window: { ipa: '/ˈwɪn.doʊ/', pos: 'noun', vi: 'cửa sổ / khoảng thời gian', en: 'an opening in a wall, or a brief time slot' },
+  file: { ipa: '/faɪl/', pos: 'noun', vi: 'tệp tin / hồ sơ', en: 'a document or collection of stored data' },
+  key: { ipa: '/kiː/', pos: 'noun/adjective', vi: 'chìa khóa / mấu chốt / then chốt', en: 'essential; an instrument that unlocks something' },
+  note: { ipa: '/noʊt/', pos: 'noun/verb', vi: 'ghi chú / lưu ý', en: 'a short written reminder or observation' },
+  card: { ipa: '/kɑːrd/', pos: 'noun', vi: 'thẻ học / tấm thẻ', en: 'a small flat piece used for notes or study' },
+  study: { ipa: '/ˈstʌd.i/', pos: 'verb/noun', vi: 'học tập / nghiên cứu', en: 'to devote time to learning a subject' },
+  skill: { ipa: '/skɪl/', pos: 'noun', vi: 'kỹ năng', en: 'the ability to do something well' },
+  check: { ipa: '/tʃek/', pos: 'verb/noun', vi: 'kiểm tra / đối chiếu', en: 'to verify accuracy or examine closely' },
+  level: { ipa: '/ˈlev.əl/', pos: 'noun', vi: 'trình độ / cấp độ', en: 'a stage or standard of ability' },
+  stage: { ipa: '/steɪdʒ/', pos: 'noun', vi: 'giai đoạn / sân khấu', en: 'a step or phase in a process' },
+  module: { ipa: '/ˈmɑː.dʒuːl/', pos: 'noun', vi: 'học phần / chủ đề lớn', en: 'a self-contained section of a course' },
+  summary: { ipa: '/ˈsʌm.ər.i/', pos: 'noun', vi: 'bản tóm tắt', en: 'a brief statement of the main points' },
+  challenge: { ipa: '/ˈtʃæl.ɪndʒ/', pos: 'noun/verb', vi: 'thử thách', en: 'a task that tests your ability' },
+  mistake: { ipa: '/mɪˈsteɪk/', pos: 'noun', vi: 'lỗi sai / nhầm lẫn', en: 'an error or misunderstanding' },
+  error: { ipa: '/ˈer.ər/', pos: 'noun', vi: 'lỗi / sai sót', en: 'a mistake or inaccuracy' },
+  correction: { ipa: '/kəˈrek.ʃən/', pos: 'noun', vi: 'sự sửa lỗi / câu sửa đúng', en: 'a change that fixes a mistake' },
+  example: { ipa: '/ɪɡˈzæm.pəl/', pos: 'noun', vi: 'ví dụ', en: 'something shown to illustrate a rule or usage' },
+  topic: { ipa: '/ˈtɑː.pɪk/', pos: 'noun', vi: 'chủ đề', en: 'the subject of a conversation or lesson' },
+  context: { ipa: '/ˈkɑːn.tekst/', pos: 'noun', vi: 'ngữ cảnh / bối cảnh', en: 'the situation in which something is said or used' },
+  polite: { ipa: '/pəˈlaɪt/', pos: 'adjective', vi: 'lịch sự', en: 'showing good manners and respect' },
+  casual: { ipa: '/ˈkæʒ.u.əl/', pos: 'adjective', vi: 'thân mật / đời thường', en: 'relaxed, informal, and everyday' },
+  formal: { ipa: '/ˈfɔːr.məl/', pos: 'adjective', vi: 'trang trọng / chính thức', en: 'suitable for official or professional situations' },
+  daily: { ipa: '/ˈdeɪ.li/', pos: 'adjective/adverb', vi: 'hằng ngày', en: 'happening or done every day' },
+  weekly: { ipa: '/ˈwiːk.li/', pos: 'adjective/adverb', vi: 'hằng tuần', en: 'happening or done once a week' },
+  quick: { ipa: '/kwɪk/', pos: 'adjective', vi: 'nhanh gọn', en: 'fast or taking only a short time' },
+  mode: { ipa: '/moʊd/', pos: 'noun', vi: 'chế độ', en: 'a particular way or setting in which something works' },
+  voice: { ipa: '/vɔɪs/', pos: 'noun', vi: 'giọng nói', en: 'the sound produced when a person speaks' },
+  accent: { ipa: '/ˈæk.sent/', pos: 'noun', vi: 'giọng vùng miền (Anh/Mỹ)', en: 'a distinctive way of pronouncing a language' },
+  repeat: { ipa: '/rɪˈpiːt/', pos: 'verb', vi: 'lặp lại / nhắc lại', en: 'to say or do something again' },
+  answer: { ipa: '/ˈæn.sər/', pos: 'noun/verb', vi: 'câu trả lời / trả lời', en: 'a reply to a question' },
+  question: { ipa: '/ˈkwes.tʃən/', pos: 'noun/verb', vi: 'câu hỏi / đặt câu hỏi', en: 'a sentence asked to get information' },
+  speed: { ipa: '/spiːd/', pos: 'noun', vi: 'tốc độ', en: 'how fast something moves or happens' },
+  memory: { ipa: '/ˈmem.ər.i/', pos: 'noun', vi: 'trí nhớ / kỷ niệm', en: 'the ability to remember information' },
+  habit: { ipa: '/ˈhæb.ɪt/', pos: 'noun', vi: 'thói quen', en: 'something you do regularly and almost automatically' },
+  burnout: { ipa: '/ˈbɜːrn.aʊt/', pos: 'noun', vi: 'sự kiệt sức / quá tải tinh thần', en: 'exhaustion caused by prolonged stress or overwork' },
+  workflow: { ipa: '/ˈwɜːrk.floʊ/', pos: 'noun', vi: 'quy trình làm việc', en: 'the sequence of steps to complete a task' },
+  podcast: { ipa: '/ˈpɑːd.kæst/', pos: 'noun', vi: 'chương trình âm thanh (podcast)', en: 'a digital audio series you can listen to anytime' },
 };
 
 const memoryCache = new Map<string, WordLookupEntry>();
@@ -462,8 +568,8 @@ export async function lookupWordAsync(
         word: instant?.word || data.word || key,
         ipa: instant?.ipa || data.ipa || '',
         partOfSpeech: instant?.partOfSpeech || data.partOfSpeech || undefined,
-        meaningVi: instant?.meaningVi || data.meaningVi || undefined,
-        meaningEn: data.meaningEn || instant?.meaningEn || undefined,
+        meaningVi: sanitizeGloss(instant?.meaningVi || data.meaningVi),
+        meaningEn: sanitizeGloss(data.meaningEn || instant?.meaningEn),
         source: instant?.source || 'api',
       };
 
