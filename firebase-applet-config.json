@@ -1,10 +1,10 @@
 {
-  "projectId": "escapeles-english",
-  "appId": "1:31134645843:web:cbbfc70438d87699a650a6",
-  "apiKey": "AIzaSyBVVmOrOifl5uWfAlhpBWg2Rouk4N_Ie_Q",
-  "authDomain": "escapeles-english.firebaseapp.com",
+  "projectId": "esenglish-5081c",
+  "appId": "1:436171969891:web:df235351a24f81c24d2f56",
+  "apiKey": "AIzaSyDa2YScenBEQsdrytRzrQ2MMNveacdrEmE",
+  "authDomain": "esenglish-5081c.firebaseapp.com",
   "firestoreDatabaseId": "(default)",
-  "storageBucket": "escapeles-english.firebasestorage.app",
-  "messagingSenderId": "31134645843",
-  "measurementId": "G-X5ZSP19MGJ"
+  "storageBucket": "esenglish-5081c.firebasestorage.app",
+  "messagingSenderId": "436171969891",
+  "measurementId": "G-735SYNVFC4"
 }
