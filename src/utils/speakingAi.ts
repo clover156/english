@@ -77,12 +77,18 @@ export async function evaluateSpeakingAudio(
     }),
   });
 
-  const data = (await resp.json().catch(() => ({}))) as Partial<SpeakingAiFeedback> & {
-    error?: string;
-  };
+  const contentType = (resp.headers.get('content-type') || '').toLowerCase();
+  const data = contentType.includes('application/json')
+    ? ((await resp.json().catch(() => ({}))) as Partial<SpeakingAiFeedback> & { error?: string })
+    : {};
 
   if (!resp.ok) {
     throw new Error(data.error || `AI evaluation failed (HTTP ${resp.status}).`);
+  }
+  if (!contentType.includes('application/json')) {
+    throw new Error(
+      'Máy chủ chưa kích hoạt endpoint chấm bài AI (/api/speaking/evaluate). Hãy kiểm tra cấu hình deploy.'
+    );
   }
 
   return {

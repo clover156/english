@@ -31,6 +31,7 @@ import {
   buildPhotoSpeaking,
   buildShortMcq,
   normalizeAnswer,
+  VisualFactCard,
 } from '../utils/practiceBuilders';
 import { InlineSpeakRecorder, RecordedTake } from './InlineSpeakRecorder';
 
@@ -58,6 +59,107 @@ const TAB_META: Record<
   s3_pair: { code: 'S3', vi: 'Thảo luận cặp', en: 'Pair Task', icon: Users },
   s4_discuss: { code: 'S4', vi: 'Thảo luận mở rộng', en: 'Extended Opinion', icon: MessagesSquare },
 };
+
+function renderVisualFactCard(card: VisualFactCard, languageMode: LanguageMode) {
+  if (card.kind === 'time') {
+    const hour = card.hour ?? 9;
+    const minute = card.minute ?? 0;
+    const hourAngle = ((hour % 12) + minute / 60) * 30;
+    const minAngle = minute * 6;
+    return (
+      <div className="w-full h-full flex items-center justify-center gap-3.5 px-3 bg-gradient-to-br from-slate-50 to-teal-50/70 dark:from-slate-900 dark:to-slate-800">
+        <svg viewBox="0 0 64 64" className="w-16 h-16 shrink-0" aria-hidden="true">
+          <circle
+            cx="32"
+            cy="32"
+            r="28"
+            className="fill-white dark:fill-slate-950 stroke-slate-300 dark:stroke-slate-600"
+            strokeWidth="2.5"
+          />
+          {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg) => (
+            <line
+              key={deg}
+              x1="32"
+              y1={deg % 90 === 0 ? '7' : '9'}
+              x2="32"
+              y2="12"
+              transform={`rotate(${deg} 32 32)`}
+              className={
+                deg % 90 === 0
+                  ? 'stroke-slate-600 dark:stroke-slate-300'
+                  : 'stroke-slate-300 dark:stroke-slate-600'
+              }
+              strokeWidth={deg % 90 === 0 ? '2' : '1.4'}
+              strokeLinecap="round"
+            />
+          ))}
+          <line
+            x1="32"
+            y1="32"
+            x2="32"
+            y2="18"
+            transform={`rotate(${hourAngle} 32 32)`}
+            className="stroke-slate-800 dark:stroke-slate-100"
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
+          <line
+            x1="32"
+            y1="32"
+            x2="32"
+            y2="13"
+            transform={`rotate(${minAngle} 32 32)`}
+            className="stroke-[#00897B] dark:stroke-emerald-400"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          />
+          <circle cx="32" cy="32" r="2.8" className="fill-[#00897B] dark:fill-emerald-400" />
+        </svg>
+        <div className="min-w-0 text-left">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-400">
+            {languageMode === 'en' ? card.subEn : card.subVi}
+          </div>
+          <div className="text-xl sm:text-2xl font-mono font-bold tracking-tight text-slate-900 dark:text-white">
+            {card.headline}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (card.kind === 'price') {
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-center px-3 bg-gradient-to-br from-slate-50 to-emerald-50/60 dark:from-slate-900 dark:to-slate-800">
+        <div className="px-4 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 shadow-xs text-center">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            {languageMode === 'en' ? card.subEn : card.subVi}
+          </div>
+          <div className="text-2xl sm:text-3xl font-mono font-extrabold tracking-tight text-slate-900 dark:text-white mt-0.5">
+            {card.headline}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full h-full flex items-center justify-center px-3 bg-gradient-to-br from-slate-50 to-sky-50/70 dark:from-slate-900 dark:to-slate-800">
+      <div className="w-28 rounded-xl overflow-hidden bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 shadow-xs text-center">
+        <div className="bg-slate-800 dark:bg-slate-700 text-white text-[10px] font-semibold uppercase tracking-widest py-1">
+          {languageMode === 'en' ? 'SCHEDULE' : 'LỊCH HẸN'}
+        </div>
+        <div className="py-2 px-2">
+          <div className="text-2xl font-extrabold tracking-wide text-slate-900 dark:text-white leading-none">
+            {card.headline}
+          </div>
+          <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-1">
+            {languageMode === 'en' ? card.subEn : card.subVi}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
   lesson,
@@ -570,6 +672,15 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
                     )}
                   </div>
 
+                  <p className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 leading-snug">
+                    {languageMode === 'en' ? item.questionEn : item.questionVi}
+                    {languageMode === 'bilingual' && (
+                      <span className="block text-[11px] font-normal text-slate-500 dark:text-slate-400 mt-0.5">
+                        {item.questionEn}
+                      </span>
+                    )}
+                  </p>
+
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                     {item.options.map((opt, oi) => {
                       const selected = pickedId === opt.id;
@@ -592,12 +703,17 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
                           }`}
                         >
                           <div className="relative h-28 sm:h-32 bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                            <img
-                              src={opt.src}
-                              alt={languageMode === 'en' ? opt.labelEn : opt.labelVi}
-                              className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-                              loading="lazy"
-                            />
+                            {opt.visualCard ? (
+                              renderVisualFactCard(opt.visualCard, languageMode)
+                            ) : (
+                              <img
+                                src={opt.src}
+                                alt={languageMode === 'en' ? opt.labelEn : opt.labelVi}
+                                referrerPolicy="no-referrer"
+                                className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                                loading="lazy"
+                              />
+                            )}
                             <span className="absolute top-2 left-2 w-6 h-6 rounded-lg bg-slate-900/75 text-white text-xs font-mono font-bold inline-flex items-center justify-center">
                               {String.fromCharCode(65 + oi)}
                             </span>
@@ -1292,6 +1408,7 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
                 <img
                   src={photoFallbacks[idx] ? p.fallbackSrc : p.src}
                   alt={languageMode === 'en' ? p.captionEn : p.captionVi}
+                  referrerPolicy="no-referrer"
                   onError={() =>
                     setPhotoFallbacks((prev) => ({ ...prev, [idx]: true }))
                   }
@@ -1413,6 +1530,7 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
                     <img
                       src={opt.sceneSrc}
                       alt={languageMode === 'en' ? opt.titleEn : opt.titleVi}
+                      referrerPolicy="no-referrer"
                       className="w-full h-24 object-cover"
                       loading="lazy"
                     />

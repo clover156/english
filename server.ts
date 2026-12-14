@@ -671,10 +671,15 @@ async function createApp() {
       recent.push(now);
       speakingEvalIpWindow.set(ip, recent);
 
-      const apiKey = process.env.GEMINI_API_KEY;
+      const apiKey =
+        process.env.GEMINI_API_KEY ||
+        process.env.API_KEY ||
+        process.env.GOOGLE_API_KEY ||
+        '';
       if (!apiKey) {
         return res.status(503).json({
-          error: 'Tính năng chấm điểm bằng AI chưa được cấu hình GEMINI_API_KEY trên máy chủ.',
+          error:
+            'Tính năng AI chấm & sửa bài chưa nhận được khóa GEMINI_API_KEY trên máy chủ. Hãy kiểm tra mục Settings > Secrets (đặt tên biến là GEMINI_API_KEY) rồi tải lại ứng dụng nhé.',
         });
       }
 
@@ -823,9 +828,13 @@ Rules:
 
   // Health check
   app.get('/api/health', (_req, res) => {
+    const aiCoachReady = Boolean(
+      process.env.GEMINI_API_KEY || process.env.API_KEY || process.env.GOOGLE_API_KEY
+    );
     res.json({
       ok: true,
       ttsReady: true,
+      aiCoachReady,
       ttsProvider: 'edge-tts',
       ttsCache: {
         memoryClips: memoryCache.size,

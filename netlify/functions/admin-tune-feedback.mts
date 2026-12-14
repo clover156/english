@@ -70,7 +70,10 @@ export default async (req: Request): Promise<Response> => {
   }
 
   try {
-    const ai = new GoogleGenAI({ apiKey });
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    });
     const prompt = `You are a warm, practical bilingual Vietnamese-English speaking & grammar coach helping an English teacher write clear feedback for a beginner/elementary Vietnamese learner's Error Bank.
 Lesson context: ${lessonTitle || 'Daily English speaking practice'}
 Focus category: ${category}
@@ -87,14 +90,14 @@ Return STRICT JSON with exactly these 5 string keys:
 }`;
 
     const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-4-hydrogen',
       contents: prompt,
       config: {
         responseMimeType: 'application/json',
       },
     });
 
-    const rawText = response.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+    const rawText = (response.text ?? '{}').trim();
     const parsed = JSON.parse(rawText) as Record<string, unknown>;
 
     return Response.json({

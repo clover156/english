@@ -397,6 +397,7 @@ export const LessonIllustration: React.FC<LessonIllustrationProps> = ({
           <img
             src={photoSrc}
             alt={languageMode === 'en' ? lesson.title.en : lesson.title.vi}
+            referrerPolicy="no-referrer"
             onError={handleImgError}
             className="w-full h-full object-cover"
             loading="lazy"

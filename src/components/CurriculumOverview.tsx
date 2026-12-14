@@ -33,6 +33,7 @@ import {
 } from '../data/curriculum';
 import { ErrorBankEntry } from '../lib/firebase';
 import { getWeekTheme } from './LessonIllustration';
+import { getWeekScene, SceneAsset } from '../utils/practiceBuilders';
 import { speakText } from '../utils/speech';
 import { VOCAB_POS_META, formatPosBadge, resolveVocabPos } from '../utils/vocabPos';
 import { InteractiveText } from './InteractiveText';
@@ -236,6 +237,21 @@ export const CurriculumOverview: React.FC<CurriculumOverviewProps> = ({
     if (searchQuery.trim()) return filteredWeeks;
     return filteredWeeks.slice(0, visibleLimit);
   }, [filteredWeeks, searchQuery, visibleLimit]);
+
+  // Topic-accurate thumbnail per week with a 3-week rolling anti-repeat window
+  // so adjacent cards (side-by-side or stacked in the 2-column grid) never duplicate.
+  const weekSceneMap = useMemo(() => {
+    const map: Record<number, SceneAsset> = {};
+    const recentKeys: Array<SceneAsset['key']> = [];
+    for (const w of publishedWeeks) {
+      const avoid = new Set<SceneAsset['key']>(recentKeys);
+      const scene = getWeekScene(w, avoid);
+      map[w.weekNumber] = scene;
+      recentKeys.push(scene.key);
+      if (recentKeys.length > 3) recentKeys.shift();
+    }
+    return map;
+  }, [publishedWeeks]);
 
   const selectedWeekMeta =
     publishedWeeks.find((w) => w.weekNumber === selectedWeek) || publishedWeeks[0];
@@ -1002,7 +1018,8 @@ export const CurriculumOverview: React.FC<CurriculumOverviewProps> = ({
               const isRecommended = placementResult?.recommendedWeek === week.weekNumber;
               const theme = getWeekTheme(week.weekNumber);
               const firstLessonId = getFirstLessonIdForWeek(week.weekNumber);
-              const cardPhoto = `/assets/lessons/${theme.key}.jpg`;
+              const matchedScene = weekSceneMap[week.weekNumber];
+              const cardPhoto = matchedScene?.src || `/assets/lessons/${theme.key}.jpg`;
               let nextDayId = firstLessonId;
               for (let d = 1; d <= 7; d += 1) {
                 const candidateId = getLessonId(week.weekNumber, d);
@@ -1029,6 +1046,7 @@ export const CurriculumOverview: React.FC<CurriculumOverviewProps> = ({
                     <img
                       src={cardPhoto}
                       alt={languageMode === 'en' ? week.title.en : week.title.vi}
+                      referrerPolicy="no-referrer"
                       onError={(e) => {
                         const img = e.currentTarget;
                         const fallback = `/assets/lessons/${theme.key}.jpg`;

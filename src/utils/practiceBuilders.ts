@@ -7,16 +7,21 @@ export interface SceneAsset {
     | 'hello'
     | 'routine'
     | 'food'
+    | 'cafe'
     | 'shopping'
+    | 'finance'
     | 'directions'
+    | 'airport'
     | 'past'
     | 'office'
     | 'phone'
     | 'meeting'
+    | 'interview'
     | 'fix'
     | 'milestone'
     | 'family'
     | 'home'
+    | 'health'
     | 'skills'
     | 'hobbies'
     | 'live'
@@ -35,15 +40,23 @@ export const LOCAL_SCENES: SceneAsset[] = [
     labelEn: 'Meeting Someone New',
     labelVi: 'Gặp gỡ & làm quen',
     keywords: ['hello', 'nice to meet', 'introduce', 'introduction', 'greet', 'greeting', 'welcome', 'stranger', 'first time', 'small talk', 'làm quen', 'chào hỏi', 'giới thiệu'],
-    contrastKey: 'phone',
+    contrastKey: 'cafe',
+  },
+  {
+    key: 'cafe',
+    src: '/assets/lessons/cafe.jpg',
+    labelEn: 'Coffee Shop & Catching Up',
+    labelVi: 'Quán cà phê & trò chuyện',
+    keywords: ['coffee', 'latte', 'espresso', 'tea', 'cafe', 'café', 'coffee shop', 'barista', 'pastry', 'croissant', 'catch up', 'chat', 'hang out', 'drink', 'cà phê', 'trò chuyện', 'hẹn bạn'],
+    contrastKey: 'office',
   },
   {
     key: 'food',
     src: '/assets/lessons/food.jpg',
-    labelEn: 'Café & Eating Out',
-    labelVi: 'Quán cà phê & ăn uống',
-    keywords: ['coffee', 'tea', 'food', 'eat', 'drink', 'lunch', 'dinner', 'breakfast', 'menu', 'order', 'restaurant', 'cafe', 'café', 'cook', 'meal', 'taste', 'dish', 'kitchen', 'ăn uống', 'quán cà phê', 'nhà hàng'],
-    contrastKey: 'shopping',
+    labelEn: 'Dining Out & Ordering Meals',
+    labelVi: 'Nhà hàng & ăn uống',
+    keywords: ['food', 'eat', 'lunch', 'dinner', 'breakfast', 'menu', 'order', 'restaurant', 'cook', 'meal', 'taste', 'dish', 'kitchen', 'reservation', 'table', 'allergic', 'recipe', 'ăn uống', 'nhà hàng', 'đặt bàn', 'món ăn'],
+    contrastKey: 'cafe',
   },
   {
     key: 'routine',
@@ -58,23 +71,47 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/shopping.jpg',
     labelEn: 'Shopping & Smart Choices',
     labelVi: 'Mua sắm & chọn lựa',
-    keywords: ['buy', 'shopping', 'shop', 'price', 'cost', 'discount', 'budget', 'pay', 'cash', 'card', 'store', 'market', 'size', 'receipt', 'refund', 'spend', 'money', 'bill', 'utility', 'mua sắm', 'giá cả'],
-    contrastKey: 'food',
+    keywords: ['buy', 'shopping', 'shop', 'price', 'discount', 'store', 'market', 'size', 'receipt', 'refund', 'groceries', 'supermarket', 'clothes', 'gift', 'mua sắm', 'giá cả', 'siêu thị'],
+    contrastKey: 'finance',
+  },
+  {
+    key: 'finance',
+    src: '/assets/lessons/finance.jpg',
+    labelEn: 'Budgeting & Personal Finance',
+    labelVi: 'Tài chính & quản lý ngân sách',
+    keywords: ['budget', 'salary', 'bank', 'banking', 'savings', 'invest', 'investment', 'invoice', 'tax', 'expense', 'cost', 'pay', 'cash', 'card', 'spend', 'money', 'bill', 'utility', 'compensation', 'economy', 'ngân sách', 'tài chính', 'tiết kiệm', 'lương', 'hóa đơn'],
+    contrastKey: 'shopping',
+  },
+  {
+    key: 'airport',
+    src: '/assets/lessons/airport.jpg',
+    labelEn: 'Airport & International Travel',
+    labelVi: 'Sân bay & chuyến bay',
+    keywords: ['airport', 'flight', 'boarding', 'gate', 'passport', 'luggage', 'suitcase', 'check-in', 'baggage', 'airline', 'customs', 'departure', 'arrival', 'rebook', 'connecting flight', 'sân bay', 'chuyến bay', 'hành lý', 'hộ chiếu'],
+    contrastKey: 'directions',
   },
   {
     key: 'directions',
     src: '/assets/lessons/directions.jpg',
-    labelEn: 'Travel & Getting Around',
-    labelVi: 'Đi lại & du lịch',
-    keywords: ['street', 'bus', 'train', 'airport', 'hotel', 'flight', 'map', 'turn left', 'turn right', 'directions', 'station', 'travel', 'trip', 'traffic', 'route', 'luggage', 'passport', 'du lịch', 'đi lại', 'chỉ đường', 'sân bay'],
-    contrastKey: 'home',
+    labelEn: 'City Streets & Getting Around',
+    labelVi: 'Đi lại & khám phá phố phường',
+    keywords: ['street', 'bus', 'train', 'hotel', 'map', 'turn left', 'turn right', 'directions', 'station', 'travel', 'trip', 'traffic', 'route', 'subway', 'metro', 'sightseeing', 'du lịch', 'đi lại', 'chỉ đường', 'khách sạn'],
+    contrastKey: 'airport',
+  },
+  {
+    key: 'health',
+    src: '/assets/lessons/health.jpg',
+    labelEn: 'Health & Clinic Visit',
+    labelVi: 'Sức khỏe & khám bệnh',
+    keywords: ['doctor', 'clinic', 'hospital', 'health', 'healthy', 'sick', 'fever', 'headache', 'medicine', 'pharmacy', 'symptom', 'appointment', 'checkup', 'exercise', 'stress', 'mental health', 'sức khỏe', 'bác sĩ', 'khám bệnh', 'thuốc'],
+    contrastKey: 'routine',
   },
   {
     key: 'past',
     src: '/assets/lessons/past.jpg',
     labelEn: 'Past Stories & Reflections',
     labelVi: 'Kỷ niệm & trải nghiệm đã qua',
-    keywords: ['yesterday', 'last week', 'last year', 'remember', 'memory', 'story', 'experience', 'history', 'used to', 'happened', 'kỷ niệm', 'quá khứ', 'trải nghiệm'],
+    keywords: ['yesterday', 'last week', 'last year', 'remember', 'memory', 'story', 'experience', 'history', 'used to', 'happened', 'childhood', 'nostalgia', 'kỷ niệm', 'quá khứ', 'trải nghiệm'],
     contrastKey: 'milestone',
   },
   {
@@ -82,7 +119,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/office.jpg',
     labelEn: 'Focused Desk & Remote Work',
     labelVi: 'Làm việc độc lập tại bàn',
-    keywords: ['office', 'laptop', 'email', 'deadline', 'project', 'task', 'report', 'client', 'remote work', 'desk', 'document', 'draft', 'policy', 'memo', 'proposal', 'writing', 'báo cáo', 'văn phòng', 'công sở'],
+    keywords: ['office', 'laptop', 'email', 'deadline', 'project', 'task', 'report', 'client', 'remote work', 'desk', 'document', 'draft', 'policy', 'memo', 'proposal', 'writing', 'async', 'báo cáo', 'văn phòng', 'công sở'],
     contrastKey: 'meeting',
   },
   {
@@ -100,6 +137,14 @@ export const LOCAL_SCENES: SceneAsset[] = [
     labelVi: 'Thảo luận trực tiếp cùng nhóm',
     keywords: ['meeting', 'team', 'agenda', 'discuss', 'discussion', 'agree', 'disagree', 'opinion', 'stakeholder', 'align', 'decision', 'assumption', 'blind spot', 'feedback', 'sync', 'negotiate', 'debate', 'consensus', 'cuộc họp', 'thảo luận', 'tranh luận'],
     contrastKey: 'office',
+  },
+  {
+    key: 'interview',
+    src: '/assets/lessons/interview.jpg',
+    labelEn: 'Job Interview & Career Talk',
+    labelVi: 'Phỏng vấn & phát triển sự nghiệp',
+    keywords: ['interview', 'resume', 'cv', 'hire', 'hiring', 'candidate', 'recruiter', 'career', 'promotion', 'job', 'apply', 'strength', 'weakness', 'star', 'leadership', 'phỏng vấn', 'xin việc', 'sự nghiệp', 'thăng tiến'],
+    contrastKey: 'meeting',
   },
   {
     key: 'fix',
@@ -128,17 +173,17 @@ export const LOCAL_SCENES: SceneAsset[] = [
   {
     key: 'skills',
     src: '/assets/lessons/skills.jpg',
-    labelEn: 'Learning, Career & Interviews',
-    labelVi: 'Học tập, phỏng vấn & phát triển kỹ năng',
-    keywords: ['learn', 'study', 'skill', 'course', 'practice', 'book', 'read', 'research', 'career', 'interview', 'resume', 'training', 'mentor', 'data', 'academic', 'evidence', 'học thuật', 'phỏng vấn', 'kỹ năng', 'nghề nghiệp'],
-    contrastKey: 'hobbies',
+    labelEn: 'Learning, Study & Research',
+    labelVi: 'Học tập, nghiên cứu & kỹ năng',
+    keywords: ['learn', 'study', 'skill', 'course', 'practice', 'book', 'read', 'research', 'training', 'mentor', 'data', 'academic', 'evidence', 'university', 'exam', 'học thuật', 'học tập', 'kỹ năng', 'nghiên cứu'],
+    contrastKey: 'interview',
   },
   {
     key: 'hobbies',
     src: '/assets/lessons/hobbies.jpg',
-    labelEn: 'Free Time & Recharging',
-    labelVi: 'Thư giãn & sở thích cá nhân',
-    keywords: ['hobby', 'hobbies', 'music', 'movie', 'sport', 'gym', 'weekend', 'relax', 'art', 'photo', 'game', 'guitar', 'sở thích', 'giải trí', 'cuối tuần'],
+    labelEn: 'Free Time & Weekend Park',
+    labelVi: 'Thư giãn & sở thích cuối tuần',
+    keywords: ['hobby', 'hobbies', 'music', 'movie', 'sport', 'gym', 'weekend', 'relax', 'art', 'photo', 'game', 'guitar', 'park', 'picnic', 'sở thích', 'giải trí', 'cuối tuần'],
     contrastKey: 'routine',
   },
   {
@@ -154,8 +199,8 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/weather.jpg',
     labelEn: 'Weather & Outdoor Plans',
     labelVi: 'Thời tiết & hoạt động ngoài trời',
-    keywords: ['weather', 'rain', 'sunny', 'cold', 'hot', 'wind', 'season', 'climate', 'environment', 'outdoor', 'umbrella', 'storm', 'thời tiết', 'khí hậu', 'môi trường'],
-    contrastKey: 'home',
+    keywords: ['weather', 'rain', 'sunny', 'cold', 'hot', 'wind', 'season', 'climate', 'environment', 'outdoor', 'umbrella', 'storm', 'nature', 'green', 'thời tiết', 'khí hậu', 'môi trường'],
+    contrastKey: 'hobbies',
   },
   {
     key: 'milestone',
@@ -170,6 +215,35 @@ export const LOCAL_SCENES: SceneAsset[] = [
 const SCENE_BY_KEY: Record<SceneAsset['key'], SceneAsset> = Object.fromEntries(
   LOCAL_SCENES.map((s) => [s.key, s])
 ) as Record<SceneAsset['key'], SceneAsset>;
+
+/**
+ * Natural 7-day sub-scene families so Day 1..Day 7 of the same week
+ * stay 100% relevant to the week's topic while never repeating the exact same photo day after day.
+ */
+const RELATED_SCENES: Record<SceneAsset['key'], SceneAsset['key'][]> = {
+  hello: ['hello', 'cafe', 'family', 'phone', 'hobbies', 'office', 'milestone'],
+  cafe: ['cafe', 'food', 'hello', 'hobbies', 'family', 'shopping', 'weather'],
+  food: ['food', 'cafe', 'shopping', 'home', 'family', 'routine', 'hobbies'],
+  routine: ['routine', 'home', 'health', 'cafe', 'hobbies', 'office', 'milestone'],
+  shopping: ['shopping', 'finance', 'food', 'cafe', 'directions', 'home', 'fix'],
+  finance: ['finance', 'office', 'shopping', 'milestone', 'meeting', 'interview', 'skills'],
+  airport: ['airport', 'directions', 'fix', 'weather', 'cafe', 'phone', 'past'],
+  directions: ['directions', 'airport', 'weather', 'cafe', 'fix', 'hobbies', 'past'],
+  health: ['health', 'routine', 'hobbies', 'food', 'home', 'family', 'weather'],
+  past: ['past', 'family', 'cafe', 'hobbies', 'directions', 'milestone', 'live'],
+  office: ['office', 'meeting', 'phone', 'milestone', 'skills', 'finance', 'live'],
+  phone: ['phone', 'office', 'meeting', 'cafe', 'fix', 'hello', 'interview'],
+  meeting: ['meeting', 'office', 'live', 'milestone', 'interview', 'phone', 'finance'],
+  interview: ['interview', 'skills', 'office', 'meeting', 'milestone', 'live', 'finance'],
+  fix: ['fix', 'phone', 'airport', 'directions', 'meeting', 'office', 'health'],
+  family: ['family', 'home', 'food', 'hobbies', 'past', 'cafe', 'weather'],
+  home: ['home', 'routine', 'family', 'food', 'shopping', 'hobbies', 'finance'],
+  skills: ['skills', 'interview', 'office', 'live', 'milestone', 'meeting', 'cafe'],
+  hobbies: ['hobbies', 'weather', 'cafe', 'family', 'routine', 'past', 'directions'],
+  live: ['live', 'meeting', 'skills', 'interview', 'milestone', 'office', 'cafe'],
+  weather: ['weather', 'hobbies', 'directions', 'airport', 'health', 'routine', 'home'],
+  milestone: ['milestone', 'skills', 'meeting', 'office', 'interview', 'finance', 'past'],
+};
 
 export function deterministicShuffle<T>(items: T[], seedStr: string): T[] {
   const arr = [...items];
@@ -206,16 +280,13 @@ function matchesKeyword(lowerText: string, kw: string): boolean {
   return re.test(lowerText);
 }
 
-function detectSceneForText(
+function rankScenesForText(
   text: string,
-  fallbackKey: SceneAsset['key'],
   titleText = ''
-): SceneAsset {
+): Array<{ scene: SceneAsset; score: number }> {
   const lower = text.toLowerCase();
   const lowerTitle = titleText.toLowerCase();
-  let best: SceneAsset | null = null;
-  let bestScore = 0;
-  for (const scene of LOCAL_SCENES) {
+  return LOCAL_SCENES.map((scene) => {
     let score = 0;
     for (const kw of scene.keywords) {
       const weight = kw.includes(' ') ? 3 : 2;
@@ -225,22 +296,99 @@ function detectSceneForText(
         score += weight;
       }
     }
-    if (score > bestScore) {
-      bestScore = score;
-      best = scene;
-    }
-  }
-  return best || SCENE_BY_KEY[fallbackKey] || LOCAL_SCENES[0];
+    return { scene, score };
+  }).sort((a, b) => b.score - a.score);
 }
 
+function detectSceneForText(
+  text: string,
+  fallbackKey: SceneAsset['key'],
+  titleText = '',
+  avoidKeys?: Set<SceneAsset['key']>
+): SceneAsset {
+  const ranked = rankScenesForText(text, titleText);
+  const topHit = ranked.find(
+    (r) => r.score > 0 && (!avoidKeys || !avoidKeys.has(r.scene.key))
+  );
+  if (topHit) return topHit.scene;
+  const fallback = SCENE_BY_KEY[fallbackKey];
+  if (fallback && (!avoidKeys || !avoidKeys.has(fallback.key))) return fallback;
+  const anyUnused = LOCAL_SCENES.find((s) => !avoidKeys || !avoidKeys.has(s.key));
+  return anyUnused || LOCAL_SCENES[0];
+}
+
+/**
+ * Picks a topic-accurate scene for a week card in CurriculumOverview,
+ * avoiding recently used neighbor keys so adjacent week cards look visually fresh.
+ */
+export function getWeekScene(
+  week: {
+    weekNumber: number;
+    title: { en: string; vi: string };
+    focus: { en: string; vi: string };
+  },
+  avoidKeys?: Set<SceneAsset['key']>
+): SceneAsset {
+  const fallbackKey = getWeekTheme(week.weekNumber).key as SceneAsset['key'];
+  const titleText = `${week.title.en} ${week.title.vi}`;
+  const focusText = `${week.focus.en} ${week.focus.vi}`;
+  const ranked = rankScenesForText(focusText, titleText);
+
+  const primary = ranked[0]?.score > 0 ? ranked[0].scene : SCENE_BY_KEY[fallbackKey] || LOCAL_SCENES[0];
+  if (!avoidKeys || !avoidKeys.has(primary.key)) return primary;
+
+  // Prefer another strong keyword match for this week
+  const secondMatch = ranked.find((r) => r.score > 0 && !avoidKeys.has(r.scene.key));
+  if (secondMatch) return secondMatch.scene;
+
+  // Otherwise pick the closest on-topic family member not in avoidKeys
+  const family = RELATED_SCENES[primary.key] || [];
+  for (const fk of family) {
+    if (!avoidKeys.has(fk)) return SCENE_BY_KEY[fk];
+  }
+  return primary;
+}
+
+/**
+ * Picks a scene matched specifically to THIS day's title, vocab, dialogue, and roleplay,
+ * ensuring Day 1..Day 7 inside a week vary naturally across on-topic sub-scenes.
+ */
 export function getLessonScene(lesson: LessonDay): SceneAsset {
-  const weekThemeKey = getWeekTheme(lesson.weekNumber).key;
+  const weekThemeKey = getWeekTheme(lesson.weekNumber).key as SceneAsset['key'];
   const titleText = `${lesson.title.en} ${lesson.title.vi}`;
   const bodyText = [
-    lesson.vocab.map((v) => `${v.word} ${v.meaningVi}`).join(' '),
-    lesson.audioScript.slice(0, 2).map((b) => b.text).join(' '),
+    lesson.vocab.map((v) => `${v.word} ${v.meaningVi} ${v.exampleEn}`).join(' '),
+    lesson.audioScript.slice(0, 3).map((b) => b.text).join(' '),
+    lesson.rolePlay?.scenario?.en || '',
+    lesson.rolePlay?.scenario?.vi || '',
   ].join(' ');
-  return detectSceneForText(bodyText, weekThemeKey, titleText);
+
+  const ranked = rankScenesForText(bodyText, titleText);
+  const topMatched = ranked.filter((r) => r.score > 0).map((r) => r.scene);
+  const anchor = topMatched[0] || SCENE_BY_KEY[weekThemeKey] || LOCAL_SCENES[0];
+
+  // Day 1 always shows the sharpest #1 match for the week/day
+  const dayIdx = Math.max(0, (lesson.dayNumber || 1) - 1);
+  if (dayIdx === 0) return anchor;
+
+  // Build an ordered, deduplicated on-topic pool for Days 2..7:
+  // direct keyword hits on this day first, then closely related sub-scenes in the same domain family
+  const orderedPool: SceneAsset[] = [];
+  const seen = new Set<SceneAsset['key']>();
+  for (const s of topMatched.slice(0, 5)) {
+    if (!seen.has(s.key)) {
+      seen.add(s.key);
+      orderedPool.push(s);
+    }
+  }
+  for (const fk of RELATED_SCENES[anchor.key] || []) {
+    if (!seen.has(fk) && SCENE_BY_KEY[fk]) {
+      seen.add(fk);
+      orderedPool.push(SCENE_BY_KEY[fk]);
+    }
+  }
+
+  return orderedPool[dayIdx % orderedPool.length] || anchor;
 }
 
 // ============================================================
@@ -582,14 +730,25 @@ export function buildNoteBlanks(
 }
 
 // ============================================================
-// L1: SHORT AUDIO -> PICK 1 OF 3 REAL PHOTOS
+// L1: SHORT AUDIO -> PICK 1 OF 3 DISTINCT VISUAL CARDS / PHOTOS
 // ============================================================
+export interface VisualFactCard {
+  kind: 'time' | 'price' | 'calendar';
+  headline: string;
+  subEn: string;
+  subVi: string;
+  hour?: number;
+  minute?: number;
+  accent: 'teal' | 'amber' | 'sky' | 'rose' | 'violet';
+}
+
 export interface PhotoListeningOption {
   id: string;
   src: string;
   labelEn: string;
   labelVi: string;
   isCorrect: boolean;
+  visualCard?: VisualFactCard;
 }
 
 export interface PhotoListeningItem {
@@ -602,8 +761,264 @@ export interface PhotoListeningItem {
   options: PhotoListeningOption[];
 }
 
+const WEEKDAYS_LIST = [
+  { en: 'Monday', short: 'MON', vi: 'Thứ Hai' },
+  { en: 'Tuesday', short: 'TUE', vi: 'Thứ Ba' },
+  { en: 'Wednesday', short: 'WED', vi: 'Thứ Tư' },
+  { en: 'Thursday', short: 'THU', vi: 'Thứ Năm' },
+  { en: 'Friday', short: 'FRI', vi: 'Thứ Sáu' },
+  { en: 'Saturday', short: 'SAT', vi: 'Thứ Bảy' },
+  { en: 'Sunday', short: 'SUN', vi: 'Chủ Nhật' },
+];
+
+function tryBuildFactVisualItem(
+  text: string,
+  speaker: 'A' | 'B',
+  lessonId: string,
+  idx: number,
+  usedFactKinds: Set<string>
+): PhotoListeningItem | null {
+  // 1. Concrete clock time (e.g., "7:30", "8:15 AM", "9 o'clock")
+  if (!usedFactKinds.has('time')) {
+    const colonMatch = /\b(1[0-2]|0?[1-9]):([0-5]\d)\s*(a\.?m\.?|p\.?m\.?)?\b/i.exec(text);
+    const oclockMatch = !colonMatch
+      ? /\b(1[0-2]|[1-9])\s*o['’]?clock\b/i.exec(text)
+      : null;
+    if (colonMatch || oclockMatch) {
+      const hour = Number(colonMatch ? colonMatch[1] : oclockMatch![1]);
+      const minute = colonMatch ? Number(colonMatch[2]) : 0;
+      const meridiem = colonMatch?.[3] ? ` ${colonMatch[3].replace(/\./g, '').toUpperCase()}` : '';
+      const fmt = (h: number, m: number) =>
+        `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}${meridiem}`;
+      const alt1H = (hour % 12) + 1;
+      const alt1M = minute === 0 ? 30 : 0;
+      const alt2H = hour === 1 ? 11 : hour - 1;
+      const alt2M = minute === 30 ? 15 : 45;
+      usedFactKinds.add('time');
+      const rawOptions: PhotoListeningOption[] = [
+        {
+          id: `opt-time-ok-${idx}`,
+          src: '',
+          labelEn: fmt(hour, minute),
+          labelVi: `Lúc ${fmt(hour, minute)}`,
+          isCorrect: true,
+          visualCard: {
+            kind: 'time',
+            headline: fmt(hour, minute),
+            subEn: 'Clock time',
+            subVi: 'Khung giờ',
+            hour,
+            minute,
+            accent: 'teal',
+          },
+        },
+        {
+          id: `opt-time-d1-${idx}`,
+          src: '',
+          labelEn: fmt(alt1H, alt1M),
+          labelVi: `Lúc ${fmt(alt1H, alt1M)}`,
+          isCorrect: false,
+          visualCard: {
+            kind: 'time',
+            headline: fmt(alt1H, alt1M),
+            subEn: 'Clock time',
+            subVi: 'Khung giờ',
+            hour: alt1H,
+            minute: alt1M,
+            accent: 'sky',
+          },
+        },
+        {
+          id: `opt-time-d2-${idx}`,
+          src: '',
+          labelEn: fmt(alt2H, alt2M),
+          labelVi: `Lúc ${fmt(alt2H, alt2M)}`,
+          isCorrect: false,
+          visualCard: {
+            kind: 'time',
+            headline: fmt(alt2H, alt2M),
+            subEn: 'Clock time',
+            subVi: 'Khung giờ',
+            hour: alt2H,
+            minute: alt2M,
+            accent: 'amber',
+          },
+        },
+      ];
+      return {
+        id: `${lessonId}-l1-${idx}`,
+        index: idx + 1,
+        audioText: text,
+        speaker,
+        questionEn: 'What exact time is mentioned in the clip?',
+        questionVi: 'Khung giờ nào được nhắc tới trong đoạn nghe?',
+        options: deterministicShuffle(rawOptions, `${lessonId}-l1-time-${idx}`),
+      };
+    }
+  }
+
+  // 2. Concrete price / money amount (e.g., "$15", "20 dollars", "£8")
+  if (!usedFactKinds.has('price')) {
+    const symbolMatch = /([$£€])\s*(\d+(?:\.\d{1,2})?)/.exec(text);
+    const wordMatch = !symbolMatch ? /\b(\d{1,4})\s*(dollars?|euros?|pounds?)\b/i.exec(text) : null;
+    if (symbolMatch || wordMatch) {
+      const sym = symbolMatch
+        ? symbolMatch[1]
+        : wordMatch![2].toLowerCase().startsWith('euro')
+          ? '€'
+          : wordMatch![2].toLowerCase().startsWith('pound')
+            ? '£'
+            : '$';
+      const val = Number(symbolMatch ? symbolMatch[2] : wordMatch![1]);
+      if (Number.isFinite(val) && val > 0 && val <= 10000) {
+        const step = val >= 100 ? 25 : val >= 20 ? 5 : 3;
+        const d1 = Math.max(1, val + step);
+        const d2 = Math.max(1, val > step ? val - step : val + step * 2);
+        const fmtP = (n: number) => `${sym}${Number.isInteger(n) ? n : n.toFixed(2)}`;
+        usedFactKinds.add('price');
+        const rawOptions: PhotoListeningOption[] = [
+          {
+            id: `opt-price-ok-${idx}`,
+            src: '',
+            labelEn: fmtP(val),
+            labelVi: `Giá ${fmtP(val)}`,
+            isCorrect: true,
+            visualCard: {
+              kind: 'price',
+              headline: fmtP(val),
+              subEn: 'Listed amount',
+              subVi: 'Số tiền',
+              accent: 'teal',
+            },
+          },
+          {
+            id: `opt-price-d1-${idx}`,
+            src: '',
+            labelEn: fmtP(d1),
+            labelVi: `Giá ${fmtP(d1)}`,
+            isCorrect: false,
+            visualCard: {
+              kind: 'price',
+              headline: fmtP(d1),
+              subEn: 'Listed amount',
+              subVi: 'Số tiền',
+              accent: 'amber',
+            },
+          },
+          {
+            id: `opt-price-d2-${idx}`,
+            src: '',
+            labelEn: fmtP(d2),
+            labelVi: `Giá ${fmtP(d2)}`,
+            isCorrect: false,
+            visualCard: {
+              kind: 'price',
+              headline: fmtP(d2),
+              subEn: 'Listed amount',
+              subVi: 'Số tiền',
+              accent: 'violet',
+            },
+          },
+        ];
+        return {
+          id: `${lessonId}-l1-${idx}`,
+          index: idx + 1,
+          audioText: text,
+          speaker,
+          questionEn: 'Which price or amount does the speaker mention?',
+          questionVi: 'Mức giá hoặc số tiền nào được nhắc tới?',
+          options: deterministicShuffle(rawOptions, `${lessonId}-l1-price-${idx}`),
+        };
+      }
+    }
+  }
+
+  // 3. Concrete day of the week (e.g., "Friday", "Tuesday")
+  if (!usedFactKinds.has('calendar')) {
+    const dayIdx = WEEKDAYS_LIST.findIndex((d) =>
+      new RegExp(`\\b${d.en}\\b`, 'i').test(text)
+    );
+    if (dayIdx !== -1) {
+      const okDay = WEEKDAYS_LIST[dayIdx];
+      const d1 = WEEKDAYS_LIST[(dayIdx + 2) % 7];
+      const d2 = WEEKDAYS_LIST[(dayIdx + 4) % 7];
+      usedFactKinds.add('calendar');
+      const rawOptions: PhotoListeningOption[] = [
+        {
+          id: `opt-cal-ok-${idx}`,
+          src: '',
+          labelEn: okDay.en,
+          labelVi: okDay.vi,
+          isCorrect: true,
+          visualCard: {
+            kind: 'calendar',
+            headline: okDay.short,
+            subEn: okDay.en,
+            subVi: okDay.vi,
+            accent: 'teal',
+          },
+        },
+        {
+          id: `opt-cal-d1-${idx}`,
+          src: '',
+          labelEn: d1.en,
+          labelVi: d1.vi,
+          isCorrect: false,
+          visualCard: {
+            kind: 'calendar',
+            headline: d1.short,
+            subEn: d1.en,
+            subVi: d1.vi,
+            accent: 'sky',
+          },
+        },
+        {
+          id: `opt-cal-d2-${idx}`,
+          src: '',
+          labelEn: d2.en,
+          labelVi: d2.vi,
+          isCorrect: false,
+          visualCard: {
+            kind: 'calendar',
+            headline: d2.short,
+            subEn: d2.en,
+            subVi: d2.vi,
+            accent: 'rose',
+          },
+        },
+      ];
+      return {
+        id: `${lessonId}-l1-${idx}`,
+        index: idx + 1,
+        audioText: text,
+        speaker,
+        questionEn: 'Which day of the week is mentioned?',
+        questionVi: 'Kế hoạch hoặc lịch hẹn rơi vào thứ mấy?',
+        options: deterministicShuffle(rawOptions, `${lessonId}-l1-cal-${idx}`),
+      };
+    }
+  }
+
+  return null;
+}
+
+const L1_PHOTO_PROMPTS = [
+  {
+    en: 'Which scene matches the situation you just heard?',
+    vi: 'Bức ảnh nào khớp đúng nhất với tình huống vừa nghe?',
+  },
+  {
+    en: 'Where or in what context is this conversation happening?',
+    vi: 'Cuộc trao đổi này đang diễn ra trong bối cảnh nào?',
+  },
+  {
+    en: 'Which everyday activity or topic is the speaker talking about?',
+    vi: 'Người nói đang nhắc tới hoạt động hoặc chủ đề nào?',
+  },
+];
+
 export function buildPhotoListening(lesson: LessonDay): PhotoListeningItem[] {
-  const weekThemeKey = getWeekTheme(lesson.weekNumber).key;
+  const lessonScene = getLessonScene(lesson);
   const sources: Array<{ text: string; speaker: 'A' | 'B'; clueEn?: string; clueVi?: string }> = [];
 
   for (const block of lesson.audioScript) {
@@ -622,33 +1037,69 @@ export function buildPhotoListening(lesson: LessonDay): PhotoListeningItem[] {
     }
   }
 
-  const pickedSources = sources.slice(0, 3);
-  const usedCorrectKeys = new Set<SceneAsset['key']>();
+  // Deduplicate source clips and pick 3 varied clips across the lesson
+  const uniqueSources: typeof sources = [];
+  const seenClipTexts = new Set<string>();
+  for (const s of sources) {
+    const norm = s.text.toLowerCase();
+    if (!seenClipTexts.has(norm)) {
+      seenClipTexts.add(norm);
+      uniqueSources.push(s);
+    }
+  }
+
+  // Prefer spreading across dialogue + vocab examples (not 3 back-to-back lines of the same 2-line greeting)
+  const pickedSources: typeof sources = [];
+  if (uniqueSources.length <= 3) {
+    pickedSources.push(...uniqueSources);
+  } else {
+    pickedSources.push(uniqueSources[0]);
+    const midIdx = Math.min(uniqueSources.length - 2, Math.max(1, Math.floor(uniqueSources.length / 2)));
+    pickedSources.push(uniqueSources[midIdx]);
+    pickedSources.push(uniqueSources[uniqueSources.length - 1]);
+  }
+
+  // CRITICAL: Track ALL scene keys used anywhere in L1 (correct answers AND distractors)
+  // so ZERO photos ever repeat across Q1, Q2, and Q3 on the same page!
+  const usedAnywhereKeys = new Set<SceneAsset['key']>();
+  const usedFactKinds = new Set<string>();
 
   return pickedSources.map((src, idx) => {
-    let matchedScene = detectSceneForText(src.text, weekThemeKey);
-    if (usedCorrectKeys.has(matchedScene.key) && idx > 0) {
-      const alt = LOCAL_SCENES.find(
-        (s) =>
-          !usedCorrectKeys.has(s.key) &&
-          s.keywords.some((kw) => `${lesson.title.en} ${src.text}`.toLowerCase().includes(kw))
-      );
-      if (alt) matchedScene = alt;
+    // First check if this clip has a concrete exam-style fact (clock time, price, day of week)
+    const factItem = tryBuildFactVisualItem(src.text, src.speaker, lesson.id, idx, usedFactKinds);
+    if (factItem) {
+      return factItem;
     }
-    usedCorrectKeys.add(matchedScene.key);
 
-    const distractorPool = deterministicShuffle(
-      LOCAL_SCENES.filter((s) => s.key !== matchedScene.key),
-      `${lesson.id}-l1-d-${idx}`
+    // Pick the sharpest UNUSED scene matching this specific clip
+    const fallbackPool = RELATED_SCENES[lessonScene.key] || LOCAL_SCENES.map((s) => s.key);
+    const fallbackKey =
+      fallbackPool.find((k) => !usedAnywhereKeys.has(k)) ||
+      LOCAL_SCENES.find((s) => !usedAnywhereKeys.has(s.key))?.key ||
+      lessonScene.key;
+
+    const matchedScene = detectSceneForText(
+      src.text,
+      fallbackKey,
+      idx === 0 ? `${lesson.title.en} ${lesson.title.vi}` : '',
+      usedAnywhereKeys
     );
-    const distractors = distractorPool.slice(0, 2);
+    usedAnywhereKeys.add(matchedScene.key);
+
+    // Pick 2 distinct UNUSED distractors from contrasting domains (never repeating earlier cards!)
+    const distractorCandidates = deterministicShuffle(
+      LOCAL_SCENES.filter((s) => !usedAnywhereKeys.has(s.key)),
+      `${lesson.id}-l1-d-${idx}-${lesson.dayNumber}`
+    );
+    const distractors = distractorCandidates.slice(0, 2);
+    for (const d of distractors) usedAnywhereKeys.add(d.key);
 
     const rawOptions: PhotoListeningOption[] = [
       {
         id: `opt-correct-${idx}`,
         src: matchedScene.src,
-        labelEn: src.clueEn ? `${matchedScene.labelEn} · ${src.clueEn}` : matchedScene.labelEn,
-        labelVi: src.clueVi ? `${matchedScene.labelVi} · ${src.clueVi}` : matchedScene.labelVi,
+        labelEn: matchedScene.labelEn,
+        labelVi: matchedScene.labelVi,
         isCorrect: true,
       },
       ...distractors.map((d, di) => ({
@@ -660,13 +1111,15 @@ export function buildPhotoListening(lesson: LessonDay): PhotoListeningItem[] {
       })),
     ];
 
+    const promptPair = L1_PHOTO_PROMPTS[idx % L1_PHOTO_PROMPTS.length];
+
     return {
       id: `${lesson.id}-l1-${idx}`,
       index: idx + 1,
       audioText: src.text,
       speaker: src.speaker,
-      questionEn: 'Listen to the short clip and pick the matching situation.',
-      questionVi: 'Nghe đoạn ngắn và chọn bức ảnh khớp đúng tình huống.',
+      questionEn: promptPair.en,
+      questionVi: promptPair.vi,
       options: deterministicShuffle(rawOptions, `${lesson.id}-l1-opt-${idx}`),
     };
   });
@@ -1552,6 +2005,166 @@ const DOMAIN_PACKS: Record<SceneAsset['key'], DomainSpeakingPack> = {
       { tagEn: 'Long-Term Focus', tagVi: 'Tầm nhìn dài hạn', questionEn: 'Why is saying “no” to good ideas often harder—and more important—than saying “yes”?', questionVi: 'Vì sao việc nói “không” với những ý tưởng khá hay thường khó hơn—nhưng lại quan trọng hơn—việc nhận làm thêm?', anglesEn: ['Spreading effort too thin lowers quality everywhere', 'Polite ways to defer good ideas', 'A real example from work or study'] },
       { tagEn: 'Measuring Real Progress', tagVi: 'Đo lường tiến bộ thật', questionEn: 'How can you tell the difference between being genuinely productive and just staying busy all day?', questionVi: 'Làm sao phân biệt giữa việc thật sự tạo ra kết quả và chỉ bận rộn suốt cả ngày?', anglesEn: ['Outcomes vs. hours spent', 'Weekly priority check', 'Practical example'] },
       { tagEn: 'Pushback Reply', tagVi: 'Phản hồi góc nhìn ngược', questionEn: 'Someone says five-year plans are useless because the world changes too fast. How do you respond in 40 seconds?', questionVi: 'Có người cho rằng lập kế hoạch dài hạn là vô ích vì mọi thứ thay đổi quá nhanh. Bạn phản hồi sao?', anglesEn: ['Agree rigid 5-year scripts break quickly', 'Explain how a clear direction plus 90-day check-ins gives both agility and purpose', 'Close cleanly'] },
+    ],
+  },
+
+  airport: {
+    s1Questions: [
+      { en: 'How early do you usually arrive at the airport before a flight?', vi: 'Bạn thường ra sân bay sớm trước giờ bay bao lâu?', frameEn: 'I usually get to the airport about … before boarding because …' },
+      { en: 'What is the first thing you check when you reach the departure gate?', vi: 'Khi ra tới cổng lên máy bay, điều đầu tiên bạn hay kiểm tra là gì?', frameEn: 'The first thing I check is … so I don’t miss anything.' },
+      { en: 'Have you ever had a flight delayed or a gate changed at the last minute?', vi: 'Bạn đã bao giờ gặp cảnh trễ chuyến bay hay đổi cổng sát giờ chưa?', frameEn: 'Once my flight was delayed, so I …' },
+    ],
+    s2SingleEn: 'Look at the airport terminal scene and describe what the traveler is doing, how she feels, and one smart habit you follow when flying.',
+    s2SingleVi: 'Quan sát bức ảnh ở sân bay và mô tả hành khách đang làm gì, tâm trạng ra sao cùng một thói quen hữu ích bạn hay áp dụng khi đi máy bay.',
+    s2CompareEn: 'Compare preparing for an international flight at the airport versus navigating busy local city streets on foot. Which one takes more planning for you?',
+    s2CompareVi: 'So sánh việc chuẩn bị lên chuyến bay ở sân bay với việc tự đi lại, dò đường trên phố. Tình huống nào đòi hỏi bạn chuẩn bị kỹ hơn?',
+    s2GuideEn: ['Compare airport schedules/documents with flexible street navigation', 'Mention what causes stress in each setting', 'Share one practical travel tip you rely on'],
+    s2GuideVi: ['So sánh sự chặt chẽ về giờ giấc, giấy tờ ở sân bay với sự linh hoạt khi đi phố', 'Nêu điều dễ gây căng thẳng ở mỗi nơi', 'Chia sẻ 1 mẹo du lịch thực tế của bạn'],
+    s3Partner: 'An',
+    s3ScenarioEn: 'Your connecting flight with An was just delayed by 4 hours at the terminal. Weigh the 3 options below and agree on the smartest move.',
+    s3ScenarioVi: 'Chuyến bay nối chuyến của bạn và An vừa báo trễ 4 tiếng ngay tại sân bay. Cùng cân nhắc 3 phương án dưới đây để chốt cách xử lý hợp lý nhất.',
+    s3Options: [
+      { id: 'a', titleEn: 'Ask staff for an earlier standby seat', titleVi: 'Hỏi quầy vé đổi sang chuyến sớm hơn', proEn: 'Could save hours if a seat opens', conEn: 'Long queue and not guaranteed', sceneSrc: '/assets/lessons/fix.jpg' },
+      { id: 'b', titleEn: 'Wait calmly at a quiet café near the gate', titleVi: 'Ngồi quán cà phê gần cổng chờ ổn định', proEn: 'Zero rush, time to eat and recharge', conEn: 'Still arrives 4 hours later', sceneSrc: '/assets/lessons/cafe.jpg' },
+      { id: 'c', titleEn: 'Claim meal voucher & call the hotel ahead', titleVi: 'Nhận phiếu ăn & báo trước cho khách sạn', proEn: 'Protects your room booking smoothly', conEn: 'Takes 15 minutes of phone calls', sceneSrc: '/assets/lessons/phone.jpg' },
+    ],
+    s3Turns: [
+      { partnerAudioEn: 'Our flight just got pushed back four hours! Between trying standby, relaxing at a café, or calling the hotel first, what should we do right now?', partnerVi: 'Chuyến bay vừa bị lùi 4 tiếng rồi! Giữa việc xin đổi chuyến sớm, ngồi cà phê chờ hay gọi báo khách sạn trước, mình làm gì ngay bây giờ?', yourGoalEn: 'Pick the first step and explain why it matters most.', yourGoalVi: 'Chọn bước ưu tiên đầu tiên và giải thích vì sao.', frameEn: 'First, I think we should … because …' },
+      { partnerAudioEn: 'Fair point. What if the line at the airline desk is huge—do we have a quick Plan B?', partnerVi: 'Hợp lý đấy. Nếu quầy hãng bay xếp hàng quá dài thì phương án dự phòng là gì?', yourGoalEn: 'Suggest splitting tasks or setting a 15-minute cutoff.', yourGoalVi: 'Đề xuất chia việc hoặc đặt mốc chờ tối đa 15 phút.', frameEn: 'If the queue takes more than 15 minutes, let’s … instead.' },
+      { partnerAudioEn: 'Sounds like a calm, solid plan. Let’s grab our boarding passes and go!', partnerVi: 'Kế hoạch quá gọn và bình tĩnh. Cầm vé lên máy bay đi thôi!', yourGoalEn: 'Confirm both steps clearly.', yourGoalVi: 'Chốt gọn hai việc cần làm ngay.', frameEn: 'Deal—I’ll check the desk while you message the hotel.' },
+    ],
+    s4Prompts: [
+      { tagEn: 'Travel & Stress', tagVi: 'Đi lại & giữ bình tĩnh', questionEn: 'Why do airports make some travelers anxious while others actually enjoy the experience?', questionVi: 'Vì sao sân bay khiến nhiều người thấy căng thẳng trong khi một số khác lại rất thích không khí đó?', anglesEn: ['Tight schedules & security checks vs. excitement of a trip', 'Preparation habits that remove stress', 'Personal example'] },
+      { tagEn: 'Direct vs. Budget Flights', tagVi: 'Bay thẳng hay bay tiết kiệm', questionEn: 'When is paying extra for a direct flight genuinely worth it compared to a cheaper layover?', questionVi: 'Khi nào việc trả thêm tiền để bay thẳng thật sự đáng giá so với chọn chuyến nối chuyến rẻ hơn?', anglesEn: ['Time, energy, and missed-connection risk', 'Business trips vs. flexible vacations', 'Your personal rule'] },
+      { tagEn: 'Pushback Reply', tagVi: 'Phản hồi góc nhìn ngược', questionEn: 'Someone argues that international travel is overrated and local trips are always better. How do you respond?', questionVi: 'Có người cho rằng đi du lịch nước ngoài bị thổi phồng, đi gần trong nước luôn tốt hơn. Bạn phản hồi sao?', anglesEn: ['Acknowledge local travel is easier and cheaper', 'Explain the perspective shift of hearing new languages and cultures', 'Offer a balanced view'] },
+    ],
+  },
+
+  cafe: {
+    s1Questions: [
+      { en: 'What do you usually order when you visit a coffee shop?', vi: 'Khi vào quán cà phê, bạn thường gọi đồ uống gì nhất?', frameEn: 'I usually order … because I love …' },
+      { en: 'Do you prefer catching up with a friend at a quiet café or a lively one?', vi: 'Bạn thích hẹn bạn trò chuyện ở quán cà phê yên tĩnh hay quán đông vui nhộn nhịp?', frameEn: 'I prefer a … café so we can …' },
+      { en: 'How often do you work, read, or study at a café?', vi: 'Bạn có hay ra quán cà phê để làm việc, đọc sách hay tự học không?', frameEn: 'I go to a café to work/study about … because …' },
+    ],
+    s2SingleEn: 'Look at the coffee shop scene and talk about who might be meeting here, what makes a great café, and how you like spending time with close friends.',
+    s2SingleVi: 'Quan sát khung cảnh quán cà phê và chia sẻ điều làm nên một quán “ruột” với bạn cùng cách bạn thích gặp gỡ, trò chuyện với bạn bè.',
+    s2CompareEn: 'Compare catching up face-to-face over coffee versus working solo at a quiet desk. How do you balance social energy and deep focus each week?',
+    s2CompareVi: 'So sánh việc ngồi cà phê trò chuyện trực tiếp với việc tập trung làm việc một mình tại bàn. Bạn cân bằng hai nhịp này trong tuần như thế nào?',
+    s2GuideEn: ['Compare warm social connection with quiet individual focus', 'Mention how your mood changes after each', 'Share your ideal weekly rhythm'],
+    s2GuideVi: ['So sánh năng lượng kết nối xã hội và sự tập trung sâu một mình', 'Nêu cảm giác của bạn sau mỗi hoạt động', 'Chia sẻ nhịp cân bằng lý tưởng trong tuần'],
+    s3Partner: 'Linh',
+    s3ScenarioEn: 'You and Linh haven’t caught up in months and have 2 free hours on Saturday morning. Compare the 3 spots below and pick where to meet.',
+    s3ScenarioVi: 'Bạn và Linh đã lâu chưa gặp nhau và có 2 tiếng rảnh sáng thứ Bảy. Cùng cân nhắc 3 địa điểm dưới đây để chốt chỗ hẹn.',
+    s3Options: [
+      { id: 'a', titleEn: 'Sunlit neighborhood coffee shop', titleVi: 'Quán cà phê nắng nhẹ gần nhà', proEn: 'Warm, quiet enough to talk for hours', conEn: 'Window seats fill up fast', sceneSrc: '/assets/lessons/cafe.jpg' },
+      { id: 'b', titleEn: 'Walk & picnic in the city park', titleVi: 'Đi dạo & ngồi công viên thoáng mát', proEn: 'Fresh air, active, completely free', conEn: 'Depends on sunny weather', sceneSrc: '/assets/lessons/hobbies.jpg' },
+      { id: 'c', titleEn: 'Sit-down brunch restaurant', titleVi: 'Nhà hàng ăn trưa sớm ngồi thoải mái', proEn: 'Full meal and great menu variety', conEn: 'Pricier and can get noisy', sceneSrc: '/assets/lessons/food.jpg' },
+    ],
+    s3Turns: [
+      { partnerAudioEn: 'It’s been way too long! For Saturday morning, should we grab coffee at that sunlit café, take a park walk, or do a full brunch?', partnerVi: 'Lâu quá mới gặp lại! Sáng thứ Bảy mình ngồi quán cà phê nắng đẹp, ra công viên đi dạo hay đi ăn brunch luôn nhỉ?', yourGoalEn: 'Pick your top spot and give 1–2 natural reasons.', yourGoalVi: 'Chọn 1 địa điểm thích nhất và nêu 1–2 lý do tự nhiên.', frameEn: 'I’d love to go to … because …' },
+      { partnerAudioEn: 'Good call—just in case it’s crowded at 9:30, should we meet a little earlier or book a table?', partnerVi: 'Hợp lý quá—nhỡ 9 rưỡi đông khách thì mình đi sớm hơn chút hay đặt bàn trước nhỉ?', yourGoalEn: 'Suggest a practical timing solution.', yourGoalVi: 'Gợi ý khung giờ hoặc cách giữ chỗ gọn nhẹ.', frameEn: 'Let’s meet at 8:45 so we can grab a window seat easily.' },
+      { partnerAudioEn: 'Perfect! I’ll see you Saturday morning at 8:45!', partnerVi: 'Chốt luôn! Hẹn bạn 8h45 sáng thứ Bảy nhé!', yourGoalEn: 'Wrap up warmly.', yourGoalVi: 'Chốt hẹn thân thiện, tự nhiên.', frameEn: 'Can’t wait—see you Saturday morning!' },
+    ],
+    s4Prompts: [
+      { tagEn: 'Third Places', tagVi: 'Không gian thứ ba', questionEn: 'Why have coffee shops become such popular places to work, study, and build friendships in modern cities?', questionVi: 'Vì sao quán cà phê trở thành điểm hẹn quen thuộc để vừa làm việc, học tập vừa kết nối bạn bè ở các đô thị hiện đại?', anglesEn: ['Light background buzz helps some people focus', 'Affordable way to socialize outside home/office', 'Balance between working and truly relaxing'] },
+      { tagEn: 'Quality Conversations', tagVi: 'Cuộc trò chuyện chất lượng', questionEn: 'What makes a 1-hour face-to-face coffee chat feel much closer than weeks of texting?', questionVi: 'Điều gì khiến 1 tiếng ngồi cà phê nói chuyện trực tiếp gắn kết hơn nhiều tuần nhắn tin qua mạng?', anglesEn: ['Tone, laughter, and undivided attention', 'Less misunderstanding than short text replies', 'Personal example'] },
+      { tagEn: 'Pushback Reply', tagVi: 'Phản hồi góc nhìn ngược', questionEn: 'Someone says spending money at cafés every week is a waste when you can make coffee at home. How do you reply?', questionVi: 'Có người cho rằng tuần nào cũng ra quán cà phê là lãng phí trong khi tự pha ở nhà rẻ hơn nhiều. Bạn đáp sao?', anglesEn: ['Agree home coffee saves money daily', 'Explain people pay for atmosphere, focus, and connection—not just the drink', 'Suggest a balanced budget habit'] },
+    ],
+  },
+
+  health: {
+    s1Questions: [
+      { en: 'What simple daily habit helps you stay healthy and energetic?', vi: 'Thói quen nhỏ nào mỗi ngày giúp bạn giữ sức khỏe và năng lượng tốt nhất?', frameEn: 'One simple habit that keeps me healthy is …' },
+      { en: 'When you feel run-down or catch a cold, what do you usually do first?', vi: 'Khi thấy mệt hoặc chớm cảm cúm, việc đầu tiên bạn thường làm là gì?', frameEn: 'When I feel run-down, I usually … first.' },
+      { en: 'What makes a doctor or clinic visit feel reassuring for you?', vi: 'Điều gì khiến một buổi khám bệnh với bác sĩ làm bạn cảm thấy yên tâm hơn?', frameEn: 'I feel much more reassured when the doctor …' },
+    ],
+    s2SingleEn: 'Look at the clinic consultation scene and talk about how to describe symptoms clearly to a doctor and why preventive checkups matter.',
+    s2SingleVi: 'Quan sát khung cảnh buổi khám bệnh và chia sẻ cách mô tả triệu chứng rõ ràng với bác sĩ cũng như vì sao khám sức khỏe định kỳ rất quan trọng.',
+    s2CompareEn: 'Compare seeing a doctor proactively for checkups versus maintaining healthy everyday routines at home. How do both protect your long-term energy?',
+    s2CompareVi: 'So sánh việc chủ động đi khám định kỳ với việc giữ nếp sinh hoạt lành mạnh mỗi ngày ở nhà. Cả hai bổ trợ cho nhau như thế nào?',
+    s2GuideEn: ['Compare professional medical checkups with daily sleep, food, and movement', 'Explain why waiting until burnout is costly', 'Share one health habit you want to improve'],
+    s2GuideVi: ['So sánh kiểm tra y tế chuyên môn với ngủ nghỉ, ăn uống và vận động hằng ngày', 'Nêu lý do đợi đến lúc kiệt sức mới xử lý sẽ rất tốn kém', 'Chia sẻ 1 thói quen sức khỏe bạn muốn cải thiện'],
+    s3Partner: 'Huy',
+    s3ScenarioEn: 'Huy has been getting frequent headaches and poor sleep from late-night screen work. Weigh the 3 options below and help him pick a realistic first step.',
+    s3ScenarioVi: 'Huy dạo này hay đau đầu và khó ngủ vì làm việc với màn hình quá khuya. Cùng cân nhắc 3 hướng dưới đây để giúp Huy chọn bước đầu thực tế nhất.',
+    s3Options: [
+      { id: 'a', titleEn: 'Book a quick clinic checkup', titleVi: 'Đặt lịch khám tổng quát sớm', proEn: 'Rules out hidden issues professionally', conEn: 'Takes half a morning off work', sceneSrc: '/assets/lessons/health.jpg' },
+      { id: 'b', titleEn: 'Set a strict 10:30 PM screen curfew', titleVi: 'Tắt toàn bộ màn hình từ 22h30', proEn: 'Fixes sleep quality within days', conEn: 'Hard to stick to during busy weeks', sceneSrc: '/assets/lessons/routine.jpg' },
+      { id: 'c', titleEn: 'Add a 30-min outdoor walk after work', titleVi: 'Đi bộ ngoài trời 30 phút sau giờ làm', proEn: 'Clears stress and resets energy', conEn: 'Needs weather backup plan', sceneSrc: '/assets/lessons/hobbies.jpg' },
+    ],
+    s3Turns: [
+      { partnerAudioEn: 'I’ve been waking up tired with headaches all week. Should I see a doctor right away, cut late-night screens, or start walking after work?', partnerVi: 'Cả tuần nay mình ngủ dậy cứ mệt và hay đau đầu. Mình nên đi khám bác sĩ luôn, tắt màn hình sớm hay tập đi bộ sau giờ làm trước?', yourGoalEn: 'Recommend the smartest starting step and explain why.', yourGoalVi: 'Gợi ý bước bắt đầu hợp lý nhất và nêu lý do.', frameEn: 'If it’s lasted all week, I’d start by … because …' },
+      { partnerAudioEn: 'That makes sense. What small daily change should I pair with it so the headaches don’t come right back?', partnerVi: 'Nghe hợp lý đấy. Mình nên kết hợp thêm 1 thói quen nhỏ nào hằng ngày để không bị tái lại?', yourGoalEn: 'Suggest one concrete, easy-to-keep habit.', yourGoalVi: 'Đề xuất 1 thói quen nhỏ dễ duy trì mỗi ngày.', frameEn: 'Pair it with …—even just 20 minutes a day makes a huge difference.' },
+      { partnerAudioEn: 'Thanks for the nudge—I’ll book an appointment for Friday morning and shut my laptop by 10:30 tonight!', partnerVi: 'Cảm ơn bạn nhắc nhé—mình đặt lịch khám sáng thứ Sáu và tối nay 10 rưỡi sẽ tắt máy luôn!', yourGoalEn: 'Encourage Huy warmly.', yourGoalVi: 'Động viên Huy ngắn gọn, chân thành.', frameEn: 'Glad to hear it—keep me posted on how you feel next week!' },
+    ],
+    s4Prompts: [
+      { tagEn: 'Prevention vs. Cure', tagVi: 'Phòng bệnh hơn chữa bệnh', questionEn: 'Why do so many busy adults ignore early warning signs of stress or fatigue until they get sick?', questionVi: 'Vì sao nhiều người đi làm bận rộn thường bỏ qua dấu hiệu mệt mỏi sớm cho đến khi đổ bệnh hẳn?', anglesEn: ['Short-term deadlines feel urgent while health feels silent', 'Cultural pressure to look busy', 'One small safeguard that works'] },
+      { tagEn: 'Health & Information', tagVi: 'Tra cứu sức khỏe online', questionEn: 'What are the benefits and risks of searching medical symptoms online before seeing a doctor?', questionVi: 'Việc tự tra cứu triệu chứng trên mạng trước khi gặp bác sĩ có lợi và hại gì?', anglesEn: ['Helps prepare smart questions vs. triggers unnecessary panic', 'Verifying reliable sources', 'When professional care is non-negotiable'] },
+      { tagEn: 'Pushback Reply', tagVi: 'Phản hồi góc nhìn ngược', questionEn: 'Someone says staying healthy is too expensive and time-consuming for working people. How do you respond?', questionVi: 'Có người cho rằng sống lành mạnh vừa tốn tiền vừa tốn thời gian cho người đi làm. Bạn phản hồi sao?', anglesEn: ['Acknowledge real time and cost pressures', 'Point out free high-impact basics like sleep, walking, and water', 'Show how burnout costs far more later'] },
+    ],
+  },
+
+  interview: {
+    s1Questions: [
+      { en: 'How do you usually introduce your background in 30 seconds at a job interview?', vi: 'Trong buổi phỏng vấn, bạn thường giới thiệu ngắn về bản thân trong 30 giây như thế nào?', frameEn: 'Currently I work/study in …, and my main strength is …' },
+      { en: 'What achievement from work or study are you most comfortable talking about?', vi: 'Thành quả nào trong công việc hoặc học tập mà bạn tự tin kể lại nhất?', frameEn: 'One achievement I’m proud of is when I …' },
+      { en: 'What question do you like asking the interviewer at the end?', vi: 'Cuối buổi phỏng vấn, bạn thích hỏi ngược lại nhà tuyển dụng câu nào nhất?', frameEn: 'At the end, I usually ask … because it shows …' },
+    ],
+    s2SingleEn: 'Look at the interview scene and talk about what creates a strong, genuine first impression—beyond just memorizing answers.',
+    s2SingleVi: 'Quan sát buổi phỏng vấn và chia sẻ điều tạo nên ấn tượng chân thật, chuyên nghiệp—ngoài việc chỉ học thuộc câu trả lời mẫu.',
+    s2CompareEn: 'Compare a structured 1-on-1 job interview with an open team brainstorming session. How does the way you communicate change between the two?',
+    s2CompareVi: 'So sánh một buổi phỏng vấn 1-1 bài bản với một buổi họp thảo luận mở cùng nhóm. Cách bạn diễn đạt thay đổi ra sao ở hai bối cảnh này?',
+    s2GuideEn: ['Compare concise evidence-based stories with collaborative back-and-forth', 'Mention tone, eye contact, and pacing', 'Share which setting feels more natural to you'],
+    s2GuideVi: ['So sánh cách kể dẫn chứng súc tích với cách tương tác cởi mở theo nhóm', 'Nhắc tới giọng điệu, ánh mắt và nhịp nói', 'Chia sẻ bối cảnh nào bạn thấy tự nhiên hơn'],
+    s3Partner: 'Trang',
+    s3ScenarioEn: 'Trang has an important English interview in 3 days and feels nervous about speaking too fast or going blank. Weigh the 3 prep methods and help her pick a focused plan.',
+    s3ScenarioVi: 'Trang sắp phỏng vấn tiếng Anh sau 3 ngày nữa và đang lo nói quá nhanh hoặc bị đứng hình. Cùng cân nhắc 3 cách ôn dưới đây để chốt kế hoạch hiệu quả nhất.',
+    s3Options: [
+      { id: 'a', titleEn: 'Practice 3 real STAR stories aloud', titleVi: 'Luyện nói to 3 câu chuyện thành tựu thật', proEn: 'Covers 80% of behavioral questions naturally', conEn: 'Needs honest self-recording to polish', sceneSrc: '/assets/lessons/interview.jpg' },
+      { id: 'b', titleEn: 'Do two 20-min mock interviews with a partner', titleVi: 'Thi thử 2 buổi phỏng vấn 20 phút với bạn', proEn: 'Trains real-time follow-up composure', conEn: 'Requires coordinating schedules', sceneSrc: '/assets/lessons/meeting.jpg' },
+      { id: 'c', titleEn: 'Research the company & prepare 3 smart questions', titleVi: 'Tìm hiểu kỹ công ty & soạn 3 câu hỏi hay', proEn: 'Shows genuine curiosity and maturity', conEn: 'Doesn’t train fluency on its own', sceneSrc: '/assets/lessons/skills.jpg' },
+    ],
+    s3Turns: [
+      { partnerAudioEn: 'My interview is in three days! Should I focus on practicing three real work stories aloud, doing mock interviews, or researching the company deeply?', partnerVi: '3 ngày nữa mình phỏng vấn rồi! Mình nên tập trung luyện nói 3 câu chuyện thật, tập phỏng vấn thử hay tìm hiểu sâu về công ty trước?', yourGoalEn: 'Pick the top priority and explain why it builds real confidence.', yourGoalVi: 'Chọn ưu tiên số 1 và nêu lý do giúp tự tin thật sự.', frameEn: 'With only three days left, I’d prioritize … because …' },
+      { partnerAudioEn: 'Smart! And what should I do if they ask a tough question I didn’t expect and my mind freezes for a second?', partnerVi: 'Chuẩn luôn! Thế nhỡ họ hỏi một câu khó bất ngờ mà mình bị khựng lại vài giây thì xử lý sao cho tự nhiên?', yourGoalEn: 'Give Trang a calm, natural bridge phrase to buy 3 seconds.', yourGoalVi: 'Gợi ý 1 câu đệm tự nhiên giúp bình tĩnh suy nghĩ vài giây.', frameEn: 'Take a breath and say “That’s a great question—let me think of the clearest example.”' },
+      { partnerAudioEn: 'That takes so much pressure off. Let’s do a quick 15-minute mock round tonight!', partnerVi: 'Nghe xong nhẹ cả người. Tối nay tập thử nhanh 15 phút luôn nhé!', yourGoalEn: 'Confirm and encourage her.', yourGoalVi: 'Nhận lời và chúc tự tin.', frameEn: 'I’m in—let’s run through your top three stories tonight.' },
+    ],
+    s4Prompts: [
+      { tagEn: 'Hiring & Authenticity', tagVi: 'Tuyển dụng & sự chân thật', questionEn: 'Why do interviewers often prefer an honest, structured answer over a polished but memorized speech?', questionVi: 'Vì sao nhà tuyển dụng thường đánh giá cao câu trả lời thật, rõ ý hơn là một bài nói trơn tru nhưng học thuộc lòng?', anglesEn: ['Follow-up questions reveal true ownership immediately', 'Real teamwork needs honest reflection on mistakes', 'How to sound prepared without sounding robotic'] },
+      { tagEn: 'Career Growth', tagVi: 'Phát triển nghề nghiệp', questionEn: 'When deciding between a higher salary and a stronger learning environment, how should someone weigh the trade-off?', questionVi: 'Khi phải chọn giữa mức lương cao hơn và môi trường học hỏi tốt hơn, nên cân nhắc điểm đánh đổi ra sao?', anglesEn: ['Life stage and financial floor', 'Compounding value of great mentors early on', 'Negotiating both over time'] },
+      { tagEn: 'Pushback Reply', tagVi: 'Phản hồi góc nhìn ngược', questionEn: 'Someone argues that interviews only reward smooth talkers, not the best performers. How do you respond?', questionVi: 'Có người cho rằng phỏng vấn chỉ có lợi cho người khéo ăn nói chứ không chọn đúng người làm được việc. Bạn phản hồi sao?', anglesEn: ['Acknowledge communication bias is real', 'Explain why clear communication is part of doing great team work', 'Suggest pairing interviews with practical work samples'] },
+    ],
+  },
+
+  finance: {
+    s1Questions: [
+      { en: 'How do you usually keep track of your monthly spending?', vi: 'Bạn thường theo dõi chi tiêu hằng tháng bằng cách nào?', frameEn: 'I usually track my spending by … so I know where it goes.' },
+      { en: 'What is one purchase you never regret spending a little extra on?', vi: 'Có khoản chi nào mà bạn sẵn sàng trả nhỉnh hơn một chút và không bao giờ thấy tiếc không?', frameEn: 'I never regret spending a bit more on … because …' },
+      { en: 'Have you set a savings goal for this year?', vi: 'Năm nay bạn có đặt một mục tiêu tiết kiệm cụ thể nào không?', frameEn: 'This year I’m trying to set aside money for …' },
+    ],
+    s2SingleEn: 'Look at the personal finance scene and talk about how reviewing your budget calmly once a month changes your daily spending habits.',
+    s2SingleVi: 'Quan sát khung cảnh quản lý tài chính cá nhân và chia sẻ việc ngồi xem lại ngân sách mỗi tháng giúp thay đổi thói quen chi tiêu ra sao.',
+    s2CompareEn: 'Compare planning your budget carefully at home versus making quick everyday buying decisions at the store. Where do most people overspend?',
+    s2CompareVi: 'So sánh việc lập kế hoạch ngân sách kỹ lưỡng ở nhà với việc quyết định mua sắm nhanh ngoài cửa hàng. Mọi người thường dễ chi quá tay ở đâu nhất?',
+    s2GuideEn: ['Compare calm monthly planning with impulse in-store buying', 'Mention small recurring costs that add up quietly', 'Share one smart money rule that works for you'],
+    s2GuideVi: ['So sánh sự tỉnh táo khi lập ngân sách với cảm hứng mua nhanh tại quầy', 'Nhắc tới các khoản chi nhỏ lặp lại dễ cộng dồn', 'Chia sẻ 1 nguyên tắc quản lý tiền hiệu quả của bạn'],
+    s3Partner: 'Nam',
+    s3ScenarioEn: 'You and Nam want to save 20% more over the next 6 months without feeling miserable. Compare the 3 money habits below and agree on the most sustainable one.',
+    s3ScenarioVi: 'Bạn và Nam muốn tiết kiệm thêm 20% trong 6 tháng tới mà không thấy quá gò bó. Cùng cân nhắc 3 thói quen dưới đây để chọn cách bền vững nhất.',
+    s3Options: [
+      { id: 'a', titleEn: 'Auto-transfer savings on payday', titleVi: 'Tự động trích tiền tiết kiệm ngay ngày nhận lương', proEn: 'Effortless, removes daily willpower', conEn: 'Needs realistic monthly cap', sceneSrc: '/assets/lessons/finance.jpg' },
+      { id: 'b', titleEn: 'Cook more meals & limit impulse delivery', titleVi: 'Nấu ăn tại nhà nhiều hơn & giảm đặt đồ ăn', proEn: 'Healthier and cuts biggest flexible cost', conEn: 'Takes extra grocery & prep time', sceneSrc: '/assets/lessons/shopping.jpg' },
+      { id: 'c', titleEn: 'Audit & cancel unused subscriptions', titleVi: 'Rà soát và hủy các gói thuê bao ít dùng', proEn: 'Instant painless savings every month', conEn: 'Smaller total impact on its own', sceneSrc: '/assets/lessons/office.jpg' },
+    ],
+    s3Turns: [
+      { partnerAudioEn: 'I want to save more over the next six months without hating every weekend. Which of these three habits actually sticks?', partnerVi: 'Mình muốn tiết kiệm thêm trong 6 tháng tới mà vẫn sống thoải mái. Trong 3 cách này bạn thấy cách nào dễ duy trì lâu nhất?', yourGoalEn: 'Choose the most sustainable habit and explain why.', yourGoalVi: 'Chọn thói quen bền nhất và nêu lý do.', frameEn: 'For me, … sticks best because …' },
+      { partnerAudioEn: 'Nice—what about unexpected costs like gifts, repairs, or travel so they don’t blow up the budget?', partnerVi: 'Hay đấy—thế còn những khoản phát sinh như quà cáp, sửa đồ hay đi lại thì sao để không vỡ kế hoạch?', yourGoalEn: 'Suggest a small separate buffer fund.', yourGoalVi: 'Gợi ý tách riêng một quỹ dự phòng nhỏ.', frameEn: 'Set aside a small monthly buffer just for surprises so your core savings stay untouched.' },
+      { partnerAudioEn: 'That feels totally doable. Let’s check back in 30 days to see how much we saved!', partnerVi: 'Nghe khả thi thật đấy. 30 ngày nữa mình cùng kiểm tra lại xem tiết kiệm được bao nhiêu nhé!', yourGoalEn: 'Wrap up enthusiastically.', yourGoalVi: 'Chốt gọn đầy động lực.', frameEn: 'Deal—let’s review our numbers after one month and adjust if needed.' },
+    ],
+    s4Prompts: [
+      { tagEn: 'Money & Peace of Mind', tagVi: 'Tài chính & sự an tâm', questionEn: 'Why do many smart adults avoid looking closely at their monthly bank statements?', questionVi: 'Vì sao nhiều người trưởng thành lại ngại ngồi xem kỹ sao kê chi tiêu hằng tháng của mình?', anglesEn: ['Fear of feeling guilty about small treats', 'Lack of a simple visual system', 'How clarity actually lowers stress'] },
+      { tagEn: 'Value vs. Price', tagVi: 'Giá trị so với giá tiền', questionEn: 'What is the difference between being smart with money and simply buying the cheapest option?', questionVi: 'Sự khác nhau giữa chi tiêu thông minh và chỉ chọn món rẻ nhất là gì?', anglesEn: ['Durability, health, and time saved', 'Cost per use over years', 'A concrete example'] },
+      { tagEn: 'Pushback Reply', tagVi: 'Phản hồi góc nhìn ngược', questionEn: 'Someone says young people shouldn’t stress about budgeting and should just focus on earning more. How do you answer?', questionVi: 'Có người bảo người trẻ đừng quá bận tâm tiết kiệm mà chỉ cần tập trung kiếm nhiều tiền hơn. Bạn phản hồi sao?', anglesEn: ['Agree growing income has huge upside', 'Warn that lifestyle inflation eats raises if habits stay sloppy', 'Recommend growing income while keeping simple guardrails'] },
     ],
   },
 };
