@@ -246,7 +246,7 @@ const WEEK_287 = buildWeekLessons({
     {
       dayNumber: 5,
       slug: 'nuanced-stance-synthesis-talk',
-      title: { vi: 'Tổng hợp lập trường tinh tế chuẩn C1', en: 'Synthesizing a Nuanced C1 Stance' },
+      title: { vi: 'Tổng hợp lập trường tinh tế & cân bằng', en: 'Presenting a Nuanced, Balanced Stance' },
       subtitle: { vi: 'disproportionate, overarching, ambiguous, calibrate', en: 'Deliver a balanced 1-minute commentary with precision' },
       goal: {
         vi: 'Kết nối hedging, độ chính xác từ vựng và nhượng bộ chiến lược vào một đoạn phát biểu 1 phút mạch lạc.',
@@ -292,8 +292,8 @@ const WEEK_287 = buildWeekLessons({
     {
       dayNumber: 6,
       slug: 'week287-speed-drill',
-      title: { vi: 'Phản xạ nhanh: Hedging & Sắc thái chuẩn C1', en: 'Speed Drill: C1 Hedging & Nuance' },
-      subtitle: { vi: 'Tinh chỉnh câu khẳng định thô thành câu chuẩn C1 trong 8 giây', en: 'Transform blunt claims into calibrated C1 statements in 8 seconds' },
+      title: { vi: 'Phản xạ nhanh: Nói có chừng mực & khéo léo', en: 'Speed Drill: Tactful Hedging & Nuance' },
+      subtitle: { vi: 'Chỉnh câu khẳng định thô thành cách nói chừng mực, thuyết phục trong 8 giây', en: 'Turn blunt claims into calibrated, persuasive statements in 8 seconds' },
       goal: {
         vi: 'Bật phản xạ chuyển câu nói cực đoan sang diễn đạt cân bằng, ngoại giao trong 8 giây.',
         en: 'Reframe blunt or overconfident statements into diplomatic C1 language within 8 seconds.',
@@ -442,8 +442,8 @@ const WEEK_288 = buildWeekLessons({
     {
       dayNumber: 1,
       slug: 'academic-register-nominalization',
-      title: { vi: 'Văn phong học thuật & Danh từ hóa chuẩn C1', en: 'Academic Register & C1 Nominalization' },
-      subtitle: { vi: 'proliferation, implementation, discrepancy, predominantly', en: 'Condense wordy clauses into authoritative academic prose' },
+      title: { vi: 'Diễn đạt súc tích trong báo cáo & học thuật', en: 'Concise Phrasing for Reports & Academic Contexts' },
+      subtitle: { vi: 'proliferation, implementation, discrepancy, predominantly', en: 'Turn wordy clauses into crisp, clear professional wording' },
       goal: {
         vi: 'Chuyển đổi câu nói thông thường thành văn phong học thuật cô đọng bằng kỹ thuật danh từ hóa (nominalization).',
         en: 'Elevate conversational clauses into concise academic phrasing using nominalization.',
@@ -1094,7 +1094,7 @@ const WEEK_289 = buildWeekLessons({
     {
       dayNumber: 5,
       slug: 'structured-c1-debate-monologue',
-      title: { vi: 'Bài nói phản biện đa chiều 1 phút chuẩn C1', en: 'Delivering a Balanced 1-Minute C1 Argument' },
+      title: { vi: 'Bài nói phản biện đa chiều 1 phút', en: 'Delivering a Balanced 1-Minute Argument' },
       subtitle: { vi: 'synthesis, trajectory, imperative, on balance', en: 'Weave multiple angles into a decisive conclusion' },
       goal: {
         vi: 'Trình bày một lập luận hoàn chỉnh gồm: khung đa chiều → nhượng bộ → phản bác → chốt tổng thể ("on balance").',

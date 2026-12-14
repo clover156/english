@@ -72,8 +72,8 @@ export const C1C2_MOD1_BLUEPRINTS: C2WeekBlueprint[] = [
   },
   {
     w: 425, slug: 'epistemic-hedging-modality',
-    vi: 'Đo lường độ chắc chắn & Rào đón tri thức chuẩn C2 (Epistemic Nuance)',
-    en: 'Epistemic Modality & Calibrated Intellectual Caution',
+    vi: 'Đánh giá độ tin cậy & diễn đạt có chừng mực',
+    en: 'Weighing Certainty & Measured Judgment',
     domainVi: 'sắc thái mức độ chắc chắn và lập luận khoa học cẩn trọng', domainEn: 'epistemic modality and calibrated uncertainty',
     partner: 'Prof. Hannah', role: 'Bạn (Research Fellow)',
     vocab: [

@@ -95,6 +95,30 @@ function ensureSentence(text: string): string {
   return /[.!?]$/.test(clean) ? clean : `${clean}.`;
 }
 
+function cleanDisplayTitleVi(raw: string): string {
+  return raw
+    .replace(/\s*chuẩn\s+[ABC][0-2]\b/gi, '')
+    .replace(/\s*ở tầng lý luận\s+C2\b/gi, ' chuyên sâu')
+    .replace(/\bĐộ sắc nét phong cách C2:\s*/i, 'Chọn từ đắt giá & sắc nét: ')
+    .replace(/\bNhịp điệu câu văn C2:\s*/i, 'Nhịp điệu câu tự nhiên: ')
+    .replace(/\bĐộng từ tinh nhuệ C2:\s*/i, 'Động từ giàu sức biểu đạt: ')
+    .replace(/\bPhân biệt cặp từ C2 hay nhầm:\s*/i, 'Phân biệt cặp từ dễ nhầm: ')
+    .replace(/\s*\(C2 Linkers\)/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+function cleanDisplayTitleEn(raw: string): string {
+  return raw
+    .replace(/\bC2 Stylistic Precision &\s*/i, 'Stylistic Precision & ')
+    .replace(/\bHigh-Precision C2 Verbs\b/i, 'High-Precision Verbs')
+    .replace(/\bSeamless C2 Discourse Transitions\b/i, 'Seamless Discourse Transitions')
+    .replace(/\bCommonly Confused C2 Pairs\b/i, 'Commonly Confused Word Pairs')
+    .replace(/\bC2 Cultural Criticism:/i, 'Cultural Criticism:')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
 export function buildAdvancedWeek(seed: AdvancedWeekSeed): LessonDay[] {
   const {
     weekNumber,
@@ -114,6 +138,8 @@ export function buildAdvancedWeek(seed: AdvancedWeekSeed): LessonDay[] {
     rolePlay,
   } = seed;
 
+  const cleanTitleVi = cleanDisplayTitleVi(weekTitleVi);
+  const cleanTitleEn = cleanDisplayTitleEn(weekTitleEn);
   const stageLabel = level === 'Level C1→C2' ? 'C2' : 'C1';
   const v1 = sliceCyclic(vocab, 0, 3);
   const v2 = sliceCyclic(vocab, 3, 3);
@@ -341,8 +367,8 @@ export function buildAdvancedWeek(seed: AdvancedWeekSeed): LessonDay[] {
       dayNumber: 1,
       slug: `${slugBase}-core-framing`,
       title: {
-        vi: `Từ khóa & Mở khung tự nhiên: ${weekTitleVi}`,
-        en: `Core Language & Framing: ${weekTitleEn}`,
+        vi: cleanTitleVi,
+        en: cleanTitleEn,
       },
       subtitle: {
         vi: v1.map((v) => v.en).join(', '),
@@ -383,8 +409,8 @@ export function buildAdvancedWeek(seed: AdvancedWeekSeed): LessonDay[] {
       dayNumber: 2,
       slug: `${slugBase}-critical-listening`,
       title: {
-        vi: `Nghe sâu 2 nhân vật & Bắt sắc thái: ${weekTitleVi}`,
-        en: `Deep Listening & Nuance: ${weekTitleEn}`,
+        vi: `Nghe hội thoại: ${cleanTitleVi}`,
+        en: `Listening: ${cleanTitleEn}`,
       },
       subtitle: {
         vi: v2.map((v) => v.en).join(', '),
@@ -436,8 +462,8 @@ export function buildAdvancedWeek(seed: AdvancedWeekSeed): LessonDay[] {
       dayNumber: 3,
       slug: `${slugBase}-syntax-register`,
       title: {
-        vi: `Diễn đạt gọn sắc & Tự nhiên: ${weekTitleVi}`,
-        en: `Crisp Phrasing & Flow: ${weekTitleEn}`,
+        vi: `Diễn đạt tự nhiên: ${cleanTitleVi}`,
+        en: `Natural Phrasing: ${cleanTitleEn}`,
       },
       subtitle: {
         vi: v3.map((v) => v.en).join(', '),
@@ -478,8 +504,8 @@ export function buildAdvancedWeek(seed: AdvancedWeekSeed): LessonDay[] {
       dayNumber: 4,
       slug: `${slugBase}-rebuttal-nuance`,
       title: {
-        vi: `Tranh luận & Phản biện khéo: ${weekTitleVi}`,
-        en: `Pushback & Balanced Debate: ${weekTitleEn}`,
+        vi: `Trao đổi 2 chiều: ${cleanTitleVi}`,
+        en: `Two-Sided Discussion: ${cleanTitleEn}`,
       },
       subtitle: {
         vi: v4.map((v) => v.en).join(', '),
@@ -520,8 +546,8 @@ export function buildAdvancedWeek(seed: AdvancedWeekSeed): LessonDay[] {
       dayNumber: 5,
       slug: `${slugBase}-synthesis-monologue`,
       title: {
-        vi: `Nghe & Trình bày liền mạch 90 giây: ${weekTitleVi}`,
-        en: `90-Second Connected Talk: ${weekTitleEn}`,
+        vi: `Nói liền mạch 90 giây: ${cleanTitleVi}`,
+        en: `90-Second Talk: ${cleanTitleEn}`,
       },
       subtitle: {
         vi: v5.map((v) => v.en).join(', '),
@@ -562,8 +588,8 @@ export function buildAdvancedWeek(seed: AdvancedWeekSeed): LessonDay[] {
       dayNumber: 6,
       slug: `${slugBase}-speed-drill`,
       title: {
-        vi: `Chỉnh phát âm & Hỏi đáp phản xạ nhanh: ${weekTitleVi}`,
-        en: `Prosody Clinic & Rapid-Fire Q&A: ${weekTitleEn}`,
+        vi: `Phản xạ nhanh: ${cleanTitleVi}`,
+        en: `Quick Q&A: ${cleanTitleEn}`,
       },
       subtitle: {
         vi: 'Nghe câu hỏi thật · Bật câu trả lời gọn trong 4–6 giây',
@@ -612,8 +638,8 @@ export function buildAdvancedWeek(seed: AdvancedWeekSeed): LessonDay[] {
       dayNumber: 7,
       slug: `${slugBase}-roleplay-review`,
       title: {
-        vi: `Nhập vai đối thoại thực tế & Tổng kết Tuần ${weekNumber}: ${weekTitleVi}`,
-        en: `Live Role-Play & Week ${weekNumber} Wrap-Up: ${weekTitleEn}`,
+        vi: `Nhập vai: ${cleanTitleVi}`,
+        en: `Role-Play: ${cleanTitleEn}`,
       },
       subtitle: {
         vi: `Đối thoại cùng ${rolePlay.partnerName} · Bảng tự chấm điểm 10/10`,

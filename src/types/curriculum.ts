@@ -5,9 +5,28 @@ export interface BilingualText {
   en: string;
 }
 
+export type VocabPos =
+  | 'n'
+  | 'n-phr'
+  | 'v'
+  | 'phr-v'
+  | 'adj'
+  | 'adj-phr'
+  | 'adv'
+  | 'prep'
+  | 'conj'
+  | 'pron'
+  | 'det'
+  | 'modal'
+  | 'excl'
+  | 'num'
+  | 'idiom'
+  | 'phrase';
+
 export interface VocabItem {
   word: string;
   ipa: string;
+  pos?: VocabPos;
   meaningVi: string;
   exampleEn: string;
   exampleVi: string;

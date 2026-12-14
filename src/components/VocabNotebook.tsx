@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -20,7 +20,16 @@ import {
 import { LanguageMode } from '../types/curriculum';
 import { ErrorBankCategory, ErrorBankEntry } from '../lib/firebase';
 import { getLessonMetaById } from '../data/curriculum';
-import { EarnedBadge, SavedVocabWord, SrsRating } from '../utils/learningState';
+import {
+  DAILY_SRS_CAP,
+  EarnedBadge,
+  SavedVocabWord,
+  SrsRating,
+  getNextIntervalLabel,
+  getWordSrsStage,
+  selectDailySrsQueue,
+} from '../utils/learningState';
+import { VOCAB_POS_META, formatPosBadge, resolveVocabPos } from '../utils/vocabPos';
 import { speakText } from '../utils/speech';
 import { InteractiveText } from './InteractiveText';
 
@@ -29,6 +38,7 @@ interface VocabNotebookProps {
   savedWords: SavedVocabWord[];
   badges: EarnedBadge[];
   streak: number;
+  initialTab?: 'list' | 'srs' | 'errors' | 'badges';
   errorBankEntries?: ErrorBankEntry[];
   isSignedIn?: boolean;
   onSignIn?: () => void;
@@ -57,6 +67,7 @@ export const VocabNotebook: React.FC<VocabNotebookProps> = ({
   savedWords,
   badges,
   streak,
+  initialTab,
   errorBankEntries = [],
   isSignedIn = false,
   onSignIn,
@@ -65,32 +76,61 @@ export const VocabNotebook: React.FC<VocabNotebookProps> = ({
   onOpenLesson,
   onOpenCheckpoint,
 }) => {
-  const [tab, setTab] = useState<'list' | 'srs' | 'errors' | 'badges'>('list');
-  const [filter, setFilter] = useState<'all' | 'due' | 'mastered'>('all');
+  const [tab, setTab] = useState<'list' | 'srs' | 'errors' | 'badges'>(initialTab || 'list');
+  const [filter, setFilter] = useState<'all' | 'due' | 'lapsed' | 'mastered'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [errorFilter, setErrorFilter] = useState<'all' | ErrorBankCategory>('all');
   const [srsIdx, setSrsIdx] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [revealedViIds, setRevealedViIds] = useState<Record<string, boolean>>({});
   const [srsPeekVi, setSrsPeekVi] = useState(false);
+  const [requeuedIds, setRequeuedIds] = useState<string[]>([]);
+  const [recallInput, setRecallInput] = useState('');
+  const [sessionDoneCount, setSessionDoneCount] = useState(0);
+
+  useEffect(() => {
+    if (initialTab) {
+      setTab(initialTab);
+      setFlipped(false);
+      setRecallInput('');
+    }
+  }, [initialTab]);
 
   const now = Date.now();
   const dueWords = useMemo(
     () => savedWords.filter((w) => !w.nextReviewAt || w.nextReviewAt <= now),
     [savedWords, now]
   );
-  const masteredCount = useMemo(
-    () => savedWords.filter((w) => w.mastered).length,
+  const dailyDueQueue = useMemo(
+    () => selectDailySrsQueue(savedWords, now, DAILY_SRS_CAP),
+    [savedWords, now]
+  );
+  const lapsedWords = useMemo(
+    () => savedWords.filter((w) => (w.lapseCount || 0) > 0),
     [savedWords]
   );
+  const masteredCount = useMemo(
+    () => savedWords.filter((w) => w.mastered || getWordSrsStage(w) >= 6).length,
+    [savedWords]
+  );
+
+  const getWordPos = (w: SavedVocabWord) =>
+    w.pos ||
+    resolveVocabPos({
+      word: w.word,
+      meaningVi: w.meaningVi,
+      exampleEn: w.exampleEn,
+    });
 
   const filteredWords = useMemo(() => {
     const base =
       filter === 'due'
         ? dueWords
-        : filter === 'mastered'
-          ? savedWords.filter((w) => w.mastered)
-          : savedWords;
+        : filter === 'lapsed'
+          ? lapsedWords
+          : filter === 'mastered'
+            ? savedWords.filter((w) => w.mastered || getWordSrsStage(w) >= 6)
+            : savedWords;
     const q = searchQuery.trim().toLowerCase();
     if (!q) return base;
     return base.filter(
@@ -100,7 +140,7 @@ export const VocabNotebook: React.FC<VocabNotebookProps> = ({
         (w.ipa && w.ipa.toLowerCase().includes(q)) ||
         (w.exampleEn && w.exampleEn.toLowerCase().includes(q))
     );
-  }, [savedWords, dueWords, filter, searchQuery]);
+  }, [savedWords, dueWords, lapsedWords, filter, searchQuery]);
 
   const errorCountsByCategory = useMemo(() => {
     const counts: Record<ErrorBankCategory, number> = {
@@ -124,17 +164,59 @@ export const VocabNotebook: React.FC<VocabNotebookProps> = ({
 
   const latestError = errorBankEntries[0] || null;
 
-  const srsDeck = dueWords.length > 0 ? dueWords : savedWords;
-  const activeCard = srsDeck.length > 0 ? srsDeck[srsIdx % srsDeck.length] : null;
-  const srsCurrentNumber = srsDeck.length > 0 ? (srsIdx % srsDeck.length) + 1 : 0;
-  const srsProgressPct = srsDeck.length > 0 ? Math.round((srsCurrentNumber / srsDeck.length) * 100) : 0;
+  const isDueSession = dailyDueQueue.length > 0 || requeuedIds.length > 0;
+  const srsDeck = useMemo(() => {
+    if (dailyDueQueue.length > 0 || requeuedIds.length > 0) {
+      const dueIdSet = new Set(dailyDueQueue.map((w) => w.id));
+      const requeuedCards = requeuedIds
+        .filter((id) => !dueIdSet.has(id))
+        .map((id) => savedWords.find((w) => w.id === id))
+        .filter((w): w is SavedVocabWord => Boolean(w));
+      return [...dailyDueQueue, ...requeuedCards];
+    }
+    return savedWords;
+  }, [dailyDueQueue, requeuedIds, savedWords]);
+
+  const activeCard = srsDeck.length > 0 ? srsDeck[isDueSession ? 0 : srsIdx % srsDeck.length] : null;
+  const activeStage = activeCard ? getWordSrsStage(activeCard) : 0;
+  const activePos = activeCard ? getWordPos(activeCard) : null;
+  const recallMode: 'audio' | 'type' | 'speak' =
+    activeStage <= 1 ? 'audio' : activeStage <= 3 ? 'type' : 'speak';
+
+  const normalizedRecall = recallInput.trim().toLowerCase().replace(/\s+/g, ' ');
+  const normalizedTarget = activeCard
+    ? activeCard.word.trim().toLowerCase().replace(/\s+/g, ' ')
+    : '';
+  const recallMatched = Boolean(normalizedRecall && normalizedRecall === normalizedTarget);
+
+  const srsCurrentNumber = isDueSession
+    ? sessionDoneCount + 1
+    : srsDeck.length > 0
+      ? (srsIdx % srsDeck.length) + 1
+      : 0;
+  const srsTotalDisplay = isDueSession
+    ? Math.max(srsCurrentNumber, sessionDoneCount + srsDeck.length)
+    : srsDeck.length;
+  const srsProgressPct =
+    srsTotalDisplay > 0 ? Math.min(100, Math.round((srsCurrentNumber / srsTotalDisplay) * 100)) : 0;
 
   const handleRate = (rating: SrsRating) => {
     if (!activeCard) return;
     onReviewWord(activeCard.id, rating);
+    if (rating === 'again') {
+      setRequeuedIds((prev) => [...prev.filter((id) => id !== activeCard.id), activeCard.id]);
+    } else {
+      setRequeuedIds((prev) => prev.filter((id) => id !== activeCard.id));
+      if (isDueSession) {
+        setSessionDoneCount((c) => c + 1);
+      }
+    }
     setFlipped(false);
     setSrsPeekVi(false);
-    setSrsIdx((i) => (srsDeck.length > 1 ? (i + 1) % srsDeck.length : 0));
+    setRecallInput('');
+    if (!isDueSession) {
+      setSrsIdx((i) => (srsDeck.length > 1 ? (i + 1) % srsDeck.length : 0));
+    }
   };
 
   const formatLessonLabel = (lessonId: string) => {
@@ -143,6 +225,8 @@ export const VocabNotebook: React.FC<VocabNotebookProps> = ({
       ? `Week ${meta.weekNumber} · Day ${meta.dayNumber}`
       : `Tuần ${meta.weekNumber} · Ngày ${meta.dayNumber}`;
   };
+
+  const langShort: 'vi' | 'en' = languageMode === 'en' ? 'en' : 'vi';
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
@@ -161,8 +245,8 @@ export const VocabNotebook: React.FC<VocabNotebookProps> = ({
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
             {languageMode === 'en'
-              ? 'Review tricky words with spaced repetition and drill the exact pronunciation & grammar fixes from your recordings.'
-              : 'Ôn lại từ khó bằng thẻ nhớ thông minh SRS và luyện sửa dứt điểm các lỗi phát âm, ngữ pháp từ bản thu âm của riêng bạn.'}
+              ? '7-stage spaced repetition (max 15 cards/day) plus your personal speaking fixes.'
+              : 'Ôn cụm từ SRS 7 bậc (tối đa 15 thẻ/ngày) và luyện sửa lỗi phát âm từ bản thu của bạn.'}
           </p>
         </div>
 
@@ -480,11 +564,12 @@ export const VocabNotebook: React.FC<VocabNotebookProps> = ({
                 />
               </div>
 
-              <div className="inline-flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl">
+              <div className="inline-flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl overflow-x-auto">
                 {[
-                  { id: 'all' as const, vi: `Tất cả`, en: `All`, count: savedWords.length },
-                  { id: 'due' as const, vi: `Cần ôn`, en: `Due`, count: dueWords.length },
-                  { id: 'mastered' as const, vi: `Đã thuộc`, en: `Mastered`, count: masteredCount },
+                  { id: 'all' as const, vi: 'Tất cả', en: 'All', count: savedWords.length },
+                  { id: 'due' as const, vi: 'Cần ôn', en: 'Due', count: dueWords.length },
+                  { id: 'lapsed' as const, vi: 'Hay quên', en: 'Often missed', count: lapsedWords.length },
+                  { id: 'mastered' as const, vi: 'Đã thuộc', en: 'Mastered', count: masteredCount },
                 ].map((f) => (
                   <button
                     key={f.id}
@@ -541,6 +626,9 @@ export const VocabNotebook: React.FC<VocabNotebookProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {filteredWords.map((w) => {
                 const viOpen = Boolean(revealedViIds[w.id]);
+                const posCode = getWordPos(w);
+                const stage = getWordSrsStage(w);
+                const lapses = w.lapseCount || 0;
                 return (
                 <article
                   key={w.id}
@@ -548,15 +636,29 @@ export const VocabNotebook: React.FC<VocabNotebookProps> = ({
                 >
                   <div className="space-y-2">
                     <div className="flex items-start justify-between gap-3">
-                      <div className="space-y-0.5 min-w-0">
+                      <div className="space-y-1 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="text-lg font-bold text-slate-900 dark:text-white tracking-tight">
                             <InteractiveText text={w.word} />
                           </h3>
-                          {w.mastered && (
-                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#047857] dark:text-emerald-400">
+                          <span
+                            className={`inline-flex items-center px-1.5 py-0.5 text-[10px] font-semibold rounded border leading-tight ${VOCAB_POS_META[posCode].badgeClass}`}
+                          >
+                            {formatPosBadge(posCode, languageMode)}
+                          </span>
+                          {stage >= 6 ? (
+                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#047857] dark:text-emerald-400">
                               <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                               <span>{languageMode === 'en' ? 'Mastered' : 'Đã thuộc'}</span>
+                            </span>
+                          ) : (
+                            <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
+                              {languageMode === 'en' ? `S${stage}/6` : `Bậc ${stage}/6`}
+                            </span>
+                          )}
+                          {lapses > 0 && (
+                            <span className="text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                              {languageMode === 'en' ? `Missed ${lapses}×` : `Quên ${lapses} lần`}
                             </span>
                           )}
                         </div>
@@ -663,7 +765,7 @@ export const VocabNotebook: React.FC<VocabNotebookProps> = ({
         </div>
       )}
 
-      {/* TAB 2: SRS Flashcard Review */}
+      {/* TAB 2: 7-Stage SRS Flashcard Review */}
       {tab === 'srs' && (
         <div className="max-w-xl mx-auto space-y-5">
           {!activeCard ? (
@@ -672,30 +774,43 @@ export const VocabNotebook: React.FC<VocabNotebookProps> = ({
               <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
                 {languageMode === 'en'
                   ? 'Save a few words from your lessons to start SRS flashcards!'
-                  : 'Hãy lưu vài từ khó trong bài học để bắt đầu ôn lật thẻ SRS nhé!'}
+                  : 'Lưu vài từ trong bài học để bắt đầu ôn thẻ SRS 7 bậc.'}
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 {languageMode === 'en'
-                  ? 'Cards automatically schedule themselves right before you forget them.'
-                  : 'Hệ thống sẽ tự nhắc ôn đúng lúc bạn sắp quên để nhớ từ bền lâu.'}
+                  ? 'Spaced intervals: 1d → 3d → 7d → 14d → 30d → 60d.'
+                  : 'Lịch ôn giãn cách: 1 → 3 → 7 → 14 → 30 → 60 ngày.'}
               </p>
             </div>
           ) : (
             <>
               <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300">
                   <span>
-                    {dueWords.length > 0
+                    {isDueSession
                       ? languageMode === 'en'
-                        ? `${dueWords.length} cards due for review`
-                        : `Còn ${dueWords.length} thẻ cần ôn hôm nay`
+                        ? `${srsDeck.length} due in today’s batch${
+                            dueWords.length > DAILY_SRS_CAP
+                              ? ` (capped at ${DAILY_SRS_CAP}/day)`
+                              : ''
+                          }`
+                        : `Còn ${srsDeck.length} thẻ trong phiên hôm nay${
+                            dueWords.length > DAILY_SRS_CAP
+                              ? ` (giới hạn ${DAILY_SRS_CAP} thẻ/ngày)`
+                              : ''
+                          }`
                       : languageMode === 'en'
-                        ? 'All caught up · Practicing full deck'
-                        : 'Đã ôn hết thẻ đến hạn · Đang ôn lại toàn bộ sổ từ'}
+                        ? 'All caught up · Free practice'
+                        : 'Đã hết thẻ đến hạn · Đang luyện tự do'}
                   </span>
-                  <span className="font-mono tabular-nums font-semibold text-slate-900 dark:text-white">
-                    {srsCurrentNumber}/{srsDeck.length}
-                  </span>
+                  <div className="flex items-center gap-2 font-mono tabular-nums">
+                    <span className="text-[11px] font-semibold text-[#0F766E] dark:text-emerald-400">
+                      {languageMode === 'en' ? `Stage ${activeStage}/6` : `Bậc ${activeStage}/6`}
+                    </span>
+                    <span className="font-semibold text-slate-900 dark:text-white">
+                      {srsCurrentNumber}/{srsTotalDisplay}
+                    </span>
+                  </div>
                 </div>
                 <div className="h-1.5 w-full bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
                   <div
@@ -707,18 +822,93 @@ export const VocabNotebook: React.FC<VocabNotebookProps> = ({
 
               <div
                 onClick={() => setFlipped((f) => !f)}
-                className="cursor-pointer bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-[#10A37F] dark:hover:border-emerald-500 rounded-2xl p-8 min-h-[290px] flex flex-col items-center justify-center text-center gap-5 transition-colors shadow-xs"
+                className="cursor-pointer bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-[#10A37F] dark:hover:border-emerald-500 rounded-2xl p-6 sm:p-8 min-h-[300px] flex flex-col items-center justify-center text-center gap-4 transition-colors shadow-xs"
               >
-                <div className="space-y-1.5">
-                  <div className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white">
-                    {activeCard.word}
-                  </div>
-                  {activeCard.ipa && (
-                    <div className="text-sm font-mono text-[#0D8A6B] dark:text-emerald-400">
-                      {activeCard.ipa}
-                    </div>
+                {/* Stage-adaptive recall badge */}
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    {recallMode === 'audio'
+                      ? languageMode === 'en'
+                        ? 'Listen & recall meaning'
+                        : 'Bậc 0–1 · Nghe & nhớ nghĩa'
+                      : recallMode === 'type'
+                        ? languageMode === 'en'
+                          ? 'Recall & type the English chunk'
+                          : 'Bậc 2–3 · Nhớ & gõ cụm tiếng Anh'
+                        : languageMode === 'en'
+                          ? 'Speak a real sentence with this chunk'
+                          : 'Bậc 4–6 · Đặt 1 câu nói thật với cụm này'}
+                  </span>
+                  {activePos && (
+                    <span
+                      className={`inline-flex items-center px-2 py-0.5 text-[11px] font-semibold rounded-md border ${VOCAB_POS_META[activePos].badgeClass}`}
+                    >
+                      {formatPosBadge(activePos, languageMode)}
+                    </span>
                   )}
                 </div>
+
+                {/* Front prompt depends on stage */}
+                {recallMode === 'type' && !flipped ? (
+                  <div className="w-full max-w-md space-y-3" onClick={(e) => e.stopPropagation()}>
+                    <p className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white leading-snug">
+                      {activeCard.meaningVi}
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={recallInput}
+                        onChange={(e) => setRecallInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            setFlipped(true);
+                          }
+                        }}
+                        placeholder={
+                          languageMode === 'en'
+                            ? `Starts with "${activeCard.word[0]}…"`
+                            : `Gõ tiếng Anh (gợi ý: "${activeCard.word[0]}…")`
+                        }
+                        className={`flex-1 px-3.5 py-2.5 text-sm font-medium bg-slate-50 dark:bg-slate-800/80 text-slate-900 dark:text-white placeholder:text-slate-400 border rounded-xl focus:outline-none ${
+                          recallMatched
+                            ? 'border-[#10A37F] bg-[#ECFDF5]/60 dark:bg-emerald-950/30'
+                            : 'border-slate-200 dark:border-slate-700 focus:border-[#10A37F]'
+                        }`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setFlipped(true)}
+                        className="px-3.5 py-2.5 text-xs font-semibold text-white bg-[#00897B] hover:bg-[#00796B] rounded-xl transition-colors whitespace-nowrap"
+                      >
+                        {languageMode === 'en' ? 'Check' : 'Xem'}
+                      </button>
+                    </div>
+                    {recallMatched && (
+                      <p className="text-xs font-semibold text-[#047857] dark:text-emerald-400">
+                        {languageMode === 'en' ? 'Exact match!' : 'Chuẩn xác!'}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    <div className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white">
+                      {activeCard.word}
+                    </div>
+                    {activeCard.ipa && (
+                      <div className="text-sm font-mono text-[#0D8A6B] dark:text-emerald-400">
+                        {activeCard.ipa}
+                      </div>
+                    )}
+                    {recallMode === 'speak' && !flipped && (
+                      <p className="text-xs text-slate-500 dark:text-slate-400 pt-1">
+                        {languageMode === 'en'
+                          ? 'Say one real sentence aloud using this phrase, then tap to check.'
+                          : 'Nói to 1 câu thật của bạn có dùng cụm này, rồi chạm thẻ để đối chiếu.'}
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 <div className="flex items-center justify-center gap-2">
                   <button
@@ -745,7 +935,7 @@ export const VocabNotebook: React.FC<VocabNotebookProps> = ({
                 </div>
 
                 {flipped ? (
-                  <div className="pt-5 border-t border-slate-100 dark:border-slate-800 w-full space-y-2.5">
+                  <div className="pt-4 border-t border-slate-100 dark:border-slate-800 w-full space-y-2.5">
                     {languageMode !== 'en' ? (
                       <p className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white">
                         {activeCard.meaningVi}
@@ -794,48 +984,54 @@ export const VocabNotebook: React.FC<VocabNotebookProps> = ({
                     )}
                   </div>
                 ) : (
-                  <p className="text-xs font-medium text-slate-400 dark:text-slate-500 pt-2">
+                  <p className="text-xs font-medium text-slate-400 dark:text-slate-500 pt-1">
                     {languageMode === 'en'
-                      ? 'Tap anywhere on the card to reveal example & meaning'
-                      : 'Chạm vào thẻ để lật xem nghĩa và câu ví dụ'}
+                      ? 'Tap card to reveal answer & example'
+                      : 'Chạm thẻ để xem đáp án và câu ví dụ'}
                   </p>
                 )}
               </div>
 
               {flipped && (
-                <div className="grid grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   <button
                     type="button"
                     onClick={() => handleRate('again')}
-                    className="py-3 px-3 text-xs font-semibold text-[#991B1B] dark:text-rose-200 bg-[#FEF2F2] dark:bg-rose-950/50 border border-[#FECACA] dark:border-rose-800 hover:bg-[#FEE2E2] dark:hover:bg-rose-950/80 rounded-xl transition-colors"
+                    className="py-2.5 px-2.5 text-xs font-semibold text-[#991B1B] dark:text-rose-200 bg-[#FEF2F2] dark:bg-rose-950/50 border border-[#FECACA] dark:border-rose-800 hover:bg-[#FEE2E2] dark:hover:bg-rose-950/80 rounded-xl transition-colors"
                   >
                     <div>{languageMode === 'en' ? 'Again' : 'Chưa nhớ'}</div>
                     <div className="text-[11px] font-mono tabular-nums opacity-80 mt-0.5">
-                      {languageMode === 'en' ? '10m' : '10p'}
+                      {getNextIntervalLabel(activeCard, 'again', langShort)}
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleRate('hard')}
+                    className="py-2.5 px-2.5 text-xs font-semibold text-[#92400E] dark:text-amber-200 bg-[#FFFBEB] dark:bg-amber-950/50 border border-[#FDE68A] dark:border-amber-800 hover:bg-[#FEF3C7] dark:hover:bg-amber-950/80 rounded-xl transition-colors"
+                  >
+                    <div>{languageMode === 'en' ? 'Hard' : 'Hơi khó'}</div>
+                    <div className="text-[11px] font-mono tabular-nums opacity-80 mt-0.5">
+                      {getNextIntervalLabel(activeCard, 'hard', langShort)}
                     </div>
                   </button>
                   <button
                     type="button"
                     onClick={() => handleRate('good')}
-                    className="py-3 px-3 text-xs font-semibold text-[#92400E] dark:text-amber-200 bg-[#FFFBEB] dark:bg-amber-950/50 border border-[#FDE68A] dark:border-amber-800 hover:bg-[#FEF3C7] dark:hover:bg-amber-950/80 rounded-xl transition-colors"
+                    className="py-2.5 px-2.5 text-xs font-semibold text-[#0F766E] dark:text-teal-200 bg-[#F0FDFA] dark:bg-teal-950/50 border border-[#99F6E4] dark:border-teal-800 hover:bg-[#CCFBF1] dark:hover:bg-teal-950/80 rounded-xl transition-colors"
                   >
-                    <div>{languageMode === 'en' ? 'Good' : 'Hơi nhớ'}</div>
+                    <div>{languageMode === 'en' ? 'Good' : 'Đã nhớ'}</div>
                     <div className="text-[11px] font-mono tabular-nums opacity-80 mt-0.5">
-                      {activeCard.intervalDays < 1
-                        ? '1d'
-                        : `${Math.min(30, Math.round(activeCard.intervalDays * 2))}d`}
+                      {getNextIntervalLabel(activeCard, 'good', langShort)}
                     </div>
                   </button>
                   <button
                     type="button"
                     onClick={() => handleRate('easy')}
-                    className="py-3 px-3 text-xs font-semibold text-[#047857] dark:text-emerald-200 bg-[#ECFDF5] dark:bg-emerald-950/50 border border-[#A7F3D0] dark:border-emerald-800 hover:bg-[#D1FAE5] dark:hover:bg-emerald-950/80 rounded-xl transition-colors"
+                    className="py-2.5 px-2.5 text-xs font-semibold text-[#047857] dark:text-emerald-200 bg-[#ECFDF5] dark:bg-emerald-950/50 border border-[#A7F3D0] dark:border-emerald-800 hover:bg-[#D1FAE5] dark:hover:bg-emerald-950/80 rounded-xl transition-colors"
                   >
-                    <div>{languageMode === 'en' ? 'Mastered' : 'Đã thuộc'}</div>
+                    <div>{languageMode === 'en' ? 'Easy' : 'Nhớ rất tốt'}</div>
                     <div className="text-[11px] font-mono tabular-nums opacity-80 mt-0.5">
-                      {activeCard.intervalDays < 1
-                        ? '4d'
-                        : `${Math.min(60, Math.round(activeCard.intervalDays * 2.5))}d`}
+                      {getNextIntervalLabel(activeCard, 'easy', langShort)}
                     </div>
                   </button>
                 </div>

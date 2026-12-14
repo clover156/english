@@ -77,6 +77,7 @@ import {
   syncOrCreateUserProgress,
 } from './lib/firebase';
 import {
+  DAILY_SRS_CAP,
   EarnedBadge,
   SavedVocabWord,
   SrsRating,
@@ -87,11 +88,13 @@ import {
   normalizeWordKey,
   readEarnedBadges,
   readSavedWords,
+  selectDailySrsQueue,
   writeEarnedBadges,
   writeSavedWords,
 } from './utils/learningState';
 import { getSelectedVoice, setSelectedVoice } from './utils/speech';
 import { getStreakStats, readStudyDays, recordStudyToday, writeStudyDays } from './utils/streak';
+import { resolveVocabPos } from './utils/vocabPos';
 
 type AppRoute = 'overview' | 'lesson' | 'cards' | 'vocab' | 'admin';
 
@@ -180,6 +183,28 @@ export default function App() {
   );
   const [savedWords, setSavedWords] = useState<SavedVocabWord[]>(readSavedWords);
   const [earnedBadges, setEarnedBadges] = useState<EarnedBadge[]>(readEarnedBadges);
+  const [vocabInitialTab, setVocabInitialTab] = useState<'list' | 'srs'>('list');
+  const todayDateKey = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const [srsPromptDismissed, setSrsPromptDismissed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('escapeless-srs-prompt-dismissed-date') === new Date().toISOString().slice(0, 10);
+    } catch {
+      return false;
+    }
+  });
+  const dueSrsCount = useMemo(
+    () => selectDailySrsQueue(savedWords, Date.now(), DAILY_SRS_CAP).length,
+    [savedWords]
+  );
+
+  const dismissSrsPromptForToday = () => {
+    setSrsPromptDismissed(true);
+    try {
+      localStorage.setItem('escapeless-srs-prompt-dismissed-date', todayDateKey);
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const [placementResult, setPlacementResult] = useState<PlacementResult | null>(() => {
     try {
@@ -760,6 +785,7 @@ export default function App() {
                 id,
                 word: item.word,
                 ipa: item.ipa,
+                pos: resolveVocabPos(item),
                 meaningVi: item.meaningVi,
                 exampleEn: item.exampleEn,
                 exampleVi: item.exampleVi,
@@ -770,6 +796,8 @@ export default function App() {
                 nextReviewAt: Date.now(),
                 reviewCount: 0,
                 mastered: false,
+                stage: 0,
+                lapseCount: 0,
               },
               ...prev,
             ];
@@ -1269,31 +1297,67 @@ export default function App() {
       {/* Main Content */}
       <main className="flex-1">
         {route === 'overview' && (
-          <CurriculumOverview
-            lessons={loadedLessons}
-            loadingWeek={loadingStage}
-            onEnsureWeekLoaded={ensureWeekLoaded}
-            syllabus={WEEK_SYLLABUS}
-            cefrStages={CEFR_STAGES}
-            selectedLessonId={selectedLessonId}
-            languageMode={languageMode}
-            showIpa={showIpa}
-            completedIds={completedIds}
-            isLessonUnlocked={isLessonUnlocked}
-            onOpenLesson={openLesson}
-            user={user}
-            syncingCloud={syncingCloud}
-            onSignIn={handleSignIn}
-            placementResult={placementResult}
-            onOpenPlacement={() => setPlacementOpen(true)}
-            onOpenCheckpoint={() => setCheckpointOpen(true)}
-            earnedBadgeCount={earnedBadges.length}
-            onOpenCoaching={() => setCoachingOpen(true)}
-            errorBankEntries={errorBankEntries}
-            streak={streak}
-            studiedToday={studiedToday}
-            onCompleteQuickReview={() => setStudyDays(recordStudyToday())}
-          />
+          <>
+            {dueSrsCount > 0 && !srsPromptDismissed && (
+              <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4">
+                <div className="rounded-2xl bg-[#ECFDF5] dark:bg-emerald-950/40 border border-[#A7F3D0] dark:border-emerald-800/80 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 text-xs sm:text-sm text-[#065F46] dark:text-emerald-200">
+                    <Layers className="w-4 h-4 text-[#00897B] dark:text-emerald-400 shrink-0" />
+                    <span className="font-medium">
+                      {languageMode === 'en'
+                        ? `You have ${dueSrsCount} saved phrase${dueSrsCount > 1 ? 's' : ''} ready for a quick SRS review today.`
+                        : `Hôm nay có ${dueSrsCount} cụm từ đến hạn ôn SRS (khoảng 2 phút).`}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        dismissSrsPromptForToday();
+                        setVocabInitialTab('srs');
+                        navigateRoute('vocab');
+                      }}
+                      className="px-3.5 py-1.5 text-xs font-semibold text-white bg-[#00897B] hover:bg-[#00796B] rounded-xl transition-colors"
+                    >
+                      {languageMode === 'en' ? 'Review now' : 'Ôn ngay'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={dismissSrsPromptForToday}
+                      className="px-2.5 py-1.5 text-xs font-medium text-[#047857] dark:text-emerald-300 hover:underline"
+                    >
+                      {languageMode === 'en' ? 'Later' : 'Để sau'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+            <CurriculumOverview
+              lessons={loadedLessons}
+              loadingWeek={loadingStage}
+              onEnsureWeekLoaded={ensureWeekLoaded}
+              syllabus={WEEK_SYLLABUS}
+              cefrStages={CEFR_STAGES}
+              selectedLessonId={selectedLessonId}
+              languageMode={languageMode}
+              showIpa={showIpa}
+              completedIds={completedIds}
+              isLessonUnlocked={isLessonUnlocked}
+              onOpenLesson={openLesson}
+              user={user}
+              syncingCloud={syncingCloud}
+              onSignIn={handleSignIn}
+              placementResult={placementResult}
+              onOpenPlacement={() => setPlacementOpen(true)}
+              onOpenCheckpoint={() => setCheckpointOpen(true)}
+              earnedBadgeCount={earnedBadges.length}
+              onOpenCoaching={() => setCoachingOpen(true)}
+              errorBankEntries={errorBankEntries}
+              streak={streak}
+              studiedToday={studiedToday}
+              onCompleteQuickReview={() => setStudyDays(recordStudyToday())}
+            />
+          </>
         )}
 
         {route === 'lesson' && (
@@ -1437,6 +1501,7 @@ export default function App() {
             savedWords={savedWords}
             badges={earnedBadges}
             streak={streak}
+            initialTab={vocabInitialTab}
             errorBankEntries={errorBankEntries}
             isSignedIn={Boolean(user)}
             onSignIn={handleSignIn}

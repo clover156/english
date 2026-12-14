@@ -312,6 +312,46 @@ const CURATED_PATTERN_EXAMPLES: Record<string, { en: string; vi: string }> = {
     en: "I live in Ho Chi Minh City. I enjoy cooking at home because it helps me unwind. Although weekdays are busy, overall I love my routine. Next year, I might travel to Japan.",
     vi: 'Mình sống ở TP. Hồ Chí Minh. Mình thích nấu ăn ở nhà vì giúp thư giãn. Dù ngày thường khá bận, nhìn chung mình rất thích nhịp sống này. Năm tới có thể mình sẽ đi Nhật.',
   },
+  '[city a] is [cooler and quieter] than [city b].': {
+    en: 'Da Lat is cooler and quieter than Ho Chi Minh City.',
+    vi: 'Đà Lạt mát mẻ và yên tĩnh hơn TP. Hồ Chí Minh.',
+  },
+  '[city a] is [bigger and busier] than [city b]. on the other hand, [city b] is [cleaner and more relaxing].': {
+    en: 'Ho Chi Minh City is bigger and busier than Da Nang. On the other hand, Da Nang is cleaner and more relaxing.',
+    vi: 'TP. Hồ Chí Minh lớn và nhộn nhịp hơn Đà Nẵng. Ngược lại, Đà Nẵng sạch sẽ và thư giãn hơn.',
+  },
+  'last weekend, [friend] threw a small party. i brought [gift]. we caught up, ate [homemade food], and had a blast!': {
+    en: 'Last weekend, Mai threw a small housewarming party. I brought a potted plant. We caught up, ate homemade food, and had a blast!',
+    vi: 'Cuối tuần trước Mai tổ chức tiệc tân gia nhỏ. Mình mang tặng một chậu cây. Tụi mình trò chuyện, ăn đồ tự nấu và vui cực kỳ!',
+  },
+  'did you hear? [event] is taking place [where/when]. want to check it out?': {
+    en: 'Did you hear? A weekend book fair is taking place at the central park this Saturday. Want to check it out?',
+    vi: 'Bạn nghe tin chưa? Thứ Bảy này có hội sách cuối tuần ở công viên trung tâm đấy. Muốn ghé xem không?',
+  },
+  'i support [idea] for two main reasons. first of all, [point 1]. secondly, [point 2].': {
+    en: 'I support flexible working hours for two main reasons. First of all, it cuts down commute stress. Secondly, people focus better during their peak hours.',
+    vi: 'Mình ủng hộ giờ làm việc linh hoạt vì hai lý do chính. Thứ nhất, nó giảm căng thẳng di chuyển. Thứ hai, mọi người tập trung tốt hơn vào khung giờ hiệu quả nhất.',
+  },
+  'last but not least, [final point].': {
+    en: 'Last but not least, clear weekly check-ins keep the whole team aligned without extra meetings.',
+    vi: 'Cuối cùng nhưng không kém phần quan trọng, cập nhật tuần gọn gàng giúp cả nhóm đồng bộ mà không cần họp thêm.',
+  },
+  '[point 1]. furthermore, [stronger point 2].': {
+    en: 'Walking to work saves money every month. Furthermore, it gives me thirty minutes of fresh air before my first meeting.',
+    vi: 'Đi bộ đi làm tiết kiệm được tiền mỗi tháng. Hơn nữa, nó cho mình 30 phút hít thở không khí trong lành trước buổi họp đầu tiên.',
+  },
+  'for instance, [concrete example].': {
+    en: 'For instance, switching our Monday stand-up to a quick async update saved the team two hours a week.',
+    vi: 'Chẳng hạn, chuyển buổi họp nhanh thứ Hai sang cập nhật nhắn tin đã tiết kiệm cho nhóm hai tiếng mỗi tuần.',
+  },
+  'from my perspective, [stance]. first of all, [reason 1]. furthermore, [reason 2]. for instance, [example]. all in all, [conclusion].': {
+    en: 'From my perspective, remote work works best with clear team hours. First of all, it protects deep focus. Furthermore, it lets people balance family life. For instance, our design team ships faster when mornings are meeting-free. All in all, clarity matters more than sitting in the same room.',
+    vi: 'Theo góc nhìn của mình, làm việc từ xa hiệu quả nhất khi có khung giờ chung rõ ràng. Thứ nhất, nó bảo vệ sự tập trung sâu. Hơn nữa, mọi người dễ cân bằng gia đình hơn. Chẳng hạn nhóm thiết kế làm nhanh hơn hẳn khi buổi sáng không họp. Tóm lại, sự rõ ràng quan trọng hơn việc ngồi chung phòng.',
+  },
+  'long story short, [outcome]. / no wonder [reaction]!': {
+    en: 'Long story short, we fixed the payment bug just before launch. No wonder everyone looked so relieved!',
+    vi: 'Nói ngắn gọn là tụi mình sửa kịp lỗi thanh toán ngay trước giờ ra mắt. Thảo nào ai cũng thở phào nhẹ nhõm!',
+  },
 };
 
 interface SentenceCandidate {
@@ -461,11 +501,19 @@ function normalizePatternWithContext(
     hasExplicitExample = Boolean(compact.template && compact.template.trim() !== compact.en.trim());
   }
 
+  const cleanedRawEn = rawEn
+    .replace(/^(?:1st|2nd|3rd|Zero|Mixed)\s*\([^)]+\):\s*/i, '')
+    .replace(/\s*\(NO\s+"[^"]+"!?\)\s*$/i, '')
+    .trim();
   const candidateEn = naturalizeSpokenLine(
-    /[\[\]]/.test(rawEn) || /\s\+\s/.test(rawEn) ? instantiatePatternTemplate(rawEn) : rawEn,
+    /[\[\]]/.test(cleanedRawEn) || /\s\+\s/.test(cleanedRawEn)
+      ? instantiatePatternTemplate(cleanedRawEn)
+      : cleanedRawEn,
     level
   );
-  const candidateVi = cleanPatternExampleVi(rawVi);
+  const candidateVi = cleanPatternExampleVi(
+    rawVi.replace(/^(?:Loại\s*\d\s*\([^)]+\)):\s*/i, '').trim()
+  );
 
   // If the author provided a genuinely concrete natural example sentence, keep it!
   const needsGroundedReplacement = hasExplicitExample

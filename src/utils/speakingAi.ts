@@ -1,0 +1,105 @@
+export interface SpeakingAiCorrection {
+  heard: string;
+  naturalEn: string;
+  tipVi: string;
+  tipEn: string;
+  focus: 'pronunciation' | 'grammar' | 'vocabulary' | 'fluency';
+}
+
+export interface SpeakingAiFeedback {
+  heardNothing: boolean;
+  transcript: string;
+  overallScore: number;
+  cefrEstimate: string;
+  pronunciationScore: number;
+  fluencyScore: number;
+  grammarVocabScore: number;
+  strengthsVi: string;
+  strengthsEn: string;
+  corrections: SpeakingAiCorrection[];
+  upgradedSampleEn: string;
+  nextTipVi: string;
+  nextTipEn: string;
+}
+
+export interface SpeakingAiContext {
+  promptEn: string;
+  lessonTitle?: string;
+  cefrLevel?: string;
+  targetChunks?: string[];
+  activityType?: string;
+}
+
+const MAX_AUDIO_BYTES = 4 * 1024 * 1024;
+
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      const commaIdx = result.indexOf(',');
+      if (commaIdx === -1) {
+        reject(new Error('Could not encode audio recording.'));
+        return;
+      }
+      resolve(result.slice(commaIdx + 1));
+    };
+    reader.onerror = () => reject(new Error('Failed to read recorded audio.'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+export async function evaluateSpeakingAudio(
+  blob: Blob,
+  ctx: SpeakingAiContext
+): Promise<SpeakingAiFeedback> {
+  if (!blob || blob.size === 0) {
+    throw new Error('EMPTY_AUDIO');
+  }
+  if (blob.size > MAX_AUDIO_BYTES) {
+    throw new Error('AUDIO_TOO_LARGE');
+  }
+
+  const audioBase64 = await blobToBase64(blob);
+  const rawMime = (blob.type || 'audio/webm').split(';')[0].trim().toLowerCase();
+
+  const resp = await fetch('/api/speaking/evaluate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      audioBase64,
+      mimeType: rawMime || 'audio/webm',
+      promptEn: ctx.promptEn,
+      lessonTitle: ctx.lessonTitle || '',
+      cefrLevel: ctx.cefrLevel || 'A2',
+      targetChunks: (ctx.targetChunks || []).slice(0, 6),
+      activityType: ctx.activityType || 'speaking',
+    }),
+  });
+
+  const data = (await resp.json().catch(() => ({}))) as Partial<SpeakingAiFeedback> & {
+    error?: string;
+  };
+
+  if (!resp.ok) {
+    throw new Error(data.error || `AI evaluation failed (HTTP ${resp.status}).`);
+  }
+
+  return {
+    heardNothing: Boolean(data.heardNothing),
+    transcript: typeof data.transcript === 'string' ? data.transcript : '',
+    overallScore: typeof data.overallScore === 'number' ? Math.round(data.overallScore) : 0,
+    cefrEstimate: typeof data.cefrEstimate === 'string' ? data.cefrEstimate : ctx.cefrLevel || 'A2',
+    pronunciationScore:
+      typeof data.pronunciationScore === 'number' ? Math.round(data.pronunciationScore) : 0,
+    fluencyScore: typeof data.fluencyScore === 'number' ? Math.round(data.fluencyScore) : 0,
+    grammarVocabScore:
+      typeof data.grammarVocabScore === 'number' ? Math.round(data.grammarVocabScore) : 0,
+    strengthsVi: typeof data.strengthsVi === 'string' ? data.strengthsVi : '',
+    strengthsEn: typeof data.strengthsEn === 'string' ? data.strengthsEn : '',
+    corrections: Array.isArray(data.corrections) ? data.corrections.slice(0, 4) : [],
+    upgradedSampleEn: typeof data.upgradedSampleEn === 'string' ? data.upgradedSampleEn : '',
+    nextTipVi: typeof data.nextTipVi === 'string' ? data.nextTipVi : '',
+    nextTipEn: typeof data.nextTipEn === 'string' ? data.nextTipEn : '',
+  };
+}

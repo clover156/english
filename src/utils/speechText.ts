@@ -198,16 +198,19 @@ export function formatPatternTemplateForDisplay(template: string, exampleEn: str
 }
 
 const FORMULA_EN_RE =
-  /\s\+\s|\.\.\.|…|\b(S\s*\+|V-ing|V3|V2|V\(s\/es\)|to-V|adj-er)\b|\[(verb|base verb|verb-ed|past verb|past action|v-ing|v3|v2|v1|adj|adjective|adjective\/late|adverb|noun|plural noun|uncountable noun|singular|plural|subject|object|clause|preposition|time|time\/place|time \/ day|day \/ time|place|landmark|floor|item|action|work task|device|host|hair|color \/ size|color \+ type|present|past|future|future plan|new time|day and time|pros|con|rating \+ recommendation|anecdote \+ stat|data \+ driver|pilot \+ ROI|handoff \+ escalation|fact \+ next update|BLUF|Hook|Bookend close|focus|past result|past event|silos|x|y|z|a|b|…|\.\.\.|name|people|city|day|reason|activity|particle|noun\/v-ing|verb\/noun|đất nước[^\]]*|công ty[^\]]*|món ăn[^\]]*|lĩnh vực|số tuổi|tên[^\]]*|giờ|thứ|hành động|món|thứ mình muốn)\]/i;
+  /\s\+\s|\.\.\.|…|→|\b(S\s*\+|V-ing|V3|V2|V\(s\/es\)|to-V|adj-er)\b|\[(verb|base verb|verb-ed|past verb|past action|v-ing|v3|v2|v1|adj|adjective|adjective\/late|adverb|noun|plural noun|uncountable noun|singular|plural|subject|object|clause|preposition|time|time\/place|time \/ day|day \/ time|place|landmark|floor|item|action|work task|device|host|hair|color \/ size|color \+ type|present|past|future|future plan|new time|day and time|pros|con|rating \+ recommendation|anecdote \+ stat|data \+ driver|pilot \+ ROI|handoff \+ escalation|fact \+ next update|BLUF|Hook|Bookend close|focus|past result|past event|silos|x|y|z|a|b|…|\.\.\.|name|people|city|city a|city b|day|reason|reason 1|reason 2|activity|particle|noun\/v-ing|verb\/noun|friend|gift|event|where\/when|idea|point 1|point 2|stronger point 2|final point|concrete example|example|stance|conclusion|outcome|reaction|extra detail|alternative|trend|topic|basic word|stronger b1 word|đất nước[^\]]*|công ty[^\]]*|món ăn[^\]]*|lĩnh vực|số tuổi|tên[^\]]*|giờ|thứ|hành động|món|thứ mình muốn)\]/i;
+
+const NON_SENTENCE_LIST_RE =
+  /^(Use the exact|Instead of repeating|All Module \d|Mixed Conditional\s*·|Reach a compromise\s*·|On the same page\s*·|Take offline\s*\/|Kick off\s*\/|Your time\s*\/|Not feasible without a trade-off\s*\/)/i;
 
 const FORMULA_VI_RE =
-  /\s\+\s|\.\.\.|…|(?:tính từ|danh từ|động từ|trạng từ|mệnh đề|tân ngữ|chủ ngữ|chủ thể|thường làm gì|vào lúc nào|cái chiếc|một hành động|việc A|việc B|hiện tại\.|quá khứ\.|tương lai\.|kế hoạch\.|kết quả quá khứ|số sao|màu \+ loại|BLUF|V-ing|V3|V2|nhóm V-ing|từ kích hoạt|trợ động từ|đại từ bắt buộc|khung \d|phản xạ nhanh đúng từ khóa|phối hợp linh hoạt|giờ cũ|giờ mới|cái thiết bị|màu\/cỡ|tầng …|một vật ở vị trí|nhiều vật ở vị trí)/i;
+  /\s\+\s|\.\.\.|…|→|(?:tính từ|danh từ|động từ|trạng từ|mệnh đề|tân ngữ|chủ ngữ|chủ thể|thường làm gì|vào lúc nào|cái chiếc|một hành động|việc A|việc B|hiện tại\.|quá khứ\.|tương lai\.|kế hoạch\.|kết quả quá khứ|số sao|màu \+ loại|BLUF|V-ing|V3|V2|nhóm V-ing|từ kích hoạt|trợ động từ|đại từ bắt buộc|khung \d|phản xạ nhanh đúng từ khóa|phối hợp linh hoạt|giờ cũ|giờ mới|cái thiết bị|màu\/cỡ|tầng …|một vật ở vị trí|nhiều vật ở vị trí|cấu trúc B1 tương ứng|từ B1 hay hơn)/i;
 
 const XY_PLACEHOLDER_RE = /(?:^|[\s(,;:'"“])(?:X|Y|Z)(?:$|[\s).,;:?!'"”])/;
 
 /**
  * Detects whether a pattern's English or Vietnamese text is still an abstract
- * grammar formula, skeleton with `...`, `[X]/[Y]` placeholder, or meta-Vietnamese
+ * grammar formula, skeleton with `...`, `[X]/[Y]` placeholder, word list, or meta-Vietnamese
  * rather than a complete, natural real-world example sentence.
  */
 export function isFormulaOrIncompletePattern(
@@ -217,6 +220,8 @@ export function isFormulaOrIncompletePattern(
 ): boolean {
   if (!exampleEn.trim() || !exampleVi.trim()) return true;
   if (FORMULA_EN_RE.test(rawTemplate) || FORMULA_EN_RE.test(exampleEn)) return true;
+  if (NON_SENTENCE_LIST_RE.test(exampleEn.trim())) return true;
+  if ((exampleEn.match(/\s·\s/g) || []).length >= 2) return true;
   if (FORMULA_VI_RE.test(exampleVi)) return true;
   if (XY_PLACEHOLDER_RE.test(exampleEn) || XY_PLACEHOLDER_RE.test(exampleVi)) return true;
   return false;

@@ -1,9 +1,11 @@
-import { VocabItem } from '../types/curriculum';
+import { VocabItem, VocabPos } from '../types/curriculum';
+import { VOCAB_POS_META, resolveVocabPos } from './vocabPos';
 
 export interface WordLookupEntry {
   word: string;
   ipa: string;
   partOfSpeech?: string;
+  posCode?: VocabPos;
   meaningVi?: string;
   meaningEn?: string;
   source: 'lesson' | 'builtin' | 'api';
@@ -474,9 +476,12 @@ export function buildLessonVocabMap(vocab: VocabItem[]): Map<string, WordLookupE
   for (const item of vocab) {
     const key = normalizeLookupKey(item.word);
     if (!key) continue;
+    const posCode = resolveVocabPos(item);
     map.set(key, {
       word: item.word,
       ipa: item.ipa || '',
+      posCode,
+      partOfSpeech: VOCAB_POS_META[posCode].labelEn,
       meaningVi: item.meaningVi || '',
       source: 'lesson',
     });
@@ -567,6 +572,7 @@ export async function lookupWordAsync(
       const merged: WordLookupEntry = {
         word: instant?.word || data.word || key,
         ipa: instant?.ipa || data.ipa || '',
+        posCode: instant?.posCode,
         partOfSpeech: instant?.partOfSpeech || data.partOfSpeech || undefined,
         meaningVi: sanitizeGloss(instant?.meaningVi || data.meaningVi),
         meaningEn: sanitizeGloss(data.meaningEn || instant?.meaningEn),

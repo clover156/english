@@ -13,14 +13,20 @@ import {
   ChevronDown,
   ChevronUp,
   Headphones,
+  Undo2,
+  Keyboard,
+  Puzzle,
 } from 'lucide-react';
 import { LanguageMode } from '../types/curriculum';
 import {
   PLACEMENT_QUESTIONS,
+  PlacementQuestionType,
   PlacementResult,
   PlacementSkill,
   UNSURE_OPTION_ID,
   evaluatePlacementAnswers,
+  getCorrectAnswerDisplay,
+  isPlacementAnswerCorrect,
 } from '../data/placementTest';
 import { speakText, stopSpeaking } from '../utils/speech';
 
@@ -38,6 +44,13 @@ const SKILL_LABELS: Record<PlacementSkill, { vi: string; en: string }> = {
   usage: { vi: 'Từ vựng & Giao tiếp', en: 'Vocab & Usage' },
 };
 
+const TYPE_LABELS: Record<PlacementQuestionType, { vi: string; en: string }> = {
+  mcq: { vi: 'Chọn đáp án', en: 'Multiple Choice' },
+  'audio-fill': { vi: 'Nghe điền từ', en: 'Listen & Type' },
+  'open-cloze': { vi: 'Tự điền từ', en: 'Fill in the Blank' },
+  'sentence-build': { vi: 'Ghép câu', en: 'Build the Sentence' },
+};
+
 export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
   isOpen,
   onClose,
@@ -47,6 +60,8 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
 }) => {
   const [stepIdx, setStepIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [builtTileIndexes, setBuiltTileIndexes] = useState<Record<string, number[]>>({});
+  const [audioPlayCounts, setAudioPlayCounts] = useState<Record<string, number>>({});
   const [submittedResult, setSubmittedResult] = useState<PlacementResult | null>(null);
   const [showReview, setShowReview] = useState(false);
   const [loadingAudio, setLoadingAudio] = useState(false);
@@ -65,7 +80,7 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
   const currentQ = PLACEMENT_QUESTIONS[stepIdx];
 
   const shuffledOptions = useMemo(() => {
-    const opts = [...currentQ.options];
+    const opts = [...(currentQ.options || [])];
     let s = (attemptSeed + stepIdx * 9973) % 2147483647 || 1337;
     for (let i = opts.length - 1; i > 0; i -= 1) {
       s = (s * 1664525 + 1013904223) % 4294967296;
@@ -75,11 +90,50 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
     return opts;
   }, [currentQ, attemptSeed, stepIdx]);
 
+  const shuffledTiles = useMemo(() => {
+    const tiles = [...(currentQ.wordTiles || [])];
+    let s = (attemptSeed + stepIdx * 7919) % 2147483647 || 2027;
+    for (let i = tiles.length - 1; i > 0; i -= 1) {
+      s = (s * 1664525 + 1013904223) % 4294967296;
+      const j = s % (i + 1);
+      [tiles[i], tiles[j]] = [tiles[j], tiles[i]];
+    }
+    return tiles;
+  }, [currentQ, attemptSeed, stepIdx]);
+
   if (!isOpen) return null;
 
-  const selectedOpt = answers[currentQ.id];
+  const currentAnswer = answers[currentQ.id] || '';
+  const isUnsureSelected = currentAnswer === UNSURE_OPTION_ID;
+  const maxPlays = currentQ.maxAudioPlays ?? 3;
+  const playsUsed = audioPlayCounts[currentQ.id] || 0;
+  const playsExhausted = Boolean(currentQ.audioText && playsUsed >= maxPlays);
+
+  const selectedTileIdxs = builtTileIndexes[currentQ.id] || [];
+  const requiredTileCount =
+    currentQ.type === 'sentence-build'
+      ? Math.max(1, (currentQ.wordTiles?.length || 0) - (currentQ.distractorCount || 0))
+      : 0;
+
+  const canProceed = (() => {
+    if (isUnsureSelected) return true;
+    if (currentQ.type === 'mcq') return Boolean(currentAnswer);
+    if (currentQ.type === 'audio-fill' || currentQ.type === 'open-cloze') {
+      return currentAnswer.trim().length > 0;
+    }
+    if (currentQ.type === 'sentence-build') {
+      return selectedTileIdxs.length > 0;
+    }
+    return false;
+  })();
 
   const handlePlayAudio = (text: string, rate = 0.96) => {
+    if (playsExhausted || playingAudio) return;
+    const qId = currentQ.id;
+    setAudioPlayCounts((prev) => ({
+      ...prev,
+      [qId]: (prev[qId] || 0) + 1,
+    }));
     setPlayingAudio(true);
     speakText(text, {
       rate,
@@ -93,12 +147,60 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
       onError: () => {
         setLoadingAudio(false);
         setPlayingAudio(false);
+        // Do not burn a listening attempt if playback failed
+        setAudioPlayCounts((prev) => ({
+          ...prev,
+          [qId]: Math.max(0, (prev[qId] || 1) - 1),
+        }));
       },
     });
   };
 
   const handleSelectOption = (optionId: string) => {
     setAnswers((prev) => ({ ...prev, [currentQ.id]: optionId }));
+  };
+
+  const handleToggleUnsure = () => {
+    if (isUnsureSelected) {
+      setAnswers((prev) => {
+        const next = { ...prev };
+        delete next[currentQ.id];
+        return next;
+      });
+    } else {
+      if (currentQ.type === 'sentence-build') {
+        setBuiltTileIndexes((prev) => ({ ...prev, [currentQ.id]: [] }));
+      }
+      setAnswers((prev) => ({ ...prev, [currentQ.id]: UNSURE_OPTION_ID }));
+    }
+  };
+
+  const handleTextInputChange = (val: string) => {
+    setAnswers((prev) => ({ ...prev, [currentQ.id]: val }));
+  };
+
+  const handlePickTile = (tileIndex: number) => {
+    if (selectedTileIdxs.includes(tileIndex)) return;
+    const nextIdxs = [...selectedTileIdxs, tileIndex];
+    setBuiltTileIndexes((prev) => ({ ...prev, [currentQ.id]: nextIdxs }));
+    const sentence = nextIdxs.map((i) => shuffledTiles[i]).join(' ');
+    setAnswers((prev) => ({ ...prev, [currentQ.id]: sentence }));
+  };
+
+  const handleRemovePickedTile = (posInBuilt: number) => {
+    const nextIdxs = selectedTileIdxs.filter((_, i) => i !== posInBuilt);
+    setBuiltTileIndexes((prev) => ({ ...prev, [currentQ.id]: nextIdxs }));
+    const sentence = nextIdxs.map((i) => shuffledTiles[i]).join(' ');
+    setAnswers((prev) => ({ ...prev, [currentQ.id]: sentence }));
+  };
+
+  const handleClearTiles = () => {
+    setBuiltTileIndexes((prev) => ({ ...prev, [currentQ.id]: [] }));
+    setAnswers((prev) => {
+      const next = { ...prev };
+      delete next[currentQ.id];
+      return next;
+    });
   };
 
   const handleNext = () => {
@@ -125,6 +227,8 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
   const handleRetake = () => {
     stopSpeaking();
     setAnswers({});
+    setBuiltTileIndexes({});
+    setAudioPlayCounts({});
     setStepIdx(0);
     setSubmittedResult(null);
     setShowReview(false);
@@ -138,7 +242,7 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
 
   const progressPct = submittedResult
     ? 100
-    : Math.round(((stepIdx + (selectedOpt ? 1 : 0)) / total) * 100);
+    : Math.round(((stepIdx + (canProceed ? 1 : 0)) / total) * 100);
 
   return (
     <div
@@ -158,8 +262,8 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
             <div className="text-xs text-slate-500 dark:text-slate-400">
               Escapeless ·{' '}
               {languageMode === 'en'
-                ? 'CEFR Diagnostic A0 → C2 · 16 Questions'
-                : 'Đánh giá đầu vào CEFR A0 → C2 · 16 câu'}
+                ? 'Active CEFR Diagnostic A0 → C2 · 16 Questions'
+                : 'Đánh giá thực lực CEFR A0 → C2 · 16 câu đa dạng'}
             </div>
             <h2 id="placement-modal-title" className="text-lg font-bold text-slate-900 dark:text-white">
               {submittedResult
@@ -168,7 +272,7 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
                   : 'Kết quả đánh giá trình độ CEFR của bạn'
                 : languageMode === 'en'
                   ? 'Find Your Accurate Starting Week'
-                  : 'Xác định chính xác tuần học phù hợp'}
+                  : 'Xác định đúng tuần học theo thực lực'}
             </h2>
           </div>
 
@@ -194,13 +298,25 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
         <div className="overflow-y-auto flex-1">
           {!submittedResult ? (
             <div className="p-6 space-y-5">
-              {/* Blinded CEFR skill header (level revealed in final diagnostic report) */}
+              {/* Blinded CEFR skill + task-format header */}
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
+                <div className="flex flex-wrap items-center gap-2 text-slate-500 dark:text-slate-400">
                   <span className="px-2.5 py-0.5 rounded-lg font-semibold bg-[#E0F2F1] dark:bg-emerald-950/70 text-[#00796B] dark:text-emerald-300">
                     {languageMode === 'en'
                       ? SKILL_LABELS[currentQ.skill].en
                       : SKILL_LABELS[currentQ.skill].vi}
+                  </span>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                    {currentQ.type === 'sentence-build' ? (
+                      <Puzzle className="w-3 h-3" />
+                    ) : currentQ.type === 'audio-fill' || currentQ.type === 'open-cloze' ? (
+                      <Keyboard className="w-3 h-3" />
+                    ) : null}
+                    <span>
+                      {languageMode === 'en'
+                        ? TYPE_LABELS[currentQ.type].en
+                        : TYPE_LABELS[currentQ.type].vi}
+                    </span>
                   </span>
                 </div>
                 <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-300">
@@ -213,22 +329,24 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
                   {languageMode === 'en' ? currentQ.prompt.en : currentQ.prompt.vi}
                 </p>
 
+                {/* Audio Bar (for Listening MCQ and Audio-Fill) */}
                 {currentQ.audioText && (
                   <div className="bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
                       <Headphones className="w-4 h-4 text-[#00897B] shrink-0" />
                       <span>
                         {languageMode === 'en'
-                          ? 'Listen at natural speed (you may replay before answering).'
-                          : 'Nghe ở tốc độ tự nhiên (bạn có thể bấm nghe lại rồi chọn đáp án).'}
+                          ? `Listen at natural speed (${playsUsed}/${maxPlays} plays used).`
+                          : `Nghe tốc độ tự nhiên (đã nghe ${playsUsed}/${maxPlays} lượt).`}
                       </span>
                     </div>
                     <button
                       type="button"
+                      disabled={playsExhausted || playingAudio}
                       onClick={() => handlePlayAudio(currentQ.audioText!, currentQ.audioRate ?? 0.96)}
                       className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 ${
-                        playingAudio
-                          ? 'bg-[#00796B] text-white'
+                        playsExhausted
+                          ? 'bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed'
                           : 'bg-[#00897B] hover:bg-[#00796B] text-white'
                       }`}
                     >
@@ -238,70 +356,184 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
                         <Volume2 className="w-3.5 h-3.5" />
                       )}
                       <span>
-                        {loadingAudio
+                        {playsExhausted
                           ? languageMode === 'en'
-                            ? 'Loading…'
-                            : 'Đang mở…'
-                          : playingAudio
+                            ? 'Play limit reached'
+                            : 'Đã hết lượt nghe'
+                          : loadingAudio
                             ? languageMode === 'en'
-                              ? 'Playing…'
-                              : 'Đang đọc…'
-                            : languageMode === 'en'
-                              ? 'Play Audio'
-                              : 'Nghe audio'}
+                              ? 'Loading…'
+                              : 'Đang mở…'
+                            : playingAudio
+                              ? languageMode === 'en'
+                                ? 'Playing…'
+                                : 'Đang đọc…'
+                              : languageMode === 'en'
+                                ? 'Play Audio'
+                                : 'Nghe audio'}
                       </span>
                     </button>
                   </div>
                 )}
 
-                <div className="space-y-2.5">
-                  {shuffledOptions.map((opt, idx) => {
-                    const isPicked = selectedOpt === opt.id;
-                    const letter = String.fromCharCode(65 + idx);
-                    const optLabel = languageMode === 'en' ? opt.textEn || opt.text : opt.text;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => handleSelectOption(opt.id)}
-                        className={`w-full text-left px-4 py-3 rounded-xl border text-sm transition-colors flex items-start gap-3 ${
-                          isPicked
-                            ? 'bg-[#F0FDFA] dark:bg-emerald-950/50 border-[#00897B] dark:border-emerald-500 text-[#00695C] dark:text-emerald-200 font-semibold'
-                            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:border-[#00897B]/50 hover:bg-slate-50 dark:hover:bg-slate-800/70'
-                        }`}
-                      >
-                        <span
-                          className={`font-mono text-xs mt-0.5 shrink-0 ${
+                {/* FORMAT 1: Balanced Multiple Choice */}
+                {currentQ.type === 'mcq' && (
+                  <div className="space-y-2.5">
+                    {shuffledOptions.map((opt, idx) => {
+                      const isPicked = currentAnswer === opt.id;
+                      const letter = String.fromCharCode(65 + idx);
+                      const optLabel = languageMode === 'en' ? opt.textEn || opt.text : opt.text;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => handleSelectOption(opt.id)}
+                          className={`w-full text-left px-4 py-3 rounded-xl border text-sm transition-colors flex items-start gap-3 ${
                             isPicked
-                              ? 'text-[#00897B] dark:text-emerald-400 font-bold'
-                              : 'text-slate-400 dark:text-slate-500'
+                              ? 'bg-[#F0FDFA] dark:bg-emerald-950/50 border-[#00897B] dark:border-emerald-500 text-[#00695C] dark:text-emerald-200 font-semibold'
+                              : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:border-[#00897B]/50 hover:bg-slate-50 dark:hover:bg-slate-800/70'
                           }`}
                         >
-                          {letter}.
-                        </span>
-                        <span>{optLabel}</span>
-                      </button>
-                    );
-                  })}
+                          <span
+                            className={`font-mono text-xs mt-0.5 shrink-0 ${
+                              isPicked
+                                ? 'text-[#00897B] dark:text-emerald-400 font-bold'
+                                : 'text-slate-400 dark:text-slate-500'
+                            }`}
+                          >
+                            {letter}.
+                          </span>
+                          <span>{optLabel}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
 
-                  {/* Explicit Anti-Guessing "Not Sure" Option */}
-                  <button
-                    type="button"
-                    onClick={() => handleSelectOption(UNSURE_OPTION_ID)}
-                    className={`w-full text-left px-4 py-2.5 rounded-xl border border-dashed text-xs transition-colors flex items-center gap-2.5 ${
-                      selectedOpt === UNSURE_OPTION_ID
-                        ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-400 dark:border-amber-600 text-amber-900 dark:text-amber-200 font-semibold'
-                        : 'bg-slate-50/70 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                    }`}
-                  >
-                    <HelpCircle className="w-3.5 h-3.5 shrink-0" />
-                    <span>
+                {/* FORMAT 2 & 3: Audio-Fill & Open-Cloze (Zero-Guessing Typing) */}
+                {(currentQ.type === 'audio-fill' || currentQ.type === 'open-cloze') && (
+                  <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-4 space-y-3">
+                    <div className="text-sm sm:text-base text-slate-800 dark:text-slate-100 leading-loose flex flex-wrap items-center gap-2">
+                      {currentQ.beforeBlank && <span>{currentQ.beforeBlank}</span>}
+                      <input
+                        type="text"
+                        autoComplete="off"
+                        autoCorrect="off"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        value={isUnsureSelected ? '' : currentAnswer}
+                        onChange={(e) => handleTextInputChange(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && canProceed) {
+                            e.preventDefault();
+                            handleNext();
+                          }
+                        }}
+                        placeholder={
+                          languageMode === 'en'
+                            ? currentQ.inputPlaceholder?.en || 'Type your answer…'
+                            : currentQ.inputPlaceholder?.vi || 'Nhập đáp án của bạn…'
+                        }
+                        className="min-w-[170px] sm:min-w-[210px] flex-1 max-w-xs px-3 py-1.5 text-sm font-semibold rounded-lg border-2 border-[#00897B]/60 focus:border-[#00897B] focus:outline-none bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                      />
+                      {currentQ.afterBlank && <span>{currentQ.afterBlank}</span>}
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
                       {languageMode === 'en'
-                        ? "I'm not sure — skip without guessing (keeps your placement accurate)"
-                        : 'Mình chưa chắc — bỏ qua không đoán bừa (giúp chấm trình độ chính xác hơn)'}
-                    </span>
-                  </button>
-                </div>
+                        ? 'Type the missing English word(s) directly — capitalization does not matter.'
+                        : 'Gõ trực tiếp từ tiếng Anh còn thiếu (không phân biệt chữ hoa / thường).'}
+                    </p>
+                  </div>
+                )}
+
+                {/* FORMAT 4: Sentence Build with Optional Distractor Trap Tile */}
+                {currentQ.type === 'sentence-build' && (
+                  <div className="space-y-3">
+                    {/* Answer construction tray */}
+                    <div className="min-h-[68px] rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-950/60 p-3 flex flex-wrap items-center gap-2">
+                      {selectedTileIdxs.length === 0 ? (
+                        <span className="text-xs text-slate-400 dark:text-slate-500">
+                          {languageMode === 'en'
+                            ? 'Tap word tiles below in order to build your sentence…'
+                            : 'Bấm lần lượt các thẻ từ bên dưới để ghép câu tại đây…'}
+                        </span>
+                      ) : (
+                        selectedTileIdxs.map((tileIdx, pos) => (
+                          <button
+                            key={`${tileIdx}-${pos}`}
+                            type="button"
+                            onClick={() => handleRemovePickedTile(pos)}
+                            className="px-3 py-1.5 rounded-lg bg-[#00897B] hover:bg-[#00796B] text-white text-sm font-semibold shadow-2xs transition-colors"
+                          >
+                            {shuffledTiles[tileIdx]}
+                          </button>
+                        ))
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                      <span>
+                        {currentQ.distractorCount
+                          ? languageMode === 'en'
+                            ? `Picked ${selectedTileIdxs.length}/${requiredTileCount} — leave ${currentQ.distractorCount} trap tile unused.`
+                            : `Đã chọn ${selectedTileIdxs.length}/${requiredTileCount} thẻ — bỏ lại ${currentQ.distractorCount} thẻ bẫy không dùng.`
+                          : languageMode === 'en'
+                            ? `Picked ${selectedTileIdxs.length}/${requiredTileCount} tiles in order (tap a placed tile to remove it).`
+                            : `Đã chọn ${selectedTileIdxs.length}/${requiredTileCount} thẻ đúng thứ tự (bấm lại thẻ đã chọn để gỡ).`}
+                      </span>
+                      {selectedTileIdxs.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={handleClearTiles}
+                          className="inline-flex items-center gap-1 font-semibold text-slate-600 dark:text-slate-300 hover:text-[#00897B]"
+                        >
+                          <Undo2 className="w-3 h-3" />
+                          <span>{languageMode === 'en' ? 'Reset tiles' : 'Ghép lại'}</span>
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Available tiles bank */}
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {shuffledTiles.map((word, idx) => {
+                        const used = selectedTileIdxs.includes(idx);
+                        return (
+                          <button
+                            key={`${word}-${idx}`}
+                            type="button"
+                            disabled={used}
+                            onClick={() => handlePickTile(idx)}
+                            className={`px-3.5 py-2 rounded-xl border text-sm font-semibold transition-colors ${
+                              used
+                                ? 'bg-slate-100 dark:bg-slate-800/50 border-slate-200 dark:border-slate-800 text-slate-300 dark:text-slate-600 cursor-default'
+                                : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-[#00897B] hover:bg-[#F0FDFA] dark:hover:bg-emerald-950/40'
+                            }`}
+                          >
+                            {word}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Explicit Anti-Guessing "Not Sure" Option */}
+                <button
+                  type="button"
+                  onClick={handleToggleUnsure}
+                  className={`w-full text-left px-4 py-2.5 rounded-xl border border-dashed text-xs transition-colors flex items-center gap-2.5 ${
+                    isUnsureSelected
+                      ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-400 dark:border-amber-600 text-amber-900 dark:text-amber-200 font-semibold'
+                      : 'bg-slate-50/70 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                  }`}
+                >
+                  <HelpCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    {languageMode === 'en'
+                      ? "I'm not sure — skip without guessing (keeps your placement accurate)"
+                      : 'Mình chưa chắc — bỏ qua không đoán bừa (giúp chấm trình độ chính xác hơn)'}
+                  </span>
+                </button>
               </div>
 
               <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
@@ -318,7 +550,7 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
                 <button
                   type="button"
                   onClick={handleNext}
-                  disabled={!selectedOpt}
+                  disabled={!canProceed}
                   className="inline-flex items-center gap-2 px-5 py-2.5 text-xs font-semibold text-white bg-[#00897B] hover:bg-[#00796B] disabled:bg-slate-300 dark:disabled:bg-slate-700 rounded-xl transition-colors whitespace-nowrap"
                 >
                   <span>
@@ -486,8 +718,8 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
                     {PLACEMENT_QUESTIONS.map((q, idx) => {
                       const picked = answers[q.id];
                       const isSkipped = !picked || picked === UNSURE_OPTION_ID;
-                      const isCorrect = picked === q.correctOptionId;
-                      const correctOpt = q.options.find((o) => o.id === q.correctOptionId);
+                      const isCorrect = isPlacementAnswerCorrect(q, picked);
+                      const correctDisplay = getCorrectAnswerDisplay(q, languageMode);
                       return (
                         <div key={q.id} className="p-3.5 space-y-1.5 text-xs">
                           <div className="flex items-start justify-between gap-2">
@@ -525,14 +757,22 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
                                     : 'Chưa đúng'}
                             </span>
                           </div>
-                          {!isCorrect && correctOpt && (
+                          {!isCorrect && !isSkipped && q.type !== 'mcq' && (
+                            <p className="text-slate-500 dark:text-slate-400">
+                              <span className="font-medium">
+                                {languageMode === 'en' ? 'Your answer: ' : 'Bạn đã làm: '}
+                              </span>
+                              <span className="line-through text-rose-600 dark:text-rose-400">
+                                {picked}
+                              </span>
+                            </p>
+                          )}
+                          {!isCorrect && correctDisplay && (
                             <p className="text-slate-700 dark:text-slate-200">
                               <span className="font-semibold text-[#00796B] dark:text-emerald-400">
                                 {languageMode === 'en' ? 'Answer: ' : 'Đáp án đúng: '}
                               </span>
-                              {languageMode === 'en'
-                                ? correctOpt.textEn || correctOpt.text
-                                : correctOpt.text}
+                              {correctDisplay}
                             </p>
                           )}
                           <p className="text-slate-500 dark:text-slate-400 leading-relaxed">

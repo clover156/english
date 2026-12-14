@@ -32,9 +32,9 @@ import {
   parseLessonId,
 } from '../data/curriculum';
 import { ErrorBankEntry } from '../lib/firebase';
-import { LESSON_PHOTO_URLS } from '../data/lessonPhotos';
 import { getWeekTheme } from './LessonIllustration';
 import { speakText } from '../utils/speech';
+import { VOCAB_POS_META, formatPosBadge, resolveVocabPos } from '../utils/vocabPos';
 import { InteractiveText } from './InteractiveText';
 
 interface CurriculumOverviewProps {
@@ -628,8 +628,20 @@ export const CurriculumOverview: React.FC<CurriculumOverviewProps> = ({
 
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div className="space-y-1.5 min-w-0">
-                    <div className="text-3xl sm:text-4xl font-bold text-[#18181B] dark:text-white tracking-tight">
-                      <InteractiveText text={activeReviewCard.item.word} />
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <div className="text-3xl sm:text-4xl font-bold text-[#18181B] dark:text-white tracking-tight">
+                        <InteractiveText text={activeReviewCard.item.word} />
+                      </div>
+                      {(() => {
+                        const posCode = resolveVocabPos(activeReviewCard.item);
+                        return (
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 text-[11px] font-semibold rounded-md border ${VOCAB_POS_META[posCode].badgeClass}`}
+                          >
+                            {formatPosBadge(posCode, languageMode)}
+                          </span>
+                        );
+                      })()}
                     </div>
                     {reviewRevealed && (
                       <div className="space-y-1 pt-1">
@@ -990,8 +1002,7 @@ export const CurriculumOverview: React.FC<CurriculumOverviewProps> = ({
               const isRecommended = placementResult?.recommendedWeek === week.weekNumber;
               const theme = getWeekTheme(week.weekNumber);
               const firstLessonId = getFirstLessonIdForWeek(week.weekNumber);
-              const cardPhoto =
-                LESSON_PHOTO_URLS[firstLessonId] || `/assets/lessons/${theme.key}.jpg`;
+              const cardPhoto = `/assets/lessons/${theme.key}.jpg`;
               let nextDayId = firstLessonId;
               for (let d = 1; d <= 7; d += 1) {
                 const candidateId = getLessonId(week.weekNumber, d);

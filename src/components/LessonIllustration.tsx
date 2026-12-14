@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { LanguageMode, LessonDay } from '../types/curriculum';
-import { LESSON_PHOTO_URLS } from '../data/lessonPhotos';
+import { getLessonScene } from '../utils/practiceBuilders';
 
 interface LessonIllustrationProps {
   lesson: LessonDay;
@@ -368,26 +368,22 @@ export const LessonIllustration: React.FC<LessonIllustrationProps> = ({
   languageMode,
 }) => {
   const theme = getWeekTheme(lesson.weekNumber);
-  const localPhoto = `/assets/lessons/${theme.key}.jpg`;
-  const primaryPhoto = LESSON_PHOTO_URLS[lesson.id] || localPhoto;
+  const scene = getLessonScene(lesson);
+  const primaryPhoto = scene.src;
 
   const [photoSrc, setPhotoSrc] = useState<string>(primaryPhoto);
   const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => {
-    setPhotoSrc(LESSON_PHOTO_URLS[lesson.id] || localPhoto);
+    setPhotoSrc(primaryPhoto);
     setImgFailed(false);
-  }, [lesson.id, localPhoto]);
+  }, [lesson.id, primaryPhoto]);
 
   const activity = getDayActivityLabel(lesson.dayNumber, languageMode);
   const previewWords = lesson.vocab.slice(0, 3).map((v) => v.word);
 
   const handleImgError = () => {
-    if (photoSrc !== localPhoto) {
-      setPhotoSrc(localPhoto);
-    } else {
-      setImgFailed(true);
-    }
+    setImgFailed(true);
   };
 
   return (

@@ -1,0 +1,250 @@
+import React from 'react';
+import { ArrowRight, CheckCircle2, Sparkles, Volume2, AlertCircle } from 'lucide-react';
+import { LanguageMode } from '../types/curriculum';
+import { SpeakingAiFeedback } from '../utils/speakingAi';
+import { speakText } from '../utils/speech';
+
+interface SpeakingAiFeedbackCardProps {
+  feedback: SpeakingAiFeedback;
+  languageMode: LanguageMode;
+}
+
+const FOCUS_LABELS: Record<
+  SpeakingAiFeedback['corrections'][number]['focus'],
+  { vi: string; en: string; cls: string }
+> = {
+  pronunciation: {
+    vi: 'Phát âm',
+    en: 'Pronunciation',
+    cls: 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800',
+  },
+  grammar: {
+    vi: 'Ngữ pháp',
+    en: 'Grammar',
+    cls: 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800',
+  },
+  vocabulary: {
+    vi: 'Từ vựng',
+    en: 'Word choice',
+    cls: 'bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800',
+  },
+  fluency: {
+    vi: 'Ngữ điệu',
+    en: 'Fluency',
+    cls: 'bg-violet-50 dark:bg-violet-950/50 text-violet-700 dark:text-violet-300 border-violet-200 dark:border-violet-800',
+  },
+};
+
+function scoreColorClass(score: number): string {
+  if (score >= 80) return 'text-[#047857] dark:text-emerald-400';
+  if (score >= 60) return 'text-[#00897B] dark:text-teal-400';
+  return 'text-amber-700 dark:text-amber-300';
+}
+
+export const SpeakingAiFeedbackCard: React.FC<SpeakingAiFeedbackCardProps> = ({
+  feedback,
+  languageMode,
+}) => {
+  if (feedback.heardNothing) {
+    return (
+      <div className="rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/40 p-3.5 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
+        <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+        <div className="space-y-1">
+          <p className="font-semibold">
+            {languageMode === 'en'
+              ? 'We could not hear clear speech in this clip.'
+              : 'AI chưa nghe rõ giọng nói trong bản thu này.'}
+          </p>
+          <p className="text-amber-800/90 dark:text-amber-300/90">
+            {languageMode === 'en'
+              ? 'Check your microphone, speak a little closer to the mic, and try recording again.'
+              : 'Bạn kiểm tra lại micro, nói gần hơn một chút rồi bấm thu lại nhé.'}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-xl border border-[#A7F3D0] dark:border-emerald-800/80 bg-[#F0FDF9] dark:bg-emerald-950/25 p-4 space-y-3.5">
+      {/* Header & Score Summary */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-emerald-200/70 dark:border-emerald-800/60">
+        <div className="flex items-center gap-2">
+          <span className="w-6 h-6 rounded-lg bg-[#00897B] text-white inline-flex items-center justify-center shrink-0">
+            <Sparkles className="w-3.5 h-3.5" />
+          </span>
+          <div>
+            <div className="text-xs font-bold text-slate-900 dark:text-white">
+              {languageMode === 'en' ? 'AI Speaking Coach Feedback' : 'Nhận xét & sửa bài từ AI Coach'}
+            </div>
+            <div className="text-[11px] text-slate-500 dark:text-slate-400">
+              {languageMode === 'en'
+                ? `Estimated level: ${feedback.cefrEstimate}`
+                : `Ước lượng mức độ bài nói: ${feedback.cefrEstimate}`}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <div className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 text-right">
+            <span className={`text-base font-extrabold tabular-nums ${scoreColorClass(feedback.overallScore)}`}>
+              {feedback.overallScore}
+            </span>
+            <span className="text-[11px] font-medium text-slate-400">/100</span>
+          </div>
+        </div>
+      </div>
+
+      {/* 3 Sub-Scores */}
+      <div className="grid grid-cols-3 gap-2">
+        {[
+          {
+            label: languageMode === 'en' ? 'Pronunciation' : 'Phát âm',
+            val: feedback.pronunciationScore,
+          },
+          {
+            label: languageMode === 'en' ? 'Fluency' : 'Độ trôi chảy',
+            val: feedback.fluencyScore,
+          },
+          {
+            label: languageMode === 'en' ? 'Grammar & Vocab' : 'Ngữ pháp & Từ',
+            val: feedback.grammarVocabScore,
+          },
+        ].map((metric) => (
+          <div
+            key={metric.label}
+            className="rounded-lg bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 px-2.5 py-2 text-center"
+          >
+            <div className="text-[10px] font-medium text-slate-500 dark:text-slate-400 truncate">
+              {metric.label}
+            </div>
+            <div className={`text-sm font-bold tabular-nums mt-0.5 ${scoreColorClass(metric.val)}`}>
+              {metric.val}%
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Transcript */}
+      {feedback.transcript && (
+        <div className="rounded-lg bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-3 space-y-1">
+          <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+            {languageMode === 'en' ? 'What AI heard you say:' : 'AI nghe được bạn nói:'}
+          </div>
+          <p className="text-xs sm:text-sm text-slate-800 dark:text-slate-100 leading-relaxed italic">
+            “{feedback.transcript}”
+          </p>
+        </div>
+      )}
+
+      {/* Strengths */}
+      {(feedback.strengthsVi || feedback.strengthsEn) && (
+        <div className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-200">
+          <CheckCircle2 className="w-4 h-4 text-[#00897B] dark:text-emerald-400 shrink-0 mt-0.5" />
+          <p className="leading-relaxed">
+            <strong className="text-[#047857] dark:text-emerald-400">
+              {languageMode === 'en' ? 'What worked well: ' : 'Điểm làm tốt: '}
+            </strong>
+            {languageMode === 'en'
+              ? feedback.strengthsEn || feedback.strengthsVi
+              : feedback.strengthsVi || feedback.strengthsEn}
+          </p>
+        </div>
+      )}
+
+      {/* Specific Corrections with Tap-to-Listen */}
+      {feedback.corrections.length > 0 && (
+        <div className="space-y-2">
+          <div className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+            {languageMode === 'en'
+              ? 'Suggested fixes (tap Listen to repeat the natural version):'
+              : 'Chỗ nên sửa (bấm Nghe câu chuẩn để đọc lại theo):'}
+          </div>
+          <div className="space-y-2">
+            {feedback.corrections.map((c, idx) => {
+              const badge = FOCUS_LABELS[c.focus] || FOCUS_LABELS.grammar;
+              return (
+                <div
+                  key={idx}
+                  className="rounded-lg bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-3 space-y-1.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="space-y-1 min-w-0">
+                      <span
+                        className={`inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded border ${badge.cls}`}
+                      >
+                        {languageMode === 'en' ? badge.en : badge.vi}
+                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                        {c.heard && (
+                          <span className="line-through text-rose-600 dark:text-rose-400">
+                            {c.heard}
+                          </span>
+                        )}
+                        {c.heard && <ArrowRight className="w-3 h-3 text-slate-400 shrink-0" />}
+                        <span className="font-semibold text-[#047857] dark:text-emerald-400">
+                          {c.naturalEn}
+                        </span>
+                      </div>
+                    </div>
+                    {c.naturalEn && (
+                      <button
+                        type="button"
+                        onClick={() => speakText(c.naturalEn, { rate: 0.92, speaker: 'A' })}
+                        className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold rounded-lg bg-[#ECFDF5] dark:bg-emerald-950/60 text-[#00796B] dark:text-emerald-300 hover:bg-[#D1FAE5] shrink-0"
+                      >
+                        <Volume2 className="w-3 h-3" />
+                        <span>{languageMode === 'en' ? 'Listen' : 'Nghe chuẩn'}</span>
+                      </button>
+                    )}
+                  </div>
+                  {(c.tipVi || c.tipEn) && (
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                      {languageMode === 'en' ? c.tipEn || c.tipVi : c.tipVi || c.tipEn}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Upgraded Natural Sample */}
+      {feedback.upgradedSampleEn && (
+        <div className="rounded-lg bg-white dark:bg-slate-900 border border-[#6EE7B7] dark:border-emerald-800 p-3 space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-semibold text-[#00796B] dark:text-emerald-400">
+              {languageMode === 'en'
+                ? 'Natural upgraded version of your answer:'
+                : 'Bản nói nâng cấp tự nhiên hơn từ ý của bạn:'}
+            </span>
+            <button
+              type="button"
+              onClick={() => speakText(feedback.upgradedSampleEn, { rate: 0.95, speaker: 'A' })}
+              className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-lg bg-[#00897B] hover:bg-[#00796B] text-white shrink-0"
+            >
+              <Volume2 className="w-3 h-3" />
+              <span>{languageMode === 'en' ? 'Listen & Shadow' : 'Nghe & đọc theo'}</span>
+            </button>
+          </div>
+          <p className="text-xs sm:text-sm font-medium text-slate-900 dark:text-white leading-relaxed">
+            “{feedback.upgradedSampleEn}”
+          </p>
+        </div>
+      )}
+
+      {/* Next Step Tip */}
+      {(feedback.nextTipVi || feedback.nextTipEn) && (
+        <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+          <strong className="text-slate-800 dark:text-slate-100">
+            {languageMode === 'en' ? 'Next try tip: ' : 'Mẹo cho lần nói tiếp theo: '}
+          </strong>
+          {languageMode === 'en'
+            ? feedback.nextTipEn || feedback.nextTipVi
+            : feedback.nextTipVi || feedback.nextTipEn}
+        </p>
+      )}
+    </div>
+  );
+};

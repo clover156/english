@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Download, ChevronLeft, ChevronRight, Smartphone } from 'lucide-react';
 import { LanguageMode, LessonDay } from '../types/curriculum';
 import { formatPatternTemplateForDisplay } from '../utils/speechText';
+import { VOCAB_POS_META, resolveVocabPos } from '../utils/vocabPos';
 
 interface StudyCardStudioProps {
   lesson: LessonDay;
@@ -212,15 +213,24 @@ function renderSlideToCanvas(
       const innerW = contentW - 60;
       ctx.fillStyle = '#0F172A';
       ctx.font = `700 30px ${FONT_SANS}`;
-      const wordText = truncateToWidth(ctx, v.word, innerW * 0.58);
+      const wordText = truncateToWidth(ctx, v.word, innerW * 0.54);
       ctx.fillText(wordText, padX + 30, cardY + 46);
 
       const wordWidth = ctx.measureText(wordText).width;
-      const ipaMaxW = innerW - wordWidth - 18;
+      const posMeta = VOCAB_POS_META[resolveVocabPos(v)];
+      const posText = `(${posMeta.shortLabel})`;
+      ctx.fillStyle = '#64748B';
+      ctx.font = `600 20px ${FONT_MONO}`;
+      const posX = padX + 42 + wordWidth;
+      ctx.fillText(posText, posX, cardY + 45);
+      const posWidth = ctx.measureText(posText).width;
+
+      const ipaX = posX + posWidth + 14;
+      const ipaMaxW = padX + 30 + innerW - ipaX;
       if (ipaMaxW > 60 && v.ipa) {
         ctx.fillStyle = '#0D8A6B';
         ctx.font = `500 22px ${FONT_MONO}`;
-        ctx.fillText(truncateToWidth(ctx, v.ipa, ipaMaxW), padX + 48 + wordWidth, cardY + 46);
+        ctx.fillText(truncateToWidth(ctx, v.ipa, ipaMaxW), ipaX, cardY + 46);
       }
 
       if (isEn) {

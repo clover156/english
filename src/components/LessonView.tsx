@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -43,6 +43,9 @@ import { LessonIllustration } from './LessonIllustration';
 import { ProsodyGuide } from './ProsodyGuide';
 import { InteractiveText } from './InteractiveText';
 import { LessonFeedbackCard } from './LessonFeedbackCard';
+import { AdaptivePracticeLab } from './AdaptivePracticeLab';
+import { getLessonDifficultyProfile } from '../utils/levelProfile';
+import { VOCAB_POS_META, formatPosBadge, resolveVocabPos } from '../utils/vocabPos';
 
 interface LessonViewProps {
   lesson: LessonDay;
@@ -91,14 +94,22 @@ export const LessonView: React.FC<LessonViewProps> = ({
 }) => {
   const [quickMode, setQuickMode] = useState(initialQuickMode);
   const [revealedViWords, setRevealedViWords] = useState<Record<string, boolean>>({});
+  const [expandedPosWord, setExpandedPosWord] = useState<string | null>(null);
   const nextUnlocked = nextLesson ? isLessonUnlocked(nextLesson) : false;
   const lessonFeedback = errorBankEntries.filter((e) => e.lessonId === lesson.id);
+  const profile = useMemo(() => getLessonDifficultyProfile(lesson), [lesson]);
+  const showRubric = Boolean(lesson.selfAssessment || lesson.dayNumber === 7 || profile.isCheckpointWeek);
+  const effectiveRubric = lesson.selfAssessment ?? {
+    title: profile.rubricTitle,
+    criteria: profile.rubricCriteria,
+  };
   const hasInteractivePractice = Boolean(
-    lesson.listeningQuiz || lesson.speedDrill || lesson.rolePlay || lesson.selfAssessment
+    lesson.listeningQuiz || lesson.speedDrill || lesson.rolePlay || showRubric
   );
 
   useEffect(() => {
     setRevealedViWords({});
+    setExpandedPosWord(null);
   }, [lesson.id]);
 
   // Gently prefetch core vocabulary words so tapping any word plays immediately.
@@ -317,6 +328,10 @@ export const LessonView: React.FC<LessonViewProps> = ({
           <span className="font-mono tabular-nums">
             {lesson.durationMinutes} {languageMode === 'en' ? 'min' : 'phút'}
           </span>
+          <span aria-hidden="true">·</span>
+          <span className="font-medium text-slate-600 dark:text-slate-300">
+            {languageMode === 'en' ? profile.phaseLabel.en : profile.phaseLabel.vi}
+          </span>
           {isCompleted && (
             <>
               <span aria-hidden="true">·</span>
@@ -474,8 +489,8 @@ export const LessonView: React.FC<LessonViewProps> = ({
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {languageMode === 'en'
-                ? 'Tap the speaker to hear each word, or hover/click any English word anywhere on screen for IPA & meaning'
-                : 'Bấm hình loa để nghe chuẩn, hoặc di chuột/bấm vào bất kỳ từ tiếng Anh nào trên màn hình để xem IPA & nghĩa'}
+                ? 'Tap speaker to hear · tap any part-of-speech tag for a quick usage tip.'
+                : 'Bấm loa để nghe chuẩn · bấm nhãn loại từ để xem nhanh cách đặt vào câu.'}
             </p>
           </div>
         </div>
@@ -483,20 +498,45 @@ export const LessonView: React.FC<LessonViewProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {lesson.vocab.map((item) => {
             const viRevealed = Boolean(revealedViWords[item.word]);
+            const pos = resolveVocabPos(item);
+            const posMeta = VOCAB_POS_META[pos];
+            const isPosTipOpen = expandedPosWord === item.word;
             return (
             <div
               key={item.word}
               className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-3"
             >
               <div className="flex items-start justify-between gap-3">
-                <div className="space-y-0.5">
-                  <div className="text-lg font-bold text-[#18181B] dark:text-white">
+                <div className="space-y-1.5 min-w-0">
+                  <div className="text-lg font-bold text-[#18181B] dark:text-white leading-snug">
                     <InteractiveText text={item.word} />
                   </div>
-                  {showIpa && (
-                    <div className="text-xs font-mono text-[#0D8A6B] dark:text-emerald-400">
-                      {item.ipa}
-                    </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedPosWord((curr) => (curr === item.word ? null : item.word))
+                      }
+                      aria-expanded={isPosTipOpen}
+                      title={
+                        languageMode === 'en'
+                          ? 'Tap for sentence usage tip'
+                          : 'Bấm để xem cách dùng trong câu'
+                      }
+                      className={`inline-flex items-center px-2 py-0.5 text-[11px] font-semibold rounded-md border transition-opacity hover:opacity-85 ${posMeta.badgeClass}`}
+                    >
+                      {formatPosBadge(pos, languageMode)}
+                    </button>
+                    {showIpa && (
+                      <span className="text-xs font-mono text-[#0D8A6B] dark:text-emerald-400">
+                        {item.ipa}
+                      </span>
+                    )}
+                  </div>
+                  {isPosTipOpen && (
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700 rounded-lg px-2.5 py-1.5 leading-relaxed">
+                      {languageMode === 'en' ? posMeta.usageEn : posMeta.usageVi}
+                    </p>
                   )}
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
@@ -607,7 +647,12 @@ export const LessonView: React.FC<LessonViewProps> = ({
             02. {languageMode === 'en' ? 'Listen & Shadow Audio' : 'Nghe mẫu & Nhại theo Audio'}
           </h2>
         </div>
-        <AudioPlayer lesson={lesson} languageMode={languageMode} />
+        <AudioPlayer
+          lesson={lesson}
+          languageMode={languageMode}
+          defaultSpeed={profile.defaultAudioSpeed}
+          requiredListens={profile.requiredListens}
+        />
       </section>
 
       {/* 03. Sentence Patterns */}
@@ -755,139 +800,31 @@ export const LessonView: React.FC<LessonViewProps> = ({
         </div>
       </section>
 
-      {hasInteractivePractice ? (
-        <>
-          {/* 05. Practice Steps BEFORE interactive quizzes & drills so instructions match what sits below */}
-          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
-            <div className="flex items-start gap-3">
-              <span className="w-10 h-10 rounded-xl bg-emerald-100/90 dark:bg-emerald-950/70 text-[#00897B] dark:text-emerald-400 inline-flex items-center justify-center shrink-0 mt-0.5">
-                <ListChecks className="w-5 h-5" />
-              </span>
-              <div className="space-y-0.5">
-                <div className="text-xs font-semibold text-[#00897B] dark:text-emerald-400">
-                  {languageMode === 'en'
-                    ? 'Guided Practice · Follow in order'
-                    : 'Hướng dẫn thực hành · Làm lần lượt từ trên xuống dưới'}
-                </div>
-                <h2 className="text-xl sm:text-2xl font-bold text-[#18181B] dark:text-white">
-                  05. {languageMode === 'en' ? "Today's Practice Steps" : 'Các bước thực hành hôm nay'}
-                </h2>
-              </div>
-            </div>
-
-            <ol className="space-y-3">
-              {lesson.dailyMission.steps.map((step, idx) => (
-                <li
-                  key={idx}
-                  className="flex items-start gap-3 text-sm text-slate-700 dark:text-slate-300 leading-relaxed"
-                >
-                  <span className="font-mono tabular-nums font-semibold text-[#0D8A6B] dark:text-emerald-400 mt-0.5">
-                    0{idx + 1}.
-                  </span>
-                  <div className="space-y-0.5">
-                    <p>{languageMode === 'en' ? step.en : step.vi}</p>
-                    {languageMode === 'bilingual' && (
-                      <p className="text-xs text-slate-500 dark:text-slate-400">{step.en}</p>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </section>
-
-          {/* Interactive Practice Modules in natural order: Listening Quiz -> Speed Drill -> Role-Play */}
-          {lesson.listeningQuiz && (
-            <ListeningQuiz
-              instruction={lesson.listeningQuiz.instruction}
-              items={lesson.listeningQuiz.items}
-              languageMode={languageMode}
-            />
-          )}
-
-          {lesson.speedDrill && (
-            <SpeedDrill
-              items={lesson.speedDrill}
-              pronunciationChecklist={lesson.pronunciation}
-              languageMode={languageMode}
-              lessonId={lesson.id}
-            />
-          )}
-
-          {lesson.rolePlay && (
-            <RolePlayLab
-              scenario={lesson.rolePlay.scenario}
-              partnerName={lesson.rolePlay.partnerName}
-              learnerRole={lesson.rolePlay.learnerRole}
-              lines={lesson.rolePlay.lines}
-              languageMode={languageMode}
-              lessonId={lesson.id}
-            />
-          )}
-
-          {/* 06. Voice Practice (produce your own spoken answer BEFORE self-evaluating) */}
-          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
-            <div className="flex items-start gap-3">
-              <span className="w-10 h-10 rounded-xl bg-rose-100/90 dark:bg-rose-950/70 text-rose-600 dark:text-rose-400 inline-flex items-center justify-center shrink-0 mt-0.5">
-                <Mic className="w-5 h-5" />
-              </span>
-              <div className="space-y-0.5">
-                <div className="text-xs font-semibold text-rose-600 dark:text-rose-400">
-                  {languageMode === 'en'
-                    ? 'Speaking Practice · Last 3 minutes'
-                    : 'Thực hành nói · 3 phút cuối bài'}
-                </div>
-                <h2 className="text-xl sm:text-2xl font-bold text-[#18181B] dark:text-white">
-                  06. {languageMode === 'en' ? 'Try Saying It Yourself' : 'Tự nói & nghe lại giọng mình'}
-                </h2>
-              </div>
-            </div>
-
-            <VoiceRecorder
-              promptEn={lesson.dailyMission.voicePromptEn}
-              promptVi={lesson.dailyMission.voicePromptVi}
-              languageMode={languageMode}
-              lessonId={lesson.id}
-            />
-
-            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
-              {languageMode === 'en'
-                ? lesson.dailyMission.nextDayTeaser.en
-                : lesson.dailyMission.nextDayTeaser.vi}
-            </div>
-          </section>
-
-          {/* 07. End-of-Week Self-Assessment comes AFTER Voice Recording so learners grade their real output */}
-          {lesson.selfAssessment && (
-            <SelfAssessmentRubric
-              title={lesson.selfAssessment.title}
-              criteria={lesson.selfAssessment.criteria}
-              languageMode={languageMode}
-              lessonId={lesson.id}
-            />
-          )}
-        </>
-      ) : (
-        /* 05. Combined Daily Mission & Voice Practice when there are no separate interactive modules */
-        <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
+      {/* 05. Guided Practice Steps BEFORE Interactive Listening & Speaking Lab (always in logical order) */}
+      <section className="space-y-5">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="flex items-start gap-3">
-            <span className="w-10 h-10 rounded-xl bg-rose-100/90 dark:bg-rose-950/70 text-rose-600 dark:text-rose-400 inline-flex items-center justify-center shrink-0 mt-0.5">
-              <Mic className="w-5 h-5" />
+            <span className="w-10 h-10 rounded-xl bg-emerald-100/90 dark:bg-emerald-950/70 text-[#00897B] dark:text-emerald-400 inline-flex items-center justify-center shrink-0 mt-0.5">
+              <ListChecks className="w-5 h-5" />
             </span>
             <div className="space-y-0.5">
-              <div className="text-xs font-semibold text-rose-600 dark:text-rose-400">
+              <div className="text-xs font-semibold text-[#00897B] dark:text-emerald-400">
                 {languageMode === 'en'
-                  ? 'Speaking Practice · Last 3 minutes'
-                  : 'Thực hành nói · 3 phút cuối bài'}
+                  ? 'Guided Practice · Follow in order'
+                  : 'Hướng dẫn thực hành · Làm lần lượt từ trên xuống dưới'}
               </div>
               <h2 className="text-xl sm:text-2xl font-bold text-[#18181B] dark:text-white">
-                05. {languageMode === 'en' ? 'Try Saying It Yourself' : 'Tự nói & nghe lại giọng mình'}
+                05. {languageMode === 'en' ? "Today's Practice Flow" : 'Thực hành Nghe – Nói hôm nay'}
               </h2>
             </div>
           </div>
 
-          <ol className="space-y-3">
+          <ol className="space-y-2.5">
             {lesson.dailyMission.steps.map((step, idx) => (
-              <li key={idx} className="flex items-start gap-3 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+              <li
+                key={idx}
+                className="flex items-start gap-3 text-sm text-slate-700 dark:text-slate-300 leading-relaxed"
+              >
                 <span className="font-mono tabular-nums font-semibold text-[#0D8A6B] dark:text-emerald-400 mt-0.5">
                   0{idx + 1}.
                 </span>
@@ -900,20 +837,94 @@ export const LessonView: React.FC<LessonViewProps> = ({
               </li>
             ))}
           </ol>
+        </div>
 
-          <VoiceRecorder
-            promptEn={lesson.dailyMission.voicePromptEn}
-            promptVi={lesson.dailyMission.voicePromptVi}
+        {/* Interactive Level-Matched Listening & Speaking Lab (with live Speak/Record controls) */}
+        <AdaptivePracticeLab
+          lesson={lesson}
+          profile={profile}
+          languageMode={languageMode}
+        />
+
+        {lesson.listeningQuiz && (
+          <ListeningQuiz
+            instruction={lesson.listeningQuiz.instruction}
+            items={lesson.listeningQuiz.items}
+            languageMode={languageMode}
+            audioRate={profile.defaultAudioSpeed}
+          />
+        )}
+
+        {lesson.speedDrill && (
+          <SpeedDrill
+            items={lesson.speedDrill}
+            pronunciationChecklist={lesson.pronunciation}
             languageMode={languageMode}
             lessonId={lesson.id}
+            initialShowHints={profile.scaffolding === 'full' || profile.scaffolding === 'frame'}
+            audioRate={profile.defaultAudioSpeed}
           />
+        )}
 
-          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
-            {languageMode === 'en'
-              ? lesson.dailyMission.nextDayTeaser.en
-              : lesson.dailyMission.nextDayTeaser.vi}
+        {lesson.rolePlay && (
+          <RolePlayLab
+            scenario={lesson.rolePlay.scenario}
+            topicTitle={lesson.title}
+            partnerName={lesson.rolePlay.partnerName}
+            learnerRole={lesson.rolePlay.learnerRole}
+            lines={lesson.rolePlay.lines}
+            languageMode={languageMode}
+            lessonId={lesson.id}
+            initialShowHints={profile.scaffolding === 'full' || profile.scaffolding === 'frame'}
+            audioRate={profile.defaultAudioSpeed}
+          />
+        )}
+      </section>
+
+      {/* 06. Final Speaking Take & Cloud Save */}
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
+        <div className="flex items-start gap-3">
+          <span className="w-10 h-10 rounded-xl bg-rose-100/90 dark:bg-rose-950/70 text-rose-600 dark:text-rose-400 inline-flex items-center justify-center shrink-0 mt-0.5">
+            <Mic className="w-5 h-5" />
+          </span>
+          <div className="space-y-0.5">
+            <div className="text-xs font-semibold text-rose-600 dark:text-rose-400">
+              {languageMode === 'en'
+                ? `Final Speaking Take · Target ~${profile.soloSpeakingSec}s · Saved to account`
+                : `Bài nói tổng kết · Mục tiêu ~${profile.soloSpeakingSec} giây · Lưu lên tài khoản`}
+            </div>
+            <h2 className="text-xl sm:text-2xl font-bold text-[#18181B] dark:text-white">
+              06. {languageMode === 'en' ? 'Record & Save Today’s Take' : 'Thu âm bài nói tổng kết'}
+            </h2>
           </div>
-        </section>
+        </div>
+
+        <VoiceRecorder
+          promptEn={lesson.dailyMission.voicePromptEn}
+          promptVi={lesson.dailyMission.voicePromptVi}
+          languageMode={languageMode}
+          lessonId={lesson.id}
+          lessonTitle={lesson.title.en}
+          cefrLevel={profile.stageCode}
+          targetChunks={lesson.vocab.slice(0, 6).map((v) => v.word)}
+        />
+
+        <div className="pt-3 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+          {languageMode === 'en'
+            ? lesson.dailyMission.nextDayTeaser.en
+            : lesson.dailyMission.nextDayTeaser.vi}
+        </div>
+      </section>
+
+      {/* 07. Level-Calibrated Speaking Rubric (Day 7 & Checkpoints) */}
+      {showRubric && (
+        <SelfAssessmentRubric
+          title={effectiveRubric.title}
+          criteria={effectiveRubric.criteria}
+          languageMode={languageMode}
+          lessonId={lesson.id}
+          weekNumber={lesson.weekNumber}
+        />
       )}
         </>
       )}

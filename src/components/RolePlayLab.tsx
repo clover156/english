@@ -8,6 +8,7 @@ import {
   Users,
   Loader2,
   AlertCircle,
+  SkipForward,
 } from 'lucide-react';
 import { LanguageMode, RolePlayLine } from '../types/curriculum';
 import {
@@ -22,19 +23,25 @@ import { InteractiveText } from './InteractiveText';
 
 interface RolePlayLabProps {
   scenario: { vi: string; en: string };
+  topicTitle?: { vi: string; en: string };
   partnerName: string;
   learnerRole: string;
   lines: RolePlayLine[];
   languageMode: LanguageMode;
   lessonId: string;
+  initialShowHints?: boolean;
+  audioRate?: number;
 }
 
 export const RolePlayLab: React.FC<RolePlayLabProps> = ({
   scenario,
+  topicTitle,
   partnerName,
   lines,
   languageMode,
   lessonId,
+  initialShowHints = true,
+  audioRate = 0.96,
 }) => {
   const [mode, setMode] = useState<'listen' | 'roleplay'>('roleplay');
   const [isPlaying, setIsPlaying] = useState(false);
@@ -42,23 +49,26 @@ export const RolePlayLab: React.FC<RolePlayLabProps> = ({
   const [activeIdx, setActiveIdx] = useState<number | null>(null);
   const [userTimeLeft, setUserTimeLeft] = useState<number>(0);
   const [userTimeTotal, setUserTimeTotal] = useState<number>(0);
-  const [showScriptHints, setShowScriptHints] = useState(true);
+  const [showScriptHints, setShowScriptHints] = useState(initialShowHints);
   const [fullModelUrl, setFullModelUrl] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const cancelRef = useRef(false);
   const timerRef = useRef<number | null>(null);
+  const advanceNextRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     setFullModelUrl(null);
     setErrorMsg(null);
+    setShowScriptHints(initialShowHints);
     return () => {
       stopSession();
     };
-  }, [lessonId]);
+  }, [lessonId, initialShowHints]);
 
   const stopSession = () => {
     cancelRef.current = true;
+    advanceNextRef.current = null;
     stopSpeaking();
     if (timerRef.current) {
       window.clearInterval(timerRef.current);
@@ -69,6 +79,18 @@ export const RolePlayLab: React.FC<RolePlayLabProps> = ({
     setActiveIdx(null);
     setUserTimeLeft(0);
     setUserTimeTotal(0);
+  };
+
+  const handleFinishUserTurn = () => {
+    if (!advanceNextRef.current) return;
+    if (timerRef.current) {
+      window.clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    setUserTimeLeft(0);
+    const next = advanceNextRef.current;
+    advanceNextRef.current = null;
+    next();
   };
 
   const playFullNaturalDialogue = async () => {
@@ -124,6 +146,9 @@ export const RolePlayLab: React.FC<RolePlayLabProps> = ({
         setUserTimeTotal(waitSec);
         let remaining = waitSec;
         setUserTimeLeft(remaining);
+        advanceNextRef.current = () => {
+          if (!cancelRef.current) runLine(idx + 1);
+        };
 
         timerRef.current = window.setInterval(() => {
           if (cancelRef.current) {
@@ -137,6 +162,7 @@ export const RolePlayLab: React.FC<RolePlayLabProps> = ({
               window.clearInterval(timerRef.current);
               timerRef.current = null;
             }
+            advanceNextRef.current = null;
             runLine(idx + 1);
           }
         }, 100);
@@ -147,7 +173,7 @@ export const RolePlayLab: React.FC<RolePlayLabProps> = ({
       setUserTimeLeft(0);
       setUserTimeTotal(0);
       speakText(line.textEn, {
-        rate: 0.94,
+        rate: audioRate,
         speaker: 'A',
         onLoading: () => {
           if (!cancelRef.current) setIsLoadingAudio(true);
@@ -175,42 +201,46 @@ export const RolePlayLab: React.FC<RolePlayLabProps> = ({
   };
 
   return (
-    <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
+    <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1 max-w-2xl">
-          <div className="flex items-center gap-2 text-xs text-slate-500">
-            <Users className="w-3.5 h-3.5 text-slate-400" />
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#00897B] dark:text-emerald-400">
+            <Users className="w-3.5 h-3.5" />
             <span>
               {languageMode === 'en'
-                ? `Everyday Conversation · Practice with ${partnerName}`
-                : `Hội thoại thực tế · Tập nói cùng ${partnerName}`}
+                ? `Interactive Role-Play · with ${partnerName}`
+                : `Hội thoại 2 chiều · cùng ${partnerName}`}
             </span>
           </div>
-          <h3 className="text-xl font-semibold text-slate-900">
-            {languageMode === 'en'
-              ? 'Role-Play: Meeting a New Colleague'
-              : 'Đóng vai: Làm quen với đồng nghiệp mới'}
+          <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+            {topicTitle
+              ? languageMode === 'en'
+                ? `Role-Play: ${topicTitle.en}`
+                : `Đóng vai: ${topicTitle.vi}`
+              : languageMode === 'en'
+                ? `Role-Play with ${partnerName}`
+                : `Đóng vai cùng ${partnerName}`}
           </h3>
-          <p className="text-sm text-slate-600 leading-relaxed">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
             {languageMode === 'en' ? scenario.en : scenario.vi}
           </p>
         </div>
 
         {/* Mode Segmented Control */}
-        <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg shrink-0">
+        <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl shrink-0">
           <button
             type="button"
             onClick={() => {
               stopSession();
               setMode('listen');
             }}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+            className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
               mode === 'listen'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            {languageMode === 'en' ? 'Listen 2-Voice Model' : 'Nghe mẫu 2 giọng'}
+            {languageMode === 'en' ? '2-Voice Model' : 'Nghe mẫu'}
           </button>
           <button
             type="button"
@@ -218,19 +248,19 @@ export const RolePlayLab: React.FC<RolePlayLabProps> = ({
               stopSession();
               setMode('roleplay');
             }}
-            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+            className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
               mode === 'roleplay'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-white shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            {languageMode === 'en' ? 'You Play Role B' : 'Bạn đóng vai B'}
+            {languageMode === 'en' ? 'Play Role B' : 'Đóng vai B'}
           </button>
         </div>
       </div>
 
       {/* Controls Bar */}
-      <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-3">
+      <div className="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
             {mode === 'listen' ? (
@@ -283,34 +313,34 @@ export const RolePlayLab: React.FC<RolePlayLabProps> = ({
               <button
                 type="button"
                 onClick={() => setShowScriptHints((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-100 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
               >
                 {showScriptHints ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                 <span>
                   {showScriptHints
                     ? languageMode === 'en'
-                      ? 'Hide My Lines (Challenge)'
-                      : 'Ẩn lời của mình (Tự phản xạ)'
+                      ? 'Hide My Lines'
+                      : 'Ẩn lời của mình'
                     : languageMode === 'en'
-                      ? 'Show My Lines'
-                      : 'Hiện gợi ý câu trả lời'}
+                      ? 'Show Hints'
+                      : 'Hiện gợi ý'}
                 </span>
               </button>
             )}
           </div>
 
           {isPlaying && activeIdx !== null && (
-            <span className="inline-flex items-center gap-1.5 text-xs font-mono tabular-nums text-slate-600">
-              {isLoadingAudio && <Loader2 className="w-3.5 h-3.5 animate-spin text-[#10A37F]" />}
+            <span className="inline-flex items-center gap-1.5 text-xs font-mono tabular-nums text-slate-600 dark:text-slate-300">
+              {isLoadingAudio && <Loader2 className="w-3.5 h-3.5 animate-spin text-[#00897B]" />}
               {isLoadingAudio
                 ? languageMode === 'en'
-                  ? 'Getting ready…'
-                  : 'Đang chuẩn bị…'
+                  ? 'Loading…'
+                  : 'Đang mở…'
                 : userTimeLeft > 0
                   ? languageMode === 'en'
-                    ? `Your turn to reply · ${userTimeLeft.toFixed(1)}s`
-                    : `Đến lượt bạn trả lời nhé · ${userTimeLeft.toFixed(1)}s`
-                  : `${lines[activeIdx].roleName} ${languageMode === 'en' ? 'is speaking…' : 'đang nói…'}`}
+                    ? `Your turn · ${userTimeLeft.toFixed(1)}s`
+                    : `Lượt bạn nói · ${userTimeLeft.toFixed(1)}s`
+                  : `${lines[activeIdx].roleName} ${languageMode === 'en' ? 'speaking…' : 'đang nói…'}`}
             </span>
           )}
         </div>
@@ -327,7 +357,7 @@ export const RolePlayLab: React.FC<RolePlayLabProps> = ({
         )}
 
         {errorMsg && (
-          <div className="flex items-start gap-2 text-xs text-[#991B1B] bg-[#FEF2F2] border border-[#FECACA] rounded-lg px-3 py-2">
+          <div className="flex items-start gap-2 text-xs text-[#991B1B] dark:text-rose-300 bg-[#FEF2F2] dark:bg-rose-950/50 border border-[#FECACA] dark:border-rose-800 rounded-lg px-3 py-2">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{errorMsg}</span>
           </div>
@@ -347,21 +377,21 @@ export const RolePlayLab: React.FC<RolePlayLabProps> = ({
               className={`rounded-xl border p-4 transition-colors ${
                 isActive
                   ? isUserTurn
-                    ? 'bg-[#EFF6FF] border-[#93C5FD]'
-                    : 'bg-slate-100 border-slate-300'
+                    ? 'bg-[#EFF6FF] dark:bg-blue-950/40 border-[#93C5FD] dark:border-blue-700'
+                    : 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-600'
                   : line.speaker === 'B'
-                    ? 'bg-slate-50/70 border-slate-200 ml-0 md:ml-8'
-                    : 'bg-white border-slate-200 mr-0 md:mr-8'
+                    ? 'bg-slate-50/70 dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 ml-0 md:ml-8'
+                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 mr-0 md:mr-8'
               }`}
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="space-y-1 flex-1">
-                  <div className="flex items-center gap-2 text-xs text-slate-500">
-                    <span className="font-semibold text-slate-800">{line.roleName}</span>
+                  <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                    <span className="font-semibold text-slate-800 dark:text-slate-100">{line.roleName}</span>
                     {isActive && isUserTurn && userTimeLeft > 0 && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span className="font-mono tabular-nums font-semibold text-[#1D4ED8]">
+                        <span className="font-mono tabular-nums font-semibold text-[#1D4ED8] dark:text-blue-400">
                           {languageMode === 'en'
                             ? `Speak now (${userTimeLeft.toFixed(1)}s)`
                             : `Nói ngay (${userTimeLeft.toFixed(1)}s)`}
@@ -371,18 +401,18 @@ export const RolePlayLab: React.FC<RolePlayLabProps> = ({
                   </div>
 
                   {hideAnswer ? (
-                    <p className="text-sm italic text-slate-500">
+                    <p className="text-sm italic text-slate-500 dark:text-slate-400">
                       {languageMode === 'en'
-                        ? `Speak your response aloud (${line.hintEn || 'use your own details'})`
-                        : `Tự trả lời bằng thông tin thật của bạn (${line.textVi})`}
+                        ? `Reply aloud (${line.hintEn || 'use your own ideas'})`
+                        : `Tự phản hồi theo ý bạn (${line.textVi})`}
                     </p>
                   ) : (
                     <>
-                      <p className="text-base font-semibold text-slate-900">
+                      <p className="text-base font-semibold text-slate-900 dark:text-white">
                         <InteractiveText text={line.textEn} />
                       </p>
                       {languageMode !== 'en' && (
-                        <p className="text-sm text-slate-600">{line.textVi}</p>
+                        <p className="text-sm text-slate-600 dark:text-slate-300">{line.textVi}</p>
                       )}
                     </>
                   )}
@@ -392,24 +422,36 @@ export const RolePlayLab: React.FC<RolePlayLabProps> = ({
                   type="button"
                   onClick={() =>
                     speakText(line.textEn, {
-                      rate: 0.94,
+                      rate: audioRate,
                       speaker: line.speaker,
                       onError: (msg) => setErrorMsg(msg),
                     })
                   }
                   aria-label={`Listen to ${line.roleName}`}
-                  className="p-2 text-slate-500 hover:text-[#1D4ED8] hover:bg-white rounded-lg transition-colors shrink-0"
+                  className="p-2 text-slate-500 dark:text-slate-400 hover:text-[#00897B] dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors shrink-0"
                 >
                   <Volume2 className="w-4 h-4" />
                 </button>
               </div>
 
               {isActive && isUserTurn && userTimeTotal > 0 && (
-                <div className="mt-3 w-full h-1.5 bg-blue-100 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-[#1D4ED8] transition-all duration-100"
-                    style={{ width: `${Math.max(0, (userTimeLeft / userTimeTotal) * 100)}%` }}
-                  />
+                <div className="mt-3 space-y-2">
+                  <div className="w-full h-1.5 bg-blue-100 dark:bg-blue-950 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-[#1D4ED8] dark:bg-blue-400 transition-all duration-100"
+                      style={{ width: `${Math.max(0, (userTimeLeft / userTimeTotal) * 100)}%` }}
+                    />
+                  </div>
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={handleFinishUserTurn}
+                      className="inline-flex items-center gap-1 px-3 py-1 text-xs font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] rounded-lg transition-colors"
+                    >
+                      <span>{languageMode === 'en' ? 'Done → Next' : 'Nói xong → Câu tiếp'}</span>
+                      <SkipForward className="w-3 h-3" />
+                    </button>
+                  </div>
                 </div>
               )}
             </div>

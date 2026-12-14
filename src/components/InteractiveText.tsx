@@ -10,6 +10,7 @@ import React, {
 import { Eye, Loader2, Volume2, X } from 'lucide-react';
 import { LanguageMode, VocabItem } from '../types/curriculum';
 import { speakText } from '../utils/speech';
+import { VOCAB_POS_META, formatPosBadge } from '../utils/vocabPos';
 import {
   WordLookupEntry,
   buildLessonVocabMap,
@@ -122,6 +123,9 @@ function isUnicodeWordChar(ch: string): boolean {
   return /[\p{L}'’-]/u.test(ch);
 }
 
+const INTERACTIVE_SKIP_SELECTOR =
+  'button, a, input, textarea, select, label, summary, canvas, svg, code, pre, [role="button"], [role="tab"], [role="option"], [role="menuitem"], [data-no-word-lookup="true"]';
+
 function extractEnglishWordAtPoint(
   x: number,
   y: number,
@@ -131,7 +135,7 @@ function extractEnglishWordAtPoint(
   if (!el) return null;
   if (
     el.closest(
-      '[data-word-lookup-popover="true"], [data-word-token="true"], input, textarea, select, canvas, svg, code, pre'
+      `[data-word-lookup-popover="true"], [data-word-token="true"], ${INTERACTIVE_SKIP_SELECTOR}`
     )
   ) {
     return null;
@@ -141,6 +145,13 @@ function extractEnglishWordAtPoint(
   if (!caret) return null;
 
   const { node } = caret;
+  if (
+    node.parentElement?.closest(
+      `[data-word-lookup-popover="true"], [data-word-token="true"], ${INTERACTIVE_SKIP_SELECTOR}`
+    )
+  ) {
+    return null;
+  }
   const text = node.data || '';
   if (!text.trim() || IPA_SYMBOL_RE.test(text)) return null;
 
@@ -382,6 +393,14 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
         }
         return;
       }
+      if (target.closest(INTERACTIVE_SKIP_SELECTOR)) {
+        if (lastHoverKeyRef.current !== '') {
+          lastHoverKeyRef.current = '';
+          setGlobalHighlight(null);
+          cancelHover();
+        }
+        return;
+      }
 
       const hit = extractEnglishWordAtPoint(latestX, latestY, lessonMap);
       if (hit) {
@@ -398,7 +417,8 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
       }
     };
 
-    const onMouseMove = (e: MouseEvent) => {
+    const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
       latestX = e.clientX;
       latestY = e.clientY;
       if (rafId === null) {
@@ -415,12 +435,12 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
       if (!target) return;
       if (popoverRef.current?.contains(target)) return;
       if (target.closest('[data-word-token="true"]')) return;
-      // Never hijack clicks on real interactive UI controls (buttons, links, inputs, tabs, options)
-      if (
-        target.closest(
-          'button, a, input, textarea, select, label, summary, [role="button"], [role="tab"], [role="option"], [role="menuitem"]'
-        )
-      ) {
+      // Never hijack clicks on real interactive UI controls (buttons, Listen buttons, links, inputs, tabs)
+      if (target.closest(INTERACTIVE_SKIP_SELECTOR)) {
+        clearTimers();
+        lastHoverKeyRef.current = '';
+        setGlobalHighlight(null);
+        setPopover(null);
         return;
       }
 
@@ -438,16 +458,16 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
       }
     };
 
-    document.addEventListener('mousemove', onMouseMove, { passive: true });
+    document.addEventListener('pointermove', onPointerMove, { passive: true });
     document.addEventListener('click', onGlobalClick);
     window.addEventListener('scroll', onGlobalScroll, { passive: true });
     return () => {
       if (rafId !== null) window.cancelAnimationFrame(rafId);
-      document.removeEventListener('mousemove', onMouseMove);
+      document.removeEventListener('pointermove', onPointerMove);
       document.removeEventListener('click', onGlobalClick);
       window.removeEventListener('scroll', onGlobalScroll);
     };
-  }, [lessonMap, openOnHoverRect, cancelHover, openOnClickRect]);
+  }, [lessonMap, clearTimers, openOnHoverRect, cancelHover, openOnClickRect]);
 
   // Close on outside click, Escape, or scroll
   useEffect(() => {
@@ -457,12 +477,14 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
       if (!target) return;
       if (popoverRef.current?.contains(target)) return;
       if (target.closest('[data-word-token="true"]')) return;
+      clearTimers();
       setPopover(null);
       setGlobalHighlight(null);
       lastHoverKeyRef.current = '';
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        clearTimers();
         setPopover(null);
         setGlobalHighlight(null);
         lastHoverKeyRef.current = '';
@@ -481,7 +503,7 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
       document.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('scroll', onScroll);
     };
-  }, [popover]);
+  }, [popover, clearTimers]);
 
   useEffect(() => () => clearTimers(), [clearTimers]);
 
@@ -552,15 +574,23 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
           {/* Header: word + POS + close */}
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <div className="flex flex-wrap items-baseline gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-base font-bold text-slate-900 dark:text-white leading-tight break-words">
                   {popover.displayWord}
                 </span>
-                {popover.entry?.partOfSpeech && (
+                {popover.entry?.posCode ? (
+                  <span
+                    className={`inline-flex items-center px-1.5 py-0.5 text-[10px] font-semibold rounded border leading-tight ${
+                      VOCAB_POS_META[popover.entry.posCode].badgeClass
+                    }`}
+                  >
+                    {formatPosBadge(popover.entry.posCode, languageMode)}
+                  </span>
+                ) : popover.entry?.partOfSpeech ? (
                   <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 italic">
                     {popover.entry.partOfSpeech}
                   </span>
-                )}
+                ) : null}
               </div>
               {popover.entry?.ipa ? (
                 <div className="text-xs font-mono text-[#0D8A6B] dark:text-emerald-400 mt-0.5">

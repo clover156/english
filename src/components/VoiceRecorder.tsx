@@ -1,14 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Mic, Square, Trash2, CheckCircle2, Loader2, RefreshCw, WifiOff } from 'lucide-react';
+import { Mic, Square, Trash2, CheckCircle2, Loader2, RefreshCw, WifiOff, Sparkles } from 'lucide-react';
 import { LanguageMode } from '../types/curriculum';
 import { auth, uploadDailyLessonRecording } from '../lib/firebase';
 import { stopSpeaking } from '../utils/speech';
+import { evaluateSpeakingAudio, SpeakingAiFeedback } from '../utils/speakingAi';
+import { SpeakingAiFeedbackCard } from './SpeakingAiFeedbackCard';
 
 interface VoiceRecorderProps {
   promptEn: string;
   promptVi: string;
   languageMode: LanguageMode;
   lessonId: string;
+  lessonTitle?: string;
+  cefrLevel?: string;
+  targetChunks?: string[];
 }
 
 type SyncState = 'idle' | 'uploading' | 'saved' | 'timeout' | 'error';
@@ -62,12 +67,18 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
   promptVi,
   languageMode,
   lessonId,
+  lessonTitle,
+  cefrLevel,
+  targetChunks,
 }) => {
   const [isRecording, setIsRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [syncState, setSyncState] = useState<SyncState>('idle');
+  const [isGrading, setIsGrading] = useState(false);
+  const [aiFeedback, setAiFeedback] = useState<SpeakingAiFeedback | null>(null);
+  const [gradeError, setGradeError] = useState<string | null>(null);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -77,6 +88,8 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
   const audioUrlRef = useRef<string | null>(null);
   const lastBlobRef = useRef<Blob | null>(null);
   const uploadRunIdRef = useRef(0);
+  const lessonIdRef = useRef(lessonId);
+  lessonIdRef.current = lessonId;
 
   const releaseAudioUrl = () => {
     if (audioUrlRef.current) {
@@ -117,14 +130,20 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
   };
 
   useEffect(() => {
-    // Clear previous lesson recording and invalidate any in-flight upload
+    // Clear previous lesson recording and invalidate any in-flight upload or recorder callback
     uploadRunIdRef.current += 1;
+    if (mediaRecorderRef.current) {
+      mediaRecorderRef.current.onstop = null;
+    }
     stopRecording();
     releaseAudioUrl();
     setSeconds(0);
     secondsRef.current = 0;
     setErrorMsg(null);
     setSyncState('idle');
+    setIsGrading(false);
+    setAiFeedback(null);
+    setGradeError(null);
     return () => {
       uploadRunIdRef.current += 1;
       if (timerRef.current) {
@@ -133,6 +152,7 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
       }
       if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
         try {
+          mediaRecorderRef.current.onstop = null;
           mediaRecorderRef.current.stop();
         } catch {
           // ignore
@@ -153,6 +173,8 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
     uploadRunIdRef.current += 1;
     setErrorMsg(null);
     setSyncState('idle');
+    setAiFeedback(null);
+    setGradeError(null);
     stopSpeaking();
 
     if (
@@ -276,11 +298,50 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
     setSeconds(0);
     secondsRef.current = 0;
     setSyncState('idle');
+    setAiFeedback(null);
+    setGradeError(null);
   };
 
   const retryUpload = () => {
     if (lastBlobRef.current) {
       uploadRecordingBlob(lastBlobRef.current, Math.max(1, secondsRef.current));
+    }
+  };
+
+  const handleAiGrade = async () => {
+    const blob = lastBlobRef.current;
+    if (!blob || isGrading) return;
+    const activeLessonId = lessonId;
+    setIsGrading(true);
+    setGradeError(null);
+    try {
+      const result = await evaluateSpeakingAudio(blob, {
+        promptEn,
+        lessonTitle,
+        cefrLevel,
+        targetChunks,
+        activityType: 'Final Daily Speaking Take',
+      });
+      if (lessonIdRef.current === activeLessonId) {
+        setAiFeedback(result);
+      }
+    } catch (err) {
+      if (lessonIdRef.current !== activeLessonId) return;
+      const msg = err instanceof Error ? err.message : '';
+      setGradeError(
+        msg === 'AUDIO_TOO_LARGE'
+          ? languageMode === 'en'
+            ? 'Recording is too long for AI review (keep under ~90s).'
+            : 'Bản thu hơi dài để AI chấm (bạn thu dưới ~90 giây nhé).'
+          : msg ||
+              (languageMode === 'en'
+                ? 'Could not evaluate audio right now. Please try again.'
+                : 'Chưa thể chấm điểm lúc này. Bạn thử bấm lại nhé.')
+      );
+    } finally {
+      if (lessonIdRef.current === activeLessonId) {
+        setIsGrading(false);
+      }
     }
   };
 
@@ -295,8 +356,8 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
       <div className="space-y-1">
         <div className="text-xs text-slate-500 dark:text-slate-400">
           {languageMode === 'en'
-            ? 'Record & listen back · Today’s final take is saved to your account for comparison & coaching (no device storage used)'
-            : 'Tự thu âm & nghe lại · Bản thu cuối mỗi ngày được lưu trên tài khoản để bạn đối chiếu và giảng viên hỗ trợ (không tốn bộ nhớ máy)'}
+            ? 'Record, listen back & save today’s best take.'
+            : 'Thu âm, nghe lại và tự lưu bản thu cuối hôm nay.'}
         </div>
         <p className="text-base font-semibold text-slate-900 dark:text-white">{promptEn}</p>
         {languageMode !== 'en' && <p className="text-sm text-slate-600 dark:text-slate-300">{promptVi}</p>}
@@ -403,15 +464,59 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
       )}
 
       {audioUrl && !isRecording && (
-        <div className="pt-1">
-          <audio
-            key={audioUrl}
-            controls
-            playsInline
-            preload="metadata"
-            src={audioUrl}
-            className="w-full h-10"
-          />
+        <div className="pt-1 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+            <audio
+              key={audioUrl}
+              controls
+              playsInline
+              preload="metadata"
+              src={audioUrl}
+              className="w-full sm:flex-1 h-10"
+            />
+            {lastBlobRef.current && (
+              <button
+                type="button"
+                disabled={isGrading}
+                onClick={handleAiGrade}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white transition-colors disabled:opacity-60 whitespace-nowrap shrink-0"
+              >
+                {isGrading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                    <span>
+                      {languageMode === 'en'
+                        ? 'AI listening & grading…'
+                        : 'AI đang nghe & chấm…'}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-4 h-4 shrink-0" />
+                    <span>
+                      {aiFeedback
+                        ? languageMode === 'en'
+                          ? 'Re-grade with AI'
+                          : 'Chấm lại bằng AI'
+                        : languageMode === 'en'
+                          ? 'AI Grade & Fix'
+                          : 'Chấm điểm & AI sửa bài'}
+                    </span>
+                  </>
+                )}
+              </button>
+            )}
+          </div>
+
+          {gradeError && (
+            <p className="text-xs text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-lg px-3 py-2">
+              {gradeError}
+            </p>
+          )}
+
+          {aiFeedback && (
+            <SpeakingAiFeedbackCard feedback={aiFeedback} languageMode={languageMode} />
+          )}
         </div>
       )}
     </div>

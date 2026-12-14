@@ -248,43 +248,23 @@ export function buildC2Module(blueprints: C2WeekBlueprint[]): LessonDay[] {
     const rebuttalEn = ensureSentence(humanizeSpokenEn(bp.rebuttalEn));
     const frame = CONVERSATION_FRAMES[bp.w % CONVERSATION_FRAMES.length];
 
-    // Varied natural spoken patterns (NO "C2 mastery" / "cursory view" AI boilerplate!)
-    const pattern2Variants = [
-      {
-        template: `What really changes the picture isn't just [${k2.en}], it's how it interacts with [${k3.en}].`,
-        en: `What really changes the picture isn't just ${k2.en}—it's how it interacts with ${k3.en} in ${cleanDomainEn}.`,
-        vi: `Điều thực sự làm thay đổi cục diện không chỉ là "${k2.en}" (${k2.vi}), mà là cách nó tác động qua lại với "${k3.en}" (${k3.vi}) trong ${bp.domainVi}.`,
-        noteVi: 'Mệnh đề nhấn mạnh "What really changes..." giúp dẫn dắt người nghe vào tầng ý sâu một cách tự nhiên.',
-        noteEn: 'Natural Wh-cleft framing to spotlight the deeper relationship between two ideas.',
-      },
-      {
-        template: `Once you look past the surface, you see how [${k2.en}] quietly feeds into [${k3.en}].`,
-        en: `Once you look past the surface, you see how ${k2.en} quietly feeds into ${k3.en} across ${cleanDomainEn}.`,
-        vi: `Nhìn sâu qua lớp bề mặt, bạn sẽ thấy "${k2.en}" (${k2.vi}) âm thầm dẫn tới "${k3.en}" (${k3.vi}) trong ${bp.domainVi}.`,
-        noteVi: 'Cụm mở "Once you look past the surface..." rất tự nhiên khi phân tích nguyên nhân ngầm.',
-        noteEn: 'Conversational analytical opener for connecting cause and hidden effect.',
-      },
-    ];
+    // Real-world practical patterns grounded directly in the week's authentic bespoke examples
+    // (never mad-libbing verbs/adjectives/idioms into awkward noun-only slots)
+    const p2 = {
+      template: k2.example,
+      en: ensureSentence(k2.example),
+      vi: k2.exampleVi,
+      noteVi: `Cách dùng thực tế của "${k2.en}" (${k2.vi}) trong tình huống đời sống & công việc.`,
+      noteEn: `Real-world usage of "${k2.en}" in natural speech.`,
+    };
 
-    const pattern3Variants = [
-      {
-        template: `You rarely see [${k4.en}] happen in a vacuum—more often than not, it reshapes [${k5.en}].`,
-        en: `You rarely see ${k4.en} happen in a vacuum—more often than not, it quietly reshapes ${k5.en}.`,
-        vi: `Hiếm khi thấy "${k4.en}" xảy ra đơn lẻ—thường thì nó âm thầm làm thay đổi luôn "${k5.en}".`,
-        noteVi: '"In a vacuum" + "more often than not" là cặp cụm bản xứ cực hay dùng trong nói tự nhiên.',
-        noteEn: 'Natural spoken contrast using "in a vacuum" and "more often than not."',
-      },
-      {
-        template: `It's not just [${k4.en}] on its own; what catches people off guard is how it spills over into [${k5.en}].`,
-        en: `It's not just ${k4.en} on its own; what catches people off guard is how it spills over into ${k5.en}.`,
-        vi: `Không chỉ riêng "${k4.en}"; điều khiến mọi người bất ngờ là cách nó lan sang cả "${k5.en}".`,
-        noteVi: 'Cụm "catches people off guard" và "spills over into" tạo nhịp nói sống động, không khô cứng.',
-        noteEn: 'Idiomatic spoken phrasing ("catches people off guard", "spills over into").',
-      },
-    ];
-
-    const p2 = pattern2Variants[bp.w % pattern2Variants.length];
-    const p3 = pattern3Variants[(bp.w + 1) % pattern3Variants.length];
+    const p3 = {
+      template: k4.example,
+      en: ensureSentence(k4.example),
+      vi: k4.exampleVi,
+      noteVi: `Cách đưa "${k4.en}" (${k4.vi}) vào câu tự nhiên khi trao đổi hoặc thuyết trình.`,
+      noteEn: `Natural way to bring "${k4.en}" into a live discussion or briefing.`,
+    };
 
     // Rich 7-turn natural 2-speaker conversation for Day 2 Deep Listening (~150–185 words!)
     const day2Dialogue: AdvancedAudioLine[] = [
@@ -502,8 +482,8 @@ export function buildC2Module(blueprints: C2WeekBlueprint[]): LessonDay[] {
       },
       {
         speaker: 'learner',
-        en: `${frame.wrapLeadB} ${ensureSentence(k3.example)} At the end of the day, pairing ${k0.en} with steady follow-through is what actually moves the needle.`,
-        vi: `${frame.wrapLeadBVi} ${k3.exampleVi} Sau cùng, kết hợp "${k0.en}" với hành động đều đặn mới thực sự tạo ra khác biệt.`,
+        en: `${frame.wrapLeadB} ${ensureSentence(k3.example)} ${ensureSentence(k7.example)}`,
+        vi: `${frame.wrapLeadBVi} ${k3.exampleVi} ${k7.exampleVi}`,
         hintVi: `Chốt lại một thông điệp gọn, dễ nhớ cho người nghe.`,
         hintEn: `Land one crisp, memorable takeaway.`,
       },
@@ -521,7 +501,7 @@ export function buildC2Module(blueprints: C2WeekBlueprint[]): LessonDay[] {
       vocab: vocabSeeds,
       patterns: [
         {
-          template: `Look, when it comes to ${cleanDomainEn}, it really comes down to [${k0.en}] and [${k1.en}].`,
+          template: thesisEn,
           en: thesisEn,
           vi: bp.thesisVi,
           noteVi: `Cách đặt vấn đề thẳng, tự nhiên mà vẫn sắc bén về ${bp.domainVi}.`,
@@ -530,18 +510,18 @@ export function buildC2Module(blueprints: C2WeekBlueprint[]): LessonDay[] {
         p2,
         p3,
         {
-          template: `Tempting though the quick take sounds, ignoring [${k6.en}] usually overlooks [${k7.en}].`,
+          template: rebuttalEn,
           en: rebuttalEn,
           vi: bp.rebuttalVi,
-          noteVi: 'Cấu trúc nhượng bộ (Adj + though + S + V) nghe mềm mà rất chắc ý khi phản biện.',
-          noteEn: 'Smooth concessive fronting for calm, persuasive pushback.',
+          noteVi: 'Cách phản biện điềm tĩnh, công nhận một vế trước rồi xoay góc nhìn thuyết phục.',
+          noteEn: 'Calm, persuasive pushback that acknowledges the other angle first.',
         },
         {
-          template: `At the end of the day, getting ${cleanDomainEn} right means balancing [${k0.en}] with [${k6.en}].`,
-          en: `At the end of the day, getting ${cleanDomainEn} right means balancing ${k0.en}, ${k3.en}, and ${k6.en} without losing clarity.`,
-          vi: `Suy cho cùng, làm tốt ${bp.domainVi} là biết cân bằng "${k0.en}", "${k3.en}" và "${k6.en}" mà vẫn giữ được sự rõ ràng.`,
-          noteVi: 'Câu chốt gọn gàng, tự nhiên như khi kết thúc phần trình bày hoặc trò chuyện podcast.',
-          noteEn: 'Natural closing takeaway for talks, meetings, or podcasts.',
+          template: k7.example,
+          en: ensureSentence(k7.example),
+          vi: k7.exampleVi,
+          noteVi: `Câu chốt thực tế dùng "${k7.en}" (${k7.vi}) trong đối thoại hay trình bày.`,
+          noteEn: `Practical closing line using "${k7.en}" in real conversation.`,
         },
       ],
       pronunciation: [

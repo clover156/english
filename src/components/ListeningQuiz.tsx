@@ -9,12 +9,14 @@ interface ListeningQuizProps {
   instruction: { vi: string; en: string };
   items: ListeningQuizItem[];
   languageMode: LanguageMode;
+  audioRate?: number;
 }
 
 export const ListeningQuiz: React.FC<ListeningQuizProps> = ({
   instruction,
   items,
   languageMode,
+  audioRate = 0.92,
 }) => {
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [checked, setChecked] = useState(false);
@@ -26,7 +28,7 @@ export const ListeningQuiz: React.FC<ListeningQuizProps> = ({
     setErrorMsg(null);
     setPlayingId(itemKey);
     speakText(text, {
-      rate: 0.88,
+      rate: audioRate,
       speaker: 'A',
       onLoading: () => setLoadingId(itemKey),
       onStart: () => setLoadingId(null),
@@ -62,21 +64,19 @@ export const ListeningQuiz: React.FC<ListeningQuizProps> = ({
     <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1 max-w-2xl">
-          <div className="text-xs text-slate-500 dark:text-slate-400">
-            {languageMode === 'en'
-              ? 'Listening Check · Listen first without peeking'
-              : 'Bài nghe luyện tai · Thử nghe trước khi nhìn chữ'}
+          <div className="text-xs font-semibold text-[#00897B] dark:text-emerald-400">
+            {languageMode === 'en' ? 'Listening Check' : 'Kiểm tra Nghe'}
           </div>
-          <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
+          <h3 className="text-lg font-bold text-slate-900 dark:text-white">
             {isWordRecognitionMode
               ? languageMode === 'en'
-                ? `Listen & Pick the Right Word (${items.length} Sentences)`
-                : `Nghe và chọn đúng từ bạn nghe được (${items.length} câu)`
+                ? `Listen & Pick the Word (${items.length})`
+                : `Nghe và chọn từ đúng (${items.length} câu)`
               : languageMode === 'en'
-                ? `Quick Listening Check (${items.length} Questions)`
-                : `Kiểm tra nghe hiểu nhanh (${items.length} câu)`}
+                ? `Listening Comprehension (${items.length})`
+                : `Nghe hiểu trắc nghiệm (${items.length} câu)`}
           </h3>
-          <p className="text-sm text-slate-600 dark:text-slate-300">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
             {languageMode === 'en' ? instruction.en : instruction.vi}
           </p>
         </div>

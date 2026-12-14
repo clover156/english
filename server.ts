@@ -7,7 +7,7 @@ import fsp from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import { initializeApp as initializeAdminApp } from 'firebase-admin/app';
 import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 import { getStorage as getAdminStorage } from 'firebase-admin/storage';
@@ -642,6 +642,183 @@ async function createApp() {
   const app = express();
   // Cloud Run / AI Studio sit behind one proxy hop: use the forwarded client IP.
   app.set('trust proxy', 1);
+
+  // Multimodal AI Speaking Coach evaluation (accepts recorded audio base64 up to ~4.5 MB)
+  const ALLOWED_SPEAKING_MIMES = new Set([
+    'audio/webm',
+    'audio/mp4',
+    'audio/mpeg',
+    'audio/ogg',
+    'audio/wav',
+    'audio/aac',
+    'audio/m4a',
+    'audio/x-m4a',
+  ]);
+  const speakingEvalIpWindow = new Map<string, number[]>();
+
+  app.post(
+    '/api/speaking/evaluate',
+    express.json({ limit: '6mb' }),
+    async (req, res) => {
+      const ip = req.ip || req.socket.remoteAddress || 'unknown';
+      const now = Date.now();
+      const recent = (speakingEvalIpWindow.get(ip) || []).filter((t) => now - t < 60_000);
+      if (recent.length >= 20) {
+        return res.status(429).json({
+          error: 'Bạn đang gửi chấm điểm quá nhanh. Chờ 1 phút rồi thử lại nhé.',
+        });
+      }
+      recent.push(now);
+      speakingEvalIpWindow.set(ip, recent);
+
+      const apiKey = process.env.GEMINI_API_KEY;
+      if (!apiKey) {
+        return res.status(503).json({
+          error: 'Tính năng chấm điểm bằng AI chưa được cấu hình GEMINI_API_KEY trên máy chủ.',
+        });
+      }
+
+      const audioBase64 =
+        typeof req.body?.audioBase64 === 'string' ? req.body.audioBase64.trim() : '';
+      const rawMime =
+        typeof req.body?.mimeType === 'string'
+          ? req.body.mimeType.split(';')[0].trim().toLowerCase()
+          : 'audio/webm';
+      const mimeType =
+        rawMime === 'audio/m4a' || rawMime === 'audio/x-m4a'
+          ? 'audio/mp4'
+          : ALLOWED_SPEAKING_MIMES.has(rawMime)
+            ? rawMime
+            : 'audio/webm';
+
+      if (!audioBase64 || audioBase64.length < 100 || audioBase64.length > 5_800_000) {
+        return res.status(400).json({
+          error: 'Đoạn thu âm chưa hợp lệ hoặc quá dài (tối đa khoảng 90 giây).',
+        });
+      }
+
+      const promptEn =
+        typeof req.body?.promptEn === 'string' ? req.body.promptEn.trim().slice(0, 600) : '';
+      const lessonTitle =
+        typeof req.body?.lessonTitle === 'string' ? req.body.lessonTitle.trim().slice(0, 140) : '';
+      const cefrLevel =
+        typeof req.body?.cefrLevel === 'string' ? req.body.cefrLevel.trim().slice(0, 12) : 'A2';
+      const activityType =
+        typeof req.body?.activityType === 'string'
+          ? req.body.activityType.trim().slice(0, 40)
+          : 'speaking';
+      const targetChunks = Array.isArray(req.body?.targetChunks)
+        ? req.body.targetChunks
+            .filter((x: unknown): x is string => typeof x === 'string')
+            .map((s: string) => s.trim().slice(0, 60))
+            .filter(Boolean)
+            .slice(0, 6)
+        : [];
+
+      try {
+        const ai = new GoogleGenAI({
+          apiKey,
+          httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+        });
+
+        const instruction = `You are a warm, sharp, practical English speaking & pronunciation coach for Vietnamese learners.
+Listen carefully to the learner's real audio recording and evaluate it honestly and constructively.
+
+Context:
+- Target CEFR level: ${cefrLevel}
+- Activity type: ${activityType}
+- Lesson topic: ${lessonTitle || 'Everyday English speaking'}
+- Speaking prompt: ${promptEn || 'Speak naturally on the topic'}
+- Optional target phrases from lesson: ${targetChunks.length > 0 ? targetChunks.join(', ') : '(none)'}
+
+Rules:
+1. Transcribe accurately what the learner ACTUALLY spoke in English. If the clip is completely silent, noise-only, or unintelligible with zero words, set heardNothing=true and keep scores at 0.
+2. Listen closely for common Vietnamese-speaker pronunciation issues (missing final consonants /s/, /t/, /d/, /k/, /ed/; /θ/ & /ð/; /r/ vs /z/; word stress; flat intonation) AND grammar/naturalness issues.
+3. Give realistic, encouraging, level-appropriate scores (0–100) for pronunciation, fluency, and grammar/vocabulary.
+4. Provide 1 to 4 concrete, high-impact corrections (each showing what they said -> natural spoken English -> short, clear Vietnamese + English tip).
+5. Write an "upgradedSampleEn": a natural, human-sounding improved version of what the learner was trying to express (matching their intended meaning and target CEFR level, concise enough to shadow aloud).
+6. Keep all Vietnamese explanations natural, warm, and jargon-free.`;
+
+        const response = await ai.models.generateContent({
+          model: 'gemini-4-hydrogen',
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                { inlineData: { mimeType, data: audioBase64 } },
+                { text: instruction },
+              ],
+            },
+          ],
+          config: {
+            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                heardNothing: { type: Type.BOOLEAN },
+                transcript: { type: Type.STRING },
+                overallScore: { type: Type.INTEGER },
+                cefrEstimate: { type: Type.STRING },
+                pronunciationScore: { type: Type.INTEGER },
+                fluencyScore: { type: Type.INTEGER },
+                grammarVocabScore: { type: Type.INTEGER },
+                strengthsVi: { type: Type.STRING },
+                strengthsEn: { type: Type.STRING },
+                corrections: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      heard: { type: Type.STRING },
+                      naturalEn: { type: Type.STRING },
+                      tipVi: { type: Type.STRING },
+                      tipEn: { type: Type.STRING },
+                      focus: {
+                        type: Type.STRING,
+                        enum: ['pronunciation', 'grammar', 'vocabulary', 'fluency'],
+                      },
+                    },
+                    required: ['heard', 'naturalEn', 'tipVi', 'tipEn', 'focus'],
+                  },
+                },
+                upgradedSampleEn: { type: Type.STRING },
+                nextTipVi: { type: Type.STRING },
+                nextTipEn: { type: Type.STRING },
+              },
+              required: [
+                'heardNothing',
+                'transcript',
+                'overallScore',
+                'cefrEstimate',
+                'pronunciationScore',
+                'fluencyScore',
+                'grammarVocabScore',
+                'strengthsVi',
+                'strengthsEn',
+                'corrections',
+                'upgradedSampleEn',
+                'nextTipVi',
+                'nextTipEn',
+              ],
+            },
+          },
+        });
+
+        const rawText = response.text || '{}';
+        const parsed = JSON.parse(rawText) as Record<string, unknown>;
+        return res.json(parsed);
+      } catch (err) {
+        console.error('[speaking-evaluate] Gemini error:', err);
+        const msg =
+          err instanceof Error && err.message
+            ? err.message
+            : 'Không thể chấm điểm lúc này. Bạn thử bấm lại sau vài giây nhé.';
+        return res.status(500).json({ error: msg });
+      }
+    }
+  );
+
   app.use(express.json({ limit: '128kb' }));
 
   // Health check

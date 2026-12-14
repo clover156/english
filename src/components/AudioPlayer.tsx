@@ -33,6 +33,8 @@ import { InteractiveText } from './InteractiveText';
 interface AudioPlayerProps {
   lesson: LessonDay;
   languageMode: LanguageMode;
+  defaultSpeed?: number;
+  requiredListens?: number;
 }
 
 type PlaybackMode = 'flow' | 'shadow';
@@ -45,10 +47,16 @@ function isUpperLevel(level: LessonDay['level']): boolean {
   );
 }
 
-export const AudioPlayer: React.FC<AudioPlayerProps> = ({ lesson, languageMode }) => {
+export const AudioPlayer: React.FC<AudioPlayerProps> = ({
+  lesson,
+  languageMode,
+  defaultSpeed,
+  requiredListens,
+}) => {
   const upperLevel = isUpperLevel(lesson.level);
+  const initialSpeed = defaultSpeed ?? (lesson.audioSpeed <= 0.88 ? 0.85 : 1.0);
 
-  const [speed, setSpeed] = useState<number>(lesson.audioSpeed <= 0.88 ? 0.85 : 1.0);
+  const [speed, setSpeed] = useState<number>(initialSpeed);
   const [voice, setVoice] = useState<NaturalVoiceId>(() => getSelectedVoice());
   // Upper levels default to continuous Natural Flow (podcast/conversation style);
   // A0-B1 default to Shadowing with pauses so learners repeat line-by-line.
@@ -69,8 +77,8 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({ lesson, languageMode }
   const [dialogueUrl, setDialogueUrl] = useState<string | null>(null);
   const [loadingDialogue, setLoadingDialogue] = useState(false);
 
-  // Transcript drawer & 2-listen ear-first unlocking
-  const REQUIRED_LISTENS = 2;
+  // Transcript drawer & ear-first unlocking
+  const REQUIRED_LISTENS = requiredListens ?? 2;
   const [showTranscript, setShowTranscript] = useState(false);
   const [completedListens, setCompletedListens] = useState(0);
   const [pauseScale, setPauseScale] = useState<number>(1.0); // 1.0 = Generous, 1.4 = Extra wide
@@ -96,7 +104,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({ lesson, languageMode }
 
   useEffect(() => {
     cancelSequence();
-    setSpeed(lesson.audioSpeed <= 0.88 ? 0.85 : 1.0);
+    setSpeed(defaultSpeed ?? (lesson.audioSpeed <= 0.88 ? 0.85 : 1.0));
     setPlaybackMode(isUpperLevel(lesson.level) ? 'flow' : 'shadow');
     setDialogueUrl(null);
     setErrorMsg(null);
@@ -105,7 +113,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({ lesson, languageMode }
     return () => {
       cancelSequence();
     };
-  }, [lesson.id]);
+  }, [lesson.id, defaultSpeed]);
 
   // Warm up the first 2 lines in the background so tapping Play starts instantly.
   useEffect(() => {
@@ -404,11 +412,11 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({ lesson, languageMode }
           <p className="text-sm text-slate-600 dark:text-slate-300">
             {playbackMode === 'flow'
               ? languageMode === 'en'
-                ? 'Listen all the way through without reading first (at least 2 full listens unlock the script), then switch to Shadowing mode to speak aloud.'
-                : 'Nghe liền mạch trọn bài ít nhất 2 lượt không nhìn chữ để luyện tai thật, sau đó lời thoại sẽ tự mở khóa để bạn đối chiếu và nhại theo.'
+                ? `Listen ${REQUIRED_LISTENS}x without text to unlock the script.`
+                : `Nghe trọn bài ${REQUIRED_LISTENS} lượt không nhìn chữ để mở lời thoại.`
               : languageMode === 'en'
-                ? 'Press play and repeat aloud during each generous pause. You can add +3s, replay a line, or skip ahead anytime.'
-                : 'Bấm nghe rồi nói to theo từng khoảng nghỉ rộng rãi. Bạn có thể bấm +3s, nghe lại câu vừa rồi hoặc qua câu tiếp bất cứ lúc nào.'}
+                ? 'Press play and repeat aloud during each pause.'
+                : 'Bấm nghe rồi nói to theo từng khoảng nghỉ.'}
           </p>
         </div>
 
@@ -688,16 +696,11 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({ lesson, languageMode }
                 <InteractiveText text={currentBlock.text} />
               </p>
             ) : (
-              <div className="bg-[#FAFAFB] dark:bg-slate-800/70 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 space-y-1">
-                <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+              <div className="bg-[#FAFAFB] dark:bg-slate-800/70 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3">
+                <p className="text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200">
                   {languageMode === 'en'
-                    ? 'Transcript hidden so your ears lock onto native speed and intonation first.'
-                    : 'Đang ẩn lời thoại để tai bạn bắt nhịp tốc độ và ngữ điệu bản xứ tự nhiên trước.'}
-                </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {languageMode === 'en'
-                    ? `Finish ${listensRemaining} more full ${listensRemaining === 1 ? 'listen' : 'listens'} (${completedListens}/${REQUIRED_LISTENS}) to unlock the text both here and below.`
-                    : `Nghe trọn bài thêm ${listensRemaining} lượt nữa (${completedListens}/${REQUIRED_LISTENS}) để tự động mở khóa lời thoại ở đây và danh sách từng câu bên dưới.`}
+                    ? `Ear-first mode: finish ${listensRemaining} more full ${listensRemaining === 1 ? 'listen' : 'listens'} (${completedListens}/${REQUIRED_LISTENS}) to unlock text.`
+                    : `Đang luyện tai: nghe thêm ${listensRemaining} lượt nữa (${completedListens}/${REQUIRED_LISTENS}) để mở lời thoại.`}
                 </p>
               </div>
             )}
@@ -747,14 +750,14 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({ lesson, languageMode }
             )}
           </div>
         ) : (
-          <div className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+          <div className="text-xs text-slate-600 dark:text-slate-400">
             {isTranscriptUnlocked
               ? languageMode === 'en'
-                ? 'You completed 2+ full listens — the transcript is now unlocked below so you can verify every word and shadow along.'
-                : 'Bạn đã nghe đủ 2 lượt — lời thoại bên dưới đã được mở khóa để bạn đối chiếu từng chữ và nhại lại thật chuẩn nhé.'
+                ? 'Script unlocked below — check any line or switch to Shadow mode.'
+                : 'Lời thoại đã mở bên dưới — đối chiếu từ hoặc chuyển sang Nghe & Nhại.'
               : languageMode === 'en'
-                ? `Ear-first training: listen through ${REQUIRED_LISTENS} full times without text (${completedListens}/${REQUIRED_LISTENS} done). Once finished, every line unlocks automatically.`
-                : `Luyện tai trước khi nhìn chữ: nghe trọn bài ${REQUIRED_LISTENS} lượt (${completedListens}/${REQUIRED_LISTENS}) để tai bắt nhịp tự nhiên — nghe đủ 2 lượt lời thoại sẽ tự hiện ra cả ở trên và ở dưới.`}
+                ? `Listen ${REQUIRED_LISTENS}x without text (${completedListens}/${REQUIRED_LISTENS} done) to unlock script.`
+                : `Nghe trọn bài ${REQUIRED_LISTENS} lượt (${completedListens}/${REQUIRED_LISTENS}) để mở lời thoại.`}
           </div>
         )}
       </div>
@@ -773,8 +776,8 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({ lesson, languageMode }
                 ? `Show Lesson Script (${lesson.audioScript.length} turns — tap any line to replay)`
                 : `Xem lời bài nghe (${lesson.audioScript.length} lượt — bấm vào từng câu để nghe lại)`
               : languageMode === 'en'
-                ? `Line-by-Line Audio Replay (${lesson.audioScript.length} turns · text unlocks after 2 listens: ${completedListens}/${REQUIRED_LISTENS})`
-                : `Nghe lại từng câu (${lesson.audioScript.length} lượt · mở chữ sau 2 lượt nghe: ${completedListens}/${REQUIRED_LISTENS})`}
+                ? `Line-by-Line Replay (${lesson.audioScript.length} turns · unlocks after ${REQUIRED_LISTENS} listens: ${completedListens}/${REQUIRED_LISTENS})`
+                : `Nghe từng câu (${lesson.audioScript.length} lượt · mở chữ sau ${REQUIRED_LISTENS} lượt: ${completedListens}/${REQUIRED_LISTENS})`}
           </span>
         </button>
 
@@ -783,16 +786,16 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({ lesson, languageMode }
             {isTranscriptUnlocked ? (
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 {languageMode === 'en'
-                  ? 'Tip: Hover or tap any word below to see its IPA, pronunciation, and meaning.'
-                  : 'Mẹo: Di chuột hoặc bấm vào bất kỳ từ nào bên dưới để xem phiên âm IPA, nghe phát âm và nghĩa.'}
+                  ? 'Tap any word for IPA, part of speech, and meaning.'
+                  : 'Bấm vào bất kỳ từ nào để xem loại từ, IPA và nghĩa.'}
               </p>
             ) : (
-              <div className="flex items-start gap-2.5 bg-[#FAFAFB] dark:bg-slate-800/70 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-xs text-slate-600 dark:text-slate-300">
-                <Lock className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+              <div className="flex items-center gap-2 bg-[#FAFAFB] dark:bg-slate-800/70 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-slate-600 dark:text-slate-300">
+                <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                 <span>
                   {languageMode === 'en'
-                    ? `Transcript text is locked until you complete ${REQUIRED_LISTENS} full listens (${completedListens}/${REQUIRED_LISTENS}). You can still tap the speaker icon on any turn below to replay its audio.`
-                    : `Đang ẩn lời thoại để tai bạn bắt nhịp tốc độ và ngữ điệu bản xứ tự nhiên trước. Hoàn thành đủ ${REQUIRED_LISTENS} lượt nghe trọn bài (${completedListens}/${REQUIRED_LISTENS}) thì nội dung chữ bên dưới sẽ tự động hiện ra (bạn vẫn có thể bấm loa từng câu để nghe lại).`}
+                    ? `Text unlocks after ${REQUIRED_LISTENS} full listens (${completedListens}/${REQUIRED_LISTENS}). You can still replay any line.`
+                    : `Mở chữ sau ${REQUIRED_LISTENS} lượt nghe trọn bài (${completedListens}/${REQUIRED_LISTENS}). Bạn vẫn bấm loa nghe lại từng câu được.`}
                 </span>
               </div>
             )}
@@ -845,8 +848,8 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({ lesson, languageMode }
                               <Lock className="w-3 h-3 shrink-0" />
                               <span>
                                 {languageMode === 'en'
-                                  ? `Hidden until 2 full listens (${completedListens}/${REQUIRED_LISTENS})`
-                                  : `Đang ẩn chữ · nghe đủ 2 lượt (${completedListens}/${REQUIRED_LISTENS}) sẽ tự mở`}
+                                  ? `Hidden until ${REQUIRED_LISTENS} listens (${completedListens}/${REQUIRED_LISTENS})`
+                                  : `Ẩn chữ · mở sau ${REQUIRED_LISTENS} lượt (${completedListens}/${REQUIRED_LISTENS})`}
                               </span>
                             </span>
                           )}
