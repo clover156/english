@@ -17,9 +17,9 @@ const EDGE_VOICE_MAP: Record<
   { primary: string; fallback: string; backup: string; accent: 'us' | 'gb' }
 > = {
   Kore: {
-    primary: 'en-US-AvaMultilingualNeural',
-    fallback: 'en-US-EmmaMultilingualNeural',
-    backup: 'en-US-JennyNeural',
+    primary: 'en-US-AvaNeural',
+    fallback: 'en-US-JennyNeural',
+    backup: 'en-US-AriaNeural',
     accent: 'us',
   },
   Zephyr: {
@@ -29,24 +29,31 @@ const EDGE_VOICE_MAP: Record<
     accent: 'gb',
   },
   Puck: {
-    primary: 'en-US-AndrewMultilingualNeural',
-    fallback: 'en-US-BrianMultilingualNeural',
-    backup: 'en-US-GuyNeural',
+    primary: 'en-US-AndrewNeural',
+    fallback: 'en-US-GuyNeural',
+    backup: 'en-US-SteffanNeural',
     accent: 'us',
   },
   Charon: {
     primary: 'en-GB-RyanNeural',
     fallback: 'en-GB-ThomasNeural',
-    backup: 'en-US-BrianMultilingualNeural',
+    backup: 'en-US-GuyNeural',
     accent: 'gb',
   },
   Fenrir: {
-    primary: 'en-US-AndrewMultilingualNeural',
-    fallback: 'en-US-BrianMultilingualNeural',
-    backup: 'en-US-GuyNeural',
+    primary: 'en-US-AndrewNeural',
+    fallback: 'en-US-GuyNeural',
+    backup: 'en-US-SteffanNeural',
     accent: 'us',
   },
 };
+
+function escapeXmlForSsml(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
 
 async function tryOxfordWordMp3(text: string, accent: 'us' | 'gb'): Promise<Buffer | null> {
   if (!/^[a-zA-Z]{1,32}$/.test(text)) return null;
@@ -68,14 +75,14 @@ async function synthEdgeVoice(
   text: string,
   edgeVoice: string,
   pace: 'slow' | 'natural',
-  timeoutMs = 9000
+  timeoutMs = 5000
 ): Promise<Buffer> {
   const tts = new MsEdgeTTS();
   let timer: ReturnType<typeof setTimeout> | null = null;
   try {
     const work = (async () => {
       await tts.setMetadata(edgeVoice, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
-      const { audioStream } = tts.toStream(text, {
+      const { audioStream } = tts.toStream(escapeXmlForSsml(text), {
         rate: pace === 'slow' ? '-15%' : '+0%',
       });
       const chunks: Buffer[] = [];

@@ -63,19 +63,53 @@ export async function evaluateSpeakingAudio(
   const audioBase64 = await blobToBase64(blob);
   const rawMime = (blob.type || 'audio/webm').split(';')[0].trim().toLowerCase();
 
-  const resp = await fetch('/api/speaking/evaluate', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      audioBase64,
-      mimeType: rawMime || 'audio/webm',
-      promptEn: ctx.promptEn,
-      lessonTitle: ctx.lessonTitle || '',
-      cefrLevel: ctx.cefrLevel || 'A2',
-      targetChunks: (ctx.targetChunks || []).slice(0, 6),
-      activityType: ctx.activityType || 'speaking',
-    }),
+  const payload = JSON.stringify({
+    audioBase64,
+    mimeType: rawMime || 'audio/webm',
+    promptEn: ctx.promptEn,
+    lessonTitle: ctx.lessonTitle || '',
+    cefrLevel: ctx.cefrLevel || 'A2',
+    targetChunks: (ctx.targetChunks || []).slice(0, 6),
+    activityType: ctx.activityType || 'speaking',
   });
+
+  let resp: Response | null = null;
+  let lastNetworkErr: unknown = null;
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 45_000);
+    try {
+      resp = await fetch('/api/speaking/evaluate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: payload,
+        signal: controller.signal,
+      });
+      window.clearTimeout(timer);
+      if (attempt === 0 && (resp.status === 502 || resp.status === 503 || resp.status === 504)) {
+        await new Promise((r) => window.setTimeout(r, 1200));
+        continue;
+      }
+      break;
+    } catch (err) {
+      window.clearTimeout(timer);
+      lastNetworkErr = err;
+      if (attempt === 0) {
+        await new Promise((r) => window.setTimeout(r, 1000));
+        continue;
+      }
+    }
+  }
+
+  if (!resp) {
+    const isAbort = lastNetworkErr instanceof DOMException && lastNetworkErr.name === 'AbortError';
+    throw new Error(
+      isAbort
+        ? 'AI phản hồi hơi lâu do mạng chậm. Bạn thử bấm chấm lại hoặc thu ngắn hơn 60 giây nhé.'
+        : 'Mất kết nối tạm thời tới máy chủ chấm bài. Bạn kiểm tra mạng và bấm thử lại nhé.'
+    );
+  }
 
   const contentType = (resp.headers.get('content-type') || '').toLowerCase();
   const data = contentType.includes('application/json')
@@ -83,7 +117,7 @@ export async function evaluateSpeakingAudio(
     : {};
 
   if (!resp.ok) {
-    throw new Error(data.error || `AI evaluation failed (HTTP ${resp.status}).`);
+    throw new Error(data.error || `Không thể chấm bài lúc này (mã ${resp.status}). Bạn thử lại nhé.`);
   }
   if (!contentType.includes('application/json')) {
     throw new Error(

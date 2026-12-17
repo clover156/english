@@ -84,6 +84,7 @@ const inFlightRequests = new Map<string, Promise<string>>();
 // Single reusable audio element unlocked synchronously on the first user tap
 // so iOS Safari / mobile browsers allow playback after async fetches and pauses.
 let sharedAudioEl: HTMLAudioElement | null = null;
+let fallbackAudioEl: HTMLAudioElement | null = null;
 let audioUnlocked = false;
 let speechSynthPrimed = false;
 let currentUtterance: SpeechSynthesisUtterance | null = null;
@@ -147,13 +148,15 @@ function primeMobileAudio(token: number): void {
         playPromise
           .then(() => {
             audioUnlocked = true;
-            if (token === playbackToken && audio.src.startsWith('data:audio/wav')) {
+            if (token === playbackToken && audio.src === SILENT_WAV_DATA_URI) {
               audio.pause();
+              audio.muted = false;
             }
-            audio.muted = false;
           })
           .catch(() => {
-            audio.muted = false;
+            if (audio.src === SILENT_WAV_DATA_URI) {
+              audio.muted = false;
+            }
           });
       } else {
         audioUnlocked = true;
@@ -204,7 +207,7 @@ async function getIdTokenOrNull(): Promise<string | null> {
 // Persistent browser cache (Cache Storage): each clip is downloaded once per
 // device and replays offline-fast across sessions, even after reloads.
 // ---------------------------------------------------------------------------
-const PERSISTENT_CACHE_NAME = 'escapeless-tts-v5';
+const PERSISTENT_CACHE_NAME = 'escapeless-tts-v6';
 const PERSISTENT_CACHE_MAX_ENTRIES = 800;
 let persistentPutsSinceTrim = 0;
 
@@ -388,6 +391,13 @@ export function stopSpeaking(): void {
       // ignore if audio metadata not loaded yet
     }
   }
+  if (fallbackAudioEl) {
+    fallbackAudioEl.onended = null;
+    fallbackAudioEl.onerror = null;
+    fallbackAudioEl.onloadedmetadata = null;
+    fallbackAudioEl.pause();
+    fallbackAudioEl = null;
+  }
   currentUtterance = null;
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     const synth = window.speechSynthesis;
@@ -518,6 +528,12 @@ function speakWithBrowserVoice(
   const doSpeak = () => {
     if (myToken !== playbackToken) return;
     if (!started) options?.onStart?.();
+    try {
+      // Recover Chrome/Safari speechSynthesis if previously paused by the OS
+      if (synth.paused) synth.resume();
+    } catch {
+      // ignore
+    }
     synth.speak(utterance);
   };
 
@@ -545,9 +561,21 @@ function playAudioUrl(
     onStart?: () => void;
     onEnd?: () => void;
     onError?: (message: string) => void;
-  }
+  },
+  isFreshRetry = false
 ): void {
-  const audio = getSharedAudio();
+  const audio = isFreshRetry
+    ? (() => {
+        if (typeof window === 'undefined' || typeof Audio === 'undefined') return null;
+        const fresh = new Audio();
+        fresh.preload = 'auto';
+        fresh.setAttribute('playsinline', '');
+        (fresh as HTMLAudioElement & { playsInline?: boolean }).playsInline = true;
+        fallbackAudioEl = fresh;
+        return fresh;
+      })()
+    : getSharedAudio();
+
   if (!audio) {
     if (!speakWithBrowserVoice(text, rate, myToken, resolvedVoice, options)) {
       options?.onError?.('Unable to play generated audio.');
@@ -555,25 +583,35 @@ function playAudioUrl(
     return;
   }
 
+  const handleFailure = () => {
+    if (myToken !== playbackToken) return;
+    audio.onended = null;
+    audio.onerror = null;
+    audio.onloadedmetadata = null;
+    // After MediaRecorder stops, reusing sharedAudioEl can fail once on Safari/Chrome.
+    // Retry once on a clean Audio instance before falling back to browser SpeechSynthesis.
+    if (!isFreshRetry) {
+      playAudioUrl(url, text, rate, myToken, resolvedVoice, options, true);
+      return;
+    }
+    if (speakWithBrowserVoice(text, rate, myToken, resolvedVoice, options)) return;
+    options?.onError?.('Browser blocked audio playback. Tap Play again.');
+  };
+
   // Neural TTS already synthesizes natural slow speech natively at -15% when pace === 'slow'.
   // Keep playbackRate at 1.0 whenever possible so audio stays 100% warm with zero metallic stretching.
   const targetRate = rate < 0.8 ? 0.92 : rate >= 1.1 ? 1.12 : 1.0;
   audio.muted = false;
+  audio.volume = 1;
   audio.onended = () => {
     if (myToken !== playbackToken) return;
     audio.onended = null;
     audio.onerror = null;
     audio.onloadedmetadata = null;
+    if (fallbackAudioEl === audio) fallbackAudioEl = null;
     options?.onEnd?.();
   };
-  audio.onerror = () => {
-    if (myToken !== playbackToken) return;
-    audio.onended = null;
-    audio.onerror = null;
-    audio.onloadedmetadata = null;
-    if (speakWithBrowserVoice(text, rate, myToken, resolvedVoice, options)) return;
-    options?.onError?.('Unable to play generated audio.');
-  };
+  audio.onerror = handleFailure;
   audio.onloadedmetadata = () => {
     if (myToken === playbackToken) {
       audio.playbackRate = targetRate;
@@ -583,25 +621,30 @@ function playAudioUrl(
   audio.src = url;
   audio.defaultPlaybackRate = targetRate;
   audio.playbackRate = targetRate;
+  try {
+    audio.currentTime = 0;
+  } catch {
+    // ignore before metadata loaded
+  }
+  try {
+    audio.load();
+  } catch {
+    // ignore
+  }
 
-  options?.onStart?.();
+  if (!isFreshRetry) options?.onStart?.();
   const playPromise = audio.play();
   if (playPromise && typeof playPromise.then === 'function') {
     playPromise
       .then(() => {
         audioUnlocked = true;
         if (myToken === playbackToken) {
+          audio.muted = false;
+          audio.volume = 1;
           audio.playbackRate = targetRate;
         }
       })
-      .catch(() => {
-        if (myToken !== playbackToken) return;
-        audio.onended = null;
-        audio.onerror = null;
-        audio.onloadedmetadata = null;
-        if (speakWithBrowserVoice(text, rate, myToken, resolvedVoice, options)) return;
-        options?.onError?.('Browser blocked audio playback. Tap Play again.');
-      });
+      .catch(handleFailure);
   }
 }
 

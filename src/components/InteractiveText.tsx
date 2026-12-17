@@ -432,8 +432,13 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
       if (sel && sel.length > 0) return;
 
       const target = e.target as HTMLElement | null;
-      if (!target) return;
-      if (popoverRef.current?.contains(target)) return;
+      if (!target || !target.isConnected) return;
+      if (
+        popoverRef.current &&
+        (popoverRef.current.contains(target) || e.composedPath().includes(popoverRef.current))
+      ) {
+        return;
+      }
       if (target.closest('[data-word-token="true"]')) return;
       // Never hijack clicks on real interactive UI controls (buttons, Listen buttons, links, inputs, tabs)
       if (target.closest(INTERACTIVE_SKIP_SELECTOR)) {
@@ -474,8 +479,13 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
     if (!popover) return;
     const onPointerDown = (e: PointerEvent) => {
       const target = e.target as HTMLElement | null;
-      if (!target) return;
-      if (popoverRef.current?.contains(target)) return;
+      if (!target || !target.isConnected) return;
+      if (
+        popoverRef.current &&
+        (popoverRef.current.contains(target) || e.composedPath().includes(popoverRef.current))
+      ) {
+        return;
+      }
       if (target.closest('[data-word-token="true"]')) return;
       clearTimers();
       setPopover(null);
@@ -560,6 +570,8 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
           role="dialog"
           aria-label={`Word lookup: ${popover.displayWord}`}
           style={popoverStyle}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
           onMouseEnter={() => {
             if (hoverCloseTimerRef.current !== null) {
               window.clearTimeout(hoverCloseTimerRef.current);
@@ -631,17 +643,35 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
                     </p>
                   )}
 
-                  {popover.entry.meaningVi && (
+                  {(popover.entry.meaningVi || popover.loading) && (
                     <div>
                       {peekVi ? (
-                        <p className="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/70 rounded-lg px-2 py-1">
-                          VI: {popover.entry.meaningVi}
-                        </p>
+                        <div className="flex items-start justify-between gap-2 text-[11px] text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700 rounded-lg px-2.5 py-1.5">
+                          <span className="leading-snug">
+                            {popover.entry.meaningVi
+                              ? `VI: ${popover.entry.meaningVi}`
+                              : 'Loading Vietnamese hint…'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setPeekVi(false);
+                            }}
+                            className="text-[10px] font-semibold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 shrink-0"
+                          >
+                            Hide
+                          </button>
+                        </div>
                       ) : (
                         <button
                           type="button"
-                          onClick={() => setPeekVi(true)}
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 hover:text-[#00897B] dark:hover:text-emerald-400 transition-colors"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setPeekVi(true);
+                            setPopover((prev) => (prev ? { ...prev, pinned: true } : prev));
+                          }}
+                          className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-[#00897B] dark:hover:text-emerald-400 transition-colors"
                         >
                           <Eye className="w-3 h-3" />
                           <span>Show VI hint</span>

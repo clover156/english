@@ -2085,7 +2085,7 @@ const WEEK_306 = buildWeekLessons({
       dayNumber: 5,
       slug: 'checkpoint27-executive-capstone-briefing',
       title: { vi: 'Tổng hợp C1: Bài trình bày điều hành 2 phút không nhìn giấy', en: 'C1 Capstone: 2-Minute Unscripted Executive Briefing' },
-      subtitle: { vi: 'articulacy, conviction, culmination, command', en: 'Deliver a polished executive briefing uniting Tuần 297–305' },
+      subtitle: { vi: 'articulacy, conviction, culmination, command', en: 'Deliver a polished executive briefing uniting Weeks 297–305' },
       goal: {
         vi: 'Trình bày mạch lạc trong 1–2 phút kết nối đề xuất BLUF, góc nhìn khách hàng B2B, quản trị thay đổi và phong thái C1.',
         en: 'Deliver a 1–2 minute unscripted briefing weaving together BLUF proposals, B2B insights, change buy-in, and poise.',

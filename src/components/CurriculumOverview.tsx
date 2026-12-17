@@ -678,8 +678,11 @@ export const CurriculumOverview: React.FC<CurriculumOverviewProps> = ({
                           ) : (
                             <button
                               type="button"
-                              onClick={() => setReviewPeekVi(true)}
-                              className="inline-flex items-center gap-1 text-xs font-medium text-slate-400 hover:text-[#00897B] dark:hover:text-emerald-400 transition-colors"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setReviewPeekVi(true);
+                              }}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-[#00897B] dark:hover:text-emerald-400 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 rounded-md transition-colors"
                             >
                               <Eye className="w-3.5 h-3.5" />
                               <span>Show VI hint</span>
@@ -689,7 +692,7 @@ export const CurriculumOverview: React.FC<CurriculumOverviewProps> = ({
                         <div className="flex flex-wrap items-center gap-2 pt-0.5">
                           <p className="text-xs text-slate-600 dark:text-slate-400">
                             <InteractiveText text={activeReviewCard.item.exampleEn} />
-                            {languageMode !== 'en' && activeReviewCard.item.exampleVi
+                            {(languageMode !== 'en' || reviewPeekVi) && activeReviewCard.item.exampleVi
                               ? ` — ${activeReviewCard.item.exampleVi}`
                               : ''}
                           </p>

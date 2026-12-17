@@ -39,7 +39,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/hello.jpg',
     labelEn: 'Meeting Someone New',
     labelVi: 'Gặp gỡ & làm quen',
-    keywords: ['hello', 'nice to meet', 'introduce', 'introduction', 'greet', 'greeting', 'welcome', 'stranger', 'first time', 'small talk', 'làm quen', 'chào hỏi', 'giới thiệu'],
+    keywords: ['hello', 'nice to meet', 'introduce', 'introduction', 'greet', 'greeting', 'welcome', 'stranger', 'first time', 'small talk', 'handshake', 'làm quen', 'chào hỏi', 'giới thiệu'],
     contrastKey: 'cafe',
   },
   {
@@ -47,7 +47,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/cafe.jpg',
     labelEn: 'Coffee Shop & Catching Up',
     labelVi: 'Quán cà phê & trò chuyện',
-    keywords: ['coffee', 'latte', 'espresso', 'tea', 'cafe', 'café', 'coffee shop', 'barista', 'pastry', 'croissant', 'catch up', 'chat', 'hang out', 'drink', 'cà phê', 'trò chuyện', 'hẹn bạn'],
+    keywords: ['coffee', 'iced coffee', 'latte', 'cappuccino', 'espresso', 'tea', 'milk tea', 'cafe', 'café', 'coffee shop', 'barista', 'pastry', 'croissant', 'catch up', 'cup of coffee', 'cup of tea', 'smoothie', 'cà phê', 'trò chuyện', 'hẹn bạn'],
     contrastKey: 'office',
   },
   {
@@ -55,7 +55,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/food.jpg',
     labelEn: 'Dining Out & Ordering Meals',
     labelVi: 'Nhà hàng & ăn uống',
-    keywords: ['food', 'eat', 'lunch', 'dinner', 'breakfast', 'menu', 'order', 'restaurant', 'cook', 'meal', 'taste', 'dish', 'kitchen', 'reservation', 'table', 'allergic', 'recipe', 'ăn uống', 'nhà hàng', 'đặt bàn', 'món ăn'],
+    keywords: ['food', 'eat', 'lunch', 'dinner', 'breakfast', 'menu', 'order', 'restaurant', 'cook', 'cooked', 'cooking', 'meal', 'taste', 'dish', 'reservation', 'allergic', 'recipe', 'soup', 'salad', 'noodles', 'rice', 'pizza', 'burger', 'chicken', 'waiter', 'hungry', 'delicious', 'bakery', 'bread', 'cake', 'ăn uống', 'nhà hàng', 'đặt bàn', 'món ăn'],
     contrastKey: 'cafe',
   },
   {
@@ -63,15 +63,15 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/routine.jpg',
     labelEn: 'Daily Routine & Schedule',
     labelVi: 'Nhịp sinh hoạt hằng ngày',
-    keywords: ['morning', 'wake up', 'sleep', 'routine', 'schedule', 'habit', 'daily life', 'daily routine', 'commute', 'clock', 'alarm', 'balance', 'time management', 'đời sống', 'hằng ngày', 'sinh hoạt', 'lịch trình'],
+    keywords: ['morning', 'wake up', 'woke up', 'brush my teeth', 'routine', 'schedule', 'habit', 'daily life', 'daily routine', 'commute', 'alarm', 'time management', 'every morning', 'đời sống', 'hằng ngày', 'sinh hoạt', 'lịch trình'],
     contrastKey: 'hobbies',
   },
   {
     key: 'shopping',
     src: '/assets/lessons/shopping.jpg',
-    labelEn: 'Shopping & Smart Choices',
-    labelVi: 'Mua sắm & chọn lựa',
-    keywords: ['buy', 'shopping', 'shop', 'price', 'discount', 'store', 'market', 'size', 'receipt', 'refund', 'groceries', 'supermarket', 'clothes', 'gift', 'mua sắm', 'giá cả', 'siêu thị'],
+    labelEn: 'Shopping & Store',
+    labelVi: 'Mua sắm & cửa hàng',
+    keywords: ['buy', 'bought', 'shopping', 'shop', 'price', 'discount', 'store', 'market', 'size', 'receipt', 'refund', 'groceries', 'supermarket', 'clothes', 'jacket', 'shirt', 'shoes', 'dress', 'mall', 'cashier', 'fitting room', 'gift', 'sale', 'checkout', 'mua sắm', 'giá cả', 'siêu thị'],
     contrastKey: 'finance',
   },
   {
@@ -79,7 +79,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/finance.jpg',
     labelEn: 'Budgeting & Personal Finance',
     labelVi: 'Tài chính & quản lý ngân sách',
-    keywords: ['budget', 'salary', 'bank', 'banking', 'savings', 'invest', 'investment', 'invoice', 'tax', 'expense', 'cost', 'pay', 'cash', 'card', 'spend', 'money', 'bill', 'utility', 'compensation', 'economy', 'ngân sách', 'tài chính', 'tiết kiệm', 'lương', 'hóa đơn'],
+    keywords: ['budget', 'salary', 'bank', 'banking', 'savings', 'invest', 'investment', 'invoice', 'tax', 'expense', 'cost', 'cash', 'credit card', 'spend', 'money', 'bill', 'utility', 'compensation', 'economy', 'ngân sách', 'tài chính', 'tiết kiệm', 'lương', 'hóa đơn'],
     contrastKey: 'shopping',
   },
   {
@@ -87,7 +87,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/airport.jpg',
     labelEn: 'Airport & International Travel',
     labelVi: 'Sân bay & chuyến bay',
-    keywords: ['airport', 'flight', 'boarding', 'gate', 'passport', 'luggage', 'suitcase', 'check-in', 'baggage', 'airline', 'customs', 'departure', 'arrival', 'rebook', 'connecting flight', 'sân bay', 'chuyến bay', 'hành lý', 'hộ chiếu'],
+    keywords: ['airport', 'flight', 'boarding', 'boarding pass', 'gate', 'passport', 'luggage', 'suitcase', 'check-in', 'baggage', 'airline', 'customs', 'departure', 'arrival', 'rebook', 'connecting flight', 'airplane', 'plane', 'sân bay', 'chuyến bay', 'hành lý', 'hộ chiếu'],
     contrastKey: 'directions',
   },
   {
@@ -95,7 +95,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/directions.jpg',
     labelEn: 'City Streets & Getting Around',
     labelVi: 'Đi lại & khám phá phố phường',
-    keywords: ['street', 'bus', 'train', 'hotel', 'map', 'turn left', 'turn right', 'directions', 'station', 'travel', 'trip', 'traffic', 'route', 'subway', 'metro', 'sightseeing', 'du lịch', 'đi lại', 'chỉ đường', 'khách sạn'],
+    keywords: ['street', 'bus', 'train', 'hotel', 'map', 'turn left', 'turn right', 'directions', 'station', 'travel', 'trip', 'traffic', 'route', 'subway', 'metro', 'sightseeing', 'taxi', 'bicycle', 'crosswalk', 'bridge', 'museum', 'downtown', 'district', 'avenue', 'du lịch', 'đi lại', 'chỉ đường', 'khách sạn'],
     contrastKey: 'airport',
   },
   {
@@ -103,7 +103,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/health.jpg',
     labelEn: 'Health & Clinic Visit',
     labelVi: 'Sức khỏe & khám bệnh',
-    keywords: ['doctor', 'clinic', 'hospital', 'health', 'healthy', 'sick', 'fever', 'headache', 'medicine', 'pharmacy', 'symptom', 'appointment', 'checkup', 'exercise', 'stress', 'mental health', 'sức khỏe', 'bác sĩ', 'khám bệnh', 'thuốc'],
+    keywords: ['doctor', 'clinic', 'hospital', 'dentist', 'nurse', 'health', 'healthy', 'sick', 'fever', 'headache', 'cough', 'sore throat', 'medicine', 'pharmacy', 'symptom', 'checkup', 'exercise', 'stress', 'mental health', 'vitamin', 'prescription', 'sức khỏe', 'bác sĩ', 'khám bệnh', 'thuốc'],
     contrastKey: 'routine',
   },
   {
@@ -111,15 +111,15 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/past.jpg',
     labelEn: 'Past Stories & Reflections',
     labelVi: 'Kỷ niệm & trải nghiệm đã qua',
-    keywords: ['yesterday', 'last week', 'last year', 'remember', 'memory', 'story', 'experience', 'history', 'used to', 'happened', 'childhood', 'nostalgia', 'kỷ niệm', 'quá khứ', 'trải nghiệm'],
+    keywords: ['memory', 'memories', 'childhood', 'photo album', 'old photos', 'nostalgia', 'years ago', 'used to', 'history', 'remember when', 'looking back', 'kỷ niệm', 'quá khứ', 'hồi nhỏ'],
     contrastKey: 'milestone',
   },
   {
     key: 'office',
     src: '/assets/lessons/office.jpg',
-    labelEn: 'Focused Desk & Remote Work',
-    labelVi: 'Làm việc độc lập tại bàn',
-    keywords: ['office', 'laptop', 'email', 'deadline', 'project', 'task', 'report', 'client', 'remote work', 'desk', 'document', 'draft', 'policy', 'memo', 'proposal', 'writing', 'async', 'báo cáo', 'văn phòng', 'công sở'],
+    labelEn: 'Office Desk & Computer Work',
+    labelVi: 'Bàn làm việc & công sở',
+    keywords: ['office', 'laptop', 'computer', 'email', 'deadline', 'project', 'task', 'report', 'client', 'remote work', 'desk', 'document', 'draft', 'policy', 'memo', 'proposal', 'async', 'workplace', 'coworker', 'colleague', 'worked', 'working', 'overtime', 'báo cáo', 'văn phòng', 'công sở'],
     contrastKey: 'meeting',
   },
   {
@@ -127,14 +127,14 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/phone.jpg',
     labelEn: 'Phone & Video Calls',
     labelVi: 'Gọi điện & trao đổi từ xa',
-    keywords: ['phone call', 'call', 'phone', 'message', 'text', 'zoom', 'video call', 'voice', 'signal', 'mute', 'ring', 'contact', 'hotline', 'gọi điện', 'tin nhắn'],
+    keywords: ['phone call', 'call', 'called', 'calling', 'phone', 'message', 'texted', 'zoom', 'video call', 'voicemail', 'signal', 'mute', 'ring', 'hotline', 'gọi điện', 'tin nhắn'],
     contrastKey: 'meeting',
   },
   {
     key: 'meeting',
     src: '/assets/lessons/meeting.jpg',
-    labelEn: 'Team Discussion & Alignment',
-    labelVi: 'Thảo luận trực tiếp cùng nhóm',
+    labelEn: 'Meeting Room & Team Talk',
+    labelVi: 'Phòng họp & thảo luận nhóm',
     keywords: ['meeting', 'team', 'agenda', 'discuss', 'discussion', 'agree', 'disagree', 'opinion', 'stakeholder', 'align', 'decision', 'assumption', 'blind spot', 'feedback', 'sync', 'negotiate', 'debate', 'consensus', 'cuộc họp', 'thảo luận', 'tranh luận'],
     contrastKey: 'office',
   },
@@ -143,7 +143,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/interview.jpg',
     labelEn: 'Job Interview & Career Talk',
     labelVi: 'Phỏng vấn & phát triển sự nghiệp',
-    keywords: ['interview', 'resume', 'cv', 'hire', 'hiring', 'candidate', 'recruiter', 'career', 'promotion', 'job', 'apply', 'strength', 'weakness', 'star', 'leadership', 'phỏng vấn', 'xin việc', 'sự nghiệp', 'thăng tiến'],
+    keywords: ['interview', 'resume', 'cv', 'hire', 'hiring', 'candidate', 'recruiter', 'career', 'promotion', 'job', 'apply', 'strength', 'weakness', 'leadership', 'phỏng vấn', 'xin việc', 'sự nghiệp', 'thăng tiến'],
     contrastKey: 'meeting',
   },
   {
@@ -151,7 +151,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/fix.jpg',
     labelEn: 'Handling an Unexpected Issue',
     labelVi: 'Xử lý sự cố phát sinh',
-    keywords: ['problem', 'issue', 'fix', 'bug', 'broken', 'delay', 'mistake', 'error', 'risk', 'solution', 'complaint', 'apologize', 'repair', 'urgent', 'backup', 'bottleneck', 'emergency', 'emergencies', 'unexpected', 'troubleshoot', 'sự cố', 'khẩn cấp', 'phàn nàn', 'bất ngờ'],
+    keywords: ['problem', 'issue', 'fix', 'bug', 'broken', 'delay', 'delayed', 'mistake', 'error', 'risk', 'solution', 'complaint', 'apologize', 'repair', 'urgent', 'backup', 'bottleneck', 'emergency', 'emergencies', 'unexpected', 'troubleshoot', 'sự cố', 'khẩn cấp', 'phàn nàn', 'bất ngờ'],
     contrastKey: 'directions',
   },
   {
@@ -159,7 +159,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/family.jpg',
     labelEn: 'Family & Close Friends',
     labelVi: 'Gia đình & bạn bè thân thiết',
-    keywords: ['family', 'parent', 'mother', 'father', 'sister', 'brother', 'friend', 'child', 'kid', 'wedding', 'birthday', 'party', 'relationship', 'support', 'gia đình', 'bạn bè'],
+    keywords: ['family', 'parent', 'parents', 'mother', 'father', 'mom', 'dad', 'sister', 'brother', 'grandma', 'grandpa', 'grandmother', 'grandfather', 'cousin', 'uncle', 'aunt', 'husband', 'wife', 'friend', 'friends', 'child', 'kid', 'wedding', 'birthday', 'party', 'relationship', 'gia đình', 'bạn bè'],
     contrastKey: 'home',
   },
   {
@@ -167,7 +167,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/home.jpg',
     labelEn: 'Home & Living Space',
     labelVi: 'Nhà cửa & không gian sống',
-    keywords: ['home', 'house', 'apartment', 'room', 'rent', 'neighbor', 'furniture', 'bedroom', 'living room', 'housing', 'nhà cửa', 'căn hộ', 'chỗ ở'],
+    keywords: ['home', 'at home', 'stay home', 'stayed home', 'house', 'apartment', 'studio', 'flat', 'room', 'rent', 'neighbor', 'neighborhood', 'furniture', 'sofa', 'couch', 'bed', 'bedroom', 'living room', 'kitchen', 'balcony', 'lamp', 'curtain', 'paintings', 'watched tv', 'housing', 'nhà cửa', 'căn hộ', 'chỗ ở'],
     contrastKey: 'directions',
   },
   {
@@ -175,7 +175,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/skills.jpg',
     labelEn: 'Learning, Study & Research',
     labelVi: 'Học tập, nghiên cứu & kỹ năng',
-    keywords: ['learn', 'study', 'skill', 'course', 'practice', 'book', 'read', 'research', 'training', 'mentor', 'data', 'academic', 'evidence', 'university', 'exam', 'học thuật', 'học tập', 'kỹ năng', 'nghiên cứu'],
+    keywords: ['learn', 'study', 'studying', 'skill', 'course', 'practice', 'book', 'read', 'reading', 'research', 'training', 'mentor', 'academic', 'evidence', 'university', 'exam', 'class', 'teacher', 'student', 'homework', 'library', 'notebook', 'english', 'học thuật', 'học tập', 'kỹ năng', 'nghiên cứu'],
     contrastKey: 'interview',
   },
   {
@@ -183,7 +183,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/hobbies.jpg',
     labelEn: 'Free Time & Weekend Park',
     labelVi: 'Thư giãn & sở thích cuối tuần',
-    keywords: ['hobby', 'hobbies', 'music', 'movie', 'sport', 'gym', 'weekend', 'relax', 'art', 'photo', 'game', 'guitar', 'park', 'picnic', 'sở thích', 'giải trí', 'cuối tuần'],
+    keywords: ['hobby', 'hobbies', 'music', 'movie', 'cinema', 'sport', 'gym', 'weekend', 'relax', 'art', 'photo', 'game', 'guitar', 'park', 'picnic', 'jogging', 'swimming', 'soccer', 'yoga', 'concert', 'garden', 'beach', 'sở thích', 'giải trí', 'cuối tuần'],
     contrastKey: 'routine',
   },
   {
@@ -199,15 +199,15 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/weather.jpg',
     labelEn: 'Weather & Outdoor Plans',
     labelVi: 'Thời tiết & hoạt động ngoài trời',
-    keywords: ['weather', 'rain', 'sunny', 'cold', 'hot', 'wind', 'season', 'climate', 'environment', 'outdoor', 'umbrella', 'storm', 'nature', 'green', 'thời tiết', 'khí hậu', 'môi trường'],
+    keywords: ['weather', 'rain', 'raining', 'sunny', 'cold', 'hot', 'wind', 'windy', 'snow', 'cloudy', 'humid', 'forecast', 'season', 'climate', 'environment', 'outdoor', 'umbrella', 'storm', 'nature', 'thời tiết', 'khí hậu', 'môi trường'],
     contrastKey: 'hobbies',
   },
   {
     key: 'milestone',
     src: '/assets/lessons/milestone.jpg',
-    labelEn: 'Planning Goals & Next Steps',
-    labelVi: 'Đặt mục tiêu & kế hoạch tiếp theo',
-    keywords: ['goal', 'plan', 'future', 'milestone', 'progress', 'achieve', 'success', 'vision', 'strategy', 'long-term', 'growth', 'priority', 'mục tiêu', 'kế hoạch', 'chiến lược'],
+    labelEn: 'Goals & Future Plans',
+    labelVi: 'Mục tiêu & kế hoạch',
+    keywords: ['goal', 'goals', 'plan', 'future', 'milestone', 'progress', 'achieve', 'success', 'vision', 'strategy', 'long-term', 'growth', 'priority', 'mục tiêu', 'kế hoạch', 'chiến lược'],
     contrastKey: 'past',
   },
 ];
@@ -733,10 +733,11 @@ export function buildNoteBlanks(
 // L1: SHORT AUDIO -> PICK 1 OF 3 DISTINCT VISUAL CARDS / PHOTOS
 // ============================================================
 export interface VisualFactCard {
-  kind: 'time' | 'price' | 'calendar';
+  kind: 'time' | 'price' | 'calendar' | 'quantity' | 'place';
   headline: string;
   subEn: string;
   subVi: string;
+  iconKey?: string;
   hour?: number;
   minute?: number;
   accent: 'teal' | 'amber' | 'sky' | 'rose' | 'violet';
@@ -771,6 +772,108 @@ const WEEKDAYS_LIST = [
   { en: 'Sunday', short: 'SUN', vi: 'Chủ Nhật' },
 ];
 
+const WORD_NUMBERS: Record<string, number> = {
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  twelve: 12,
+  fifteen: 15,
+  twenty: 20,
+  thirty: 30,
+};
+
+const ORDINAL_FLOORS: Record<string, { num: number; en: string; vi: string }> = {
+  first: { num: 1, en: '1st floor', vi: 'Tầng 1' },
+  '1st': { num: 1, en: '1st floor', vi: 'Tầng 1' },
+  second: { num: 2, en: '2nd floor', vi: 'Tầng 2' },
+  '2nd': { num: 2, en: '2nd floor', vi: 'Tầng 2' },
+  third: { num: 3, en: '3rd floor', vi: 'Tầng 3' },
+  '3rd': { num: 3, en: '3rd floor', vi: 'Tầng 3' },
+  fourth: { num: 4, en: '4th floor', vi: 'Tầng 4' },
+  '4th': { num: 4, en: '4th floor', vi: 'Tầng 4' },
+  fifth: { num: 5, en: '5th floor', vi: 'Tầng 5' },
+  '5th': { num: 5, en: '5th floor', vi: 'Tầng 5' },
+  sixth: { num: 6, en: '6th floor', vi: 'Tầng 6' },
+  '6th': { num: 6, en: '6th floor', vi: 'Tầng 6' },
+  seventh: { num: 7, en: '7th floor', vi: 'Tầng 7' },
+  '7th': { num: 7, en: '7th floor', vi: 'Tầng 7' },
+  eighth: { num: 8, en: '8th floor', vi: 'Tầng 8' },
+  '8th': { num: 8, en: '8th floor', vi: 'Tầng 8' },
+  ninth: { num: 9, en: '9th floor', vi: 'Tầng 9' },
+  '9th': { num: 9, en: '9th floor', vi: 'Tầng 9' },
+  tenth: { num: 10, en: '10th floor', vi: 'Tầng 10' },
+  '10th': { num: 10, en: '10th floor', vi: 'Tầng 10' },
+};
+
+interface WayfindingPlaceDef {
+  id: string;
+  group: 'office' | 'city';
+  patterns: RegExp[];
+  headline: string;
+  labelEn: string;
+  labelVi: string;
+  subEn: string;
+  subVi: string;
+}
+
+const WAYFINDING_PLACES: WayfindingPlaceDef[] = [
+  // Office / Building facilities
+  { id: 'meeting_room', group: 'office', patterns: [/\bmeeting room\b/i, /\bconference room\b/i, /\bboardroom\b/i], headline: 'Meeting Room', labelEn: 'Meeting Room', labelVi: 'Phòng họp', subEn: 'Office sign', subVi: 'Biển chỉ dẫn văn phòng' },
+  { id: 'restroom', group: 'office', patterns: [/\brestroom\b/i, /\bwashroom\b/i, /\bbathroom\b/i, /\btoilet\b/i], headline: 'Restroom', labelEn: 'Restroom', labelVi: 'Nhà vệ sinh', subEn: 'Office sign', subVi: 'Biển chỉ dẫn văn phòng' },
+  { id: 'reception', group: 'office', patterns: [/\breception(?:\s+desk)?\b/i, /\bfront desk\b/i], headline: 'Reception Desk', labelEn: 'Reception Desk', labelVi: 'Quầy lễ tân', subEn: 'Office sign', subVi: 'Biển chỉ dẫn văn phòng' },
+  { id: 'elevator', group: 'office', patterns: [/\belevator\b/i, /\blift\b/i], headline: 'Elevator', labelEn: 'Elevator / Lift', labelVi: 'Thang máy', subEn: 'Office sign', subVi: 'Biển chỉ dẫn văn phòng' },
+  { id: 'cafeteria', group: 'office', patterns: [/\bcafeteria\b/i, /\bbreak room\b/i, /\bpantry\b/i, /\bcanteen\b/i], headline: 'Break Room', labelEn: 'Cafeteria / Break Room', labelVi: 'Khu nghỉ & pantry', subEn: 'Office sign', subVi: 'Biển chỉ dẫn văn phòng' },
+  { id: 'lobby', group: 'office', patterns: [/\blobby\b/i, /\bmain entrance\b/i], headline: 'Main Lobby', labelEn: 'Main Lobby', labelVi: 'Sảnh chính', subEn: 'Office sign', subVi: 'Biển chỉ dẫn văn phòng' },
+  { id: 'printer', group: 'office', patterns: [/\bprinter(?:\s+room)?\b/i, /\bcopy room\b/i], headline: 'Print Area', labelEn: 'Printer / Copy Area', labelVi: 'Khu máy in', subEn: 'Office sign', subVi: 'Biển chỉ dẫn văn phòng' },
+  { id: 'exit', group: 'office', patterns: [/\bmain exit\b/i, /\bemergency exit\b/i, /\bparking(?:\s+lot|\s+garage)?\b/i], headline: 'Main Exit', labelEn: 'Exit / Parking', labelVi: 'Lối ra / Bãi xe', subEn: 'Office sign', subVi: 'Biển chỉ dẫn văn phòng' },
+  // City / Neighborhood landmarks
+  { id: 'pharmacy', group: 'city', patterns: [/\bpharmacy\b/i, /\bdrugstore\b/i], headline: 'Pharmacy', labelEn: 'Pharmacy', labelVi: 'Hiệu thuốc', subEn: 'Place sign', subVi: 'Địa điểm' },
+  { id: 'post_office', group: 'city', patterns: [/\bpost office\b/i], headline: 'Post Office', labelEn: 'Post Office', labelVi: 'Bưu điện', subEn: 'Place sign', subVi: 'Địa điểm' },
+  { id: 'train_station', group: 'city', patterns: [/\btrain station\b/i, /\bsubway station\b/i, /\bmetro station\b/i], headline: 'Train Station', labelEn: 'Train / Metro Station', labelVi: 'Nhà ga / Tàu điện', subEn: 'Place sign', subVi: 'Địa điểm' },
+  { id: 'bus_stop', group: 'city', patterns: [/\bbus stop\b/i, /\bbus station\b/i], headline: 'Bus Stop', labelEn: 'Bus Stop', labelVi: 'Trạm xe buýt', subEn: 'Place sign', subVi: 'Địa điểm' },
+  { id: 'library', group: 'city', patterns: [/\blibrary\b/i], headline: 'Library', labelEn: 'Public Library', labelVi: 'Thư viện', subEn: 'Place sign', subVi: 'Địa điểm' },
+  { id: 'bank', group: 'city', patterns: [/\bbank\b/i, /\batm\b/i], headline: 'Bank / ATM', labelEn: 'Bank / ATM', labelVi: 'Ngân hàng / ATM', subEn: 'Place sign', subVi: 'Địa điểm' },
+  { id: 'supermarket', group: 'city', patterns: [/\bsupermarket\b/i, /\bgrocery store\b/i], headline: 'Supermarket', labelEn: 'Supermarket', labelVi: 'Siêu thị', subEn: 'Place sign', subVi: 'Địa điểm' },
+  { id: 'bakery', group: 'city', patterns: [/\bbakery\b/i], headline: 'Bakery', labelEn: 'Bakery', labelVi: 'Tiệm bánh', subEn: 'Place sign', subVi: 'Địa điểm' },
+];
+
+function findMatchingWayfindingPlaces(text: string): WayfindingPlaceDef[] {
+  return WAYFINDING_PLACES.filter((p) => p.patterns.some((re) => re.test(text)));
+}
+
+function detectFactVisualKind(text: string): VisualFactCard['kind'] | null {
+  if (
+    /\b(1[0-2]|0?[1-9]):([0-5]\d)\s*(a\.?m\.?|p\.?m\.?)?\b/i.test(text) ||
+    /\b(1[0-2]|[1-9])\s*(a\.?m\.?|p\.?m\.?)(?!\w)/i.test(text) ||
+    /\b(1[0-2]|[1-9])\s*o['’]?clock\b/i.test(text) ||
+    /\bfrom\s+(1[0-2]|[1-9])\s+to\s+(1[0-2]|[1-9])\b/i.test(text)
+  ) {
+    return 'time';
+  }
+  if (/([$£€])\s*(\d+(?:\.\d{1,2})?)/.test(text) || /\b(\d{1,4})\s*(dollars?|euros?|pounds?)\b/i.test(text)) {
+    return 'price';
+  }
+  if (WEEKDAYS_LIST.some((d) => new RegExp(`\\b${d.en}\\b`, 'i').test(text))) {
+    return 'calendar';
+  }
+  if (
+    /\b(first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th|sixth|6th|seventh|7th|eighth|8th|ninth|9th|tenth|10th)\s+floor\b/i.test(text) ||
+    /\b(\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty)\s+(minutes?|hours?|days?|weeks?|plants?|paintings?|bedrooms?|rooms?|chairs?|cups?|tickets?|people|books?|blocks?)\b/i.test(text)
+  ) {
+    return 'quantity';
+  }
+  if (findMatchingWayfindingPlaces(text).length > 0) {
+    return 'place';
+  }
+  return null;
+}
+
 function tryBuildFactVisualItem(
   text: string,
   speaker: 'A' | 'B',
@@ -778,16 +881,96 @@ function tryBuildFactVisualItem(
   idx: number,
   usedFactKinds: Set<string>
 ): PhotoListeningItem | null {
-  // 1. Concrete clock time (e.g., "7:30", "8:15 AM", "9 o'clock")
+  // 1. Concrete clock time (e.g., "7:30", "5 p.m.", "9 o'clock", "from 8 to 5")
   if (!usedFactKinds.has('time')) {
-    const colonMatch = /\b(1[0-2]|0?[1-9]):([0-5]\d)\s*(a\.?m\.?|p\.?m\.?)?\b/i.exec(text);
-    const oclockMatch = !colonMatch
+    const colonMatch = /\b(1[0-2]|0?[1-9]):([0-5]\d)\s*(a\.?m\.?|p\.?m\.?)?(?!\w)/i.exec(text);
+    const ampmMatch = !colonMatch
+      ? /\b(1[0-2]|[1-9])\s*(a\.?m\.?|p\.?m\.?)(?!\w)/i.exec(text)
+      : null;
+    const oclockMatch = !colonMatch && !ampmMatch
       ? /\b(1[0-2]|[1-9])\s*o['’]?clock\b/i.exec(text)
       : null;
-    if (colonMatch || oclockMatch) {
-      const hour = Number(colonMatch ? colonMatch[1] : oclockMatch![1]);
+    const rangeMatch = !colonMatch && !ampmMatch && !oclockMatch
+      ? /\bfrom\s+(1[0-2]|[1-9])\s+to\s+(1[0-2]|[1-9])\b/i.exec(text)
+      : null;
+
+    if (rangeMatch) {
+      const startH = Number(rangeMatch[1]);
+      const endH = Number(rangeMatch[2]);
+      const fmtRange = (s: number, e: number) => `${s}:00 – ${e}:00`;
+      const alt1S = (startH % 11) + 1;
+      const alt1E = (endH % 11) + 1;
+      const alt2S = startH > 2 ? startH - 1 : startH + 2;
+      const alt2E = endH > 2 ? endH - 1 : endH + 2;
+      usedFactKinds.add('time');
+      const rawOptions: PhotoListeningOption[] = [
+        {
+          id: `opt-range-ok-${idx}`,
+          src: '',
+          labelEn: fmtRange(startH, endH),
+          labelVi: `Từ ${startH} giờ đến ${endH} giờ`,
+          isCorrect: true,
+          visualCard: {
+            kind: 'time',
+            headline: fmtRange(startH, endH),
+            subEn: 'Time span',
+            subVi: 'Khung giờ',
+            hour: startH,
+            minute: 0,
+            accent: 'teal',
+          },
+        },
+        {
+          id: `opt-range-d1-${idx}`,
+          src: '',
+          labelEn: fmtRange(alt1S, alt1E),
+          labelVi: `Từ ${alt1S} giờ đến ${alt1E} giờ`,
+          isCorrect: false,
+          visualCard: {
+            kind: 'time',
+            headline: fmtRange(alt1S, alt1E),
+            subEn: 'Time span',
+            subVi: 'Khung giờ',
+            hour: alt1S,
+            minute: 0,
+            accent: 'sky',
+          },
+        },
+        {
+          id: `opt-range-d2-${idx}`,
+          src: '',
+          labelEn: fmtRange(alt2S, alt2E),
+          labelVi: `Từ ${alt2S} giờ đến ${alt2E} giờ`,
+          isCorrect: false,
+          visualCard: {
+            kind: 'time',
+            headline: fmtRange(alt2S, alt2E),
+            subEn: 'Time span',
+            subVi: 'Khung giờ',
+            hour: alt2S,
+            minute: 0,
+            accent: 'amber',
+          },
+        },
+      ];
+      return {
+        id: `${lessonId}-l1-${idx}`,
+        index: idx + 1,
+        audioText: text,
+        speaker,
+        questionEn: 'What exact time schedule is mentioned in the clip?',
+        questionVi: 'Khung giờ chính xác nào được nhắc tới trong đoạn nghe?',
+        options: deterministicShuffle(rawOptions, `${lessonId}-l1-range-${idx}`),
+      };
+    }
+
+    if (colonMatch || ampmMatch || oclockMatch) {
+      const hour = Number(
+        colonMatch ? colonMatch[1] : ampmMatch ? ampmMatch[1] : oclockMatch![1]
+      );
       const minute = colonMatch ? Number(colonMatch[2]) : 0;
-      const meridiem = colonMatch?.[3] ? ` ${colonMatch[3].replace(/\./g, '').toUpperCase()}` : '';
+      const rawMeridiem = colonMatch?.[3] || ampmMatch?.[2] || '';
+      const meridiem = rawMeridiem ? ` ${rawMeridiem.replace(/\./g, '').toUpperCase()}` : '';
       const fmt = (h: number, m: number) =>
         `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}${meridiem}`;
       const alt1H = (hour % 12) + 1;
@@ -933,7 +1116,7 @@ function tryBuildFactVisualItem(
     }
   }
 
-  // 3. Concrete day of the week (e.g., "Friday", "Tuesday")
+  // 3. Concrete day of the week (e.g., "Friday", "Saturday")
   if (!usedFactKinds.has('calendar')) {
     const dayIdx = WEEKDAYS_LIST.findIndex((d) =>
       new RegExp(`\\b${d.en}\\b`, 'i').test(text)
@@ -999,6 +1182,256 @@ function tryBuildFactVisualItem(
     }
   }
 
+  // 4. Concrete floor, duration, or countable quantity (e.g., "fifth floor", "15 minutes", "five green plants")
+  if (!usedFactKinds.has('quantity')) {
+    const floorMatch =
+      /\b(first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th|sixth|6th|seventh|7th|eighth|8th|ninth|9th|tenth|10th)\s+floor\b/i.exec(
+        text
+      );
+    if (floorMatch) {
+      const floorInfo = ORDINAL_FLOORS[floorMatch[1].toLowerCase()];
+      if (floorInfo) {
+        const d1Num = floorInfo.num >= 8 ? floorInfo.num - 3 : floorInfo.num + 3;
+        const d2Num = floorInfo.num <= 2 ? floorInfo.num + 5 : floorInfo.num - 2;
+        const ordSuffix = (n: number) =>
+          n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`;
+        usedFactKinds.add('quantity');
+        const rawOptions: PhotoListeningOption[] = [
+          {
+            id: `opt-qty-ok-${idx}`,
+            src: '',
+            labelEn: floorInfo.en,
+            labelVi: floorInfo.vi,
+            isCorrect: true,
+            visualCard: {
+              kind: 'quantity',
+              headline: `${floorInfo.num}F`,
+              subEn: 'Floor level',
+              subVi: 'Số tầng',
+              accent: 'teal',
+            },
+          },
+          {
+            id: `opt-qty-d1-${idx}`,
+            src: '',
+            labelEn: `${ordSuffix(d1Num)} floor`,
+            labelVi: `Tầng ${d1Num}`,
+            isCorrect: false,
+            visualCard: {
+              kind: 'quantity',
+              headline: `${d1Num}F`,
+              subEn: 'Floor level',
+              subVi: 'Số tầng',
+              accent: 'sky',
+            },
+          },
+          {
+            id: `opt-qty-d2-${idx}`,
+            src: '',
+            labelEn: `${ordSuffix(d2Num)} floor`,
+            labelVi: `Tầng ${d2Num}`,
+            isCorrect: false,
+            visualCard: {
+              kind: 'quantity',
+              headline: `${d2Num}F`,
+              subEn: 'Floor level',
+              subVi: 'Số tầng',
+              accent: 'amber',
+            },
+          },
+        ];
+        return {
+          id: `${lessonId}-l1-${idx}`,
+          index: idx + 1,
+          audioText: text,
+          speaker,
+          questionEn: 'Which floor is mentioned in the clip?',
+          questionVi: 'Người nói nhắc tới tầng mấy?',
+          options: deterministicShuffle(rawOptions, `${lessonId}-l1-floor-${idx}`),
+        };
+      }
+    }
+
+    const qtyMatch =
+      /\b(\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty)\s+(?:[a-z]+\s+)?(minutes?|hours?|days?|weeks?|plants?|paintings?|bedrooms?|rooms?|chairs?|cups?|tickets?|people|books?|blocks?)\b/i.exec(
+        text
+      );
+    if (qtyMatch) {
+      const rawNum = qtyMatch[1].toLowerCase();
+      const num = /^\d+$/.test(rawNum) ? Number(rawNum) : WORD_NUMBERS[rawNum];
+      const unitRaw = qtyMatch[2].toLowerCase();
+      if (num && num >= 2 && num <= 90) {
+        const unitMap: Record<string, { en: string; vi: string; short: string }> = {
+          minute: { en: 'minutes', vi: 'phút', short: 'min' },
+          minutes: { en: 'minutes', vi: 'phút', short: 'min' },
+          hour: { en: 'hours', vi: 'giờ', short: 'hrs' },
+          hours: { en: 'hours', vi: 'giờ', short: 'hrs' },
+          day: { en: 'days', vi: 'ngày', short: 'days' },
+          days: { en: 'days', vi: 'ngày', short: 'days' },
+          week: { en: 'weeks', vi: 'tuần', short: 'wks' },
+          weeks: { en: 'weeks', vi: 'tuần', short: 'wks' },
+          plant: { en: 'plants', vi: 'chậu cây', short: 'plants' },
+          plants: { en: 'plants', vi: 'chậu cây', short: 'plants' },
+          painting: { en: 'paintings', vi: 'bức tranh', short: 'art' },
+          paintings: { en: 'paintings', vi: 'bức tranh', short: 'art' },
+          bedroom: { en: 'bedrooms', vi: 'phòng ngủ', short: 'rooms' },
+          bedrooms: { en: 'bedrooms', vi: 'phòng ngủ', short: 'rooms' },
+          room: { en: 'rooms', vi: 'phòng', short: 'rooms' },
+          rooms: { en: 'rooms', vi: 'phòng', short: 'rooms' },
+          chair: { en: 'chairs', vi: 'chiếc ghế', short: 'chairs' },
+          chairs: { en: 'chairs', vi: 'chiếc ghế', short: 'chairs' },
+          cup: { en: 'cups', vi: 'ly / cốc', short: 'cups' },
+          cups: { en: 'cups', vi: 'ly / cốc', short: 'cups' },
+          ticket: { en: 'tickets', vi: 'vé', short: 'tickets' },
+          tickets: { en: 'tickets', vi: 'vé', short: 'tickets' },
+          people: { en: 'people', vi: 'người', short: 'people' },
+          book: { en: 'books', vi: 'cuốn sách', short: 'books' },
+          books: { en: 'books', vi: 'cuốn sách', short: 'books' },
+          block: { en: 'blocks', vi: 'dãy phố', short: 'blocks' },
+          blocks: { en: 'blocks', vi: 'dãy phố', short: 'blocks' },
+        };
+        const unit = unitMap[unitRaw];
+        if (unit) {
+          const delta = num >= 15 ? 10 : num >= 6 ? 3 : 2;
+          const d1 = num + delta;
+          const d2 = num > delta ? num - delta : num + delta * 2;
+          usedFactKinds.add('quantity');
+          const rawOptions: PhotoListeningOption[] = [
+            {
+              id: `opt-cnt-ok-${idx}`,
+              src: '',
+              labelEn: `${num} ${unit.en}`,
+              labelVi: `${num} ${unit.vi}`,
+              isCorrect: true,
+              visualCard: {
+                kind: 'quantity',
+                headline: `${num} ${unit.short}`,
+                subEn: 'Exact detail',
+                subVi: 'Số lượng / thời lượng',
+                accent: 'teal',
+              },
+            },
+            {
+              id: `opt-cnt-d1-${idx}`,
+              src: '',
+              labelEn: `${d1} ${unit.en}`,
+              labelVi: `${d1} ${unit.vi}`,
+              isCorrect: false,
+              visualCard: {
+                kind: 'quantity',
+                headline: `${d1} ${unit.short}`,
+                subEn: 'Exact detail',
+                subVi: 'Số lượng / thời lượng',
+                accent: 'sky',
+              },
+            },
+            {
+              id: `opt-cnt-d2-${idx}`,
+              src: '',
+              labelEn: `${d2} ${unit.en}`,
+              labelVi: `${d2} ${unit.vi}`,
+              isCorrect: false,
+              visualCard: {
+                kind: 'quantity',
+                headline: `${d2} ${unit.short}`,
+                subEn: 'Exact detail',
+                subVi: 'Số lượng / thời lượng',
+                accent: 'amber',
+              },
+            },
+          ];
+          return {
+            id: `${lessonId}-l1-${idx}`,
+            index: idx + 1,
+            audioText: text,
+            speaker,
+            questionEn: 'What exact number or duration is mentioned?',
+            questionVi: 'Số lượng hoặc thời lượng chính xác nào được nhắc tới?',
+            options: deterministicShuffle(rawOptions, `${lessonId}-l1-cnt-${idx}`),
+          };
+        }
+      }
+    }
+  }
+
+  // 5. Concrete office room or neighborhood place (e.g., "where is the meeting room?", "next to the pharmacy")
+  {
+    const matchedPlaces = findMatchingWayfindingPlaces(text);
+    const target = matchedPlaces.find((p) => !usedFactKinds.has(`place:${p.id}`));
+    if (target) {
+      const matchedIds = new Set(matchedPlaces.map((p) => p.id));
+      const sameGroupPool = deterministicShuffle(
+        WAYFINDING_PLACES.filter((p) => p.group === target.group && !matchedIds.has(p.id)),
+        `${lessonId}-l1-place-pool-${idx}`
+      );
+      if (sameGroupPool.length >= 2) {
+        usedFactKinds.add(`place:${target.id}`);
+        const isAskingWhere = /\bwhere\s+(is|are|can)\b|\blooking\s+for\b|\bfind\s+the\b/i.test(text);
+        const [d1, d2] = sameGroupPool;
+        const rawOptions: PhotoListeningOption[] = [
+          {
+            id: `opt-place-ok-${idx}`,
+            src: '',
+            labelEn: target.labelEn,
+            labelVi: target.labelVi,
+            isCorrect: true,
+            visualCard: {
+              kind: 'place',
+              iconKey: target.id,
+              headline: target.headline,
+              subEn: target.subEn,
+              subVi: target.subVi,
+              accent: 'teal',
+            },
+          },
+          {
+            id: `opt-place-d1-${idx}`,
+            src: '',
+            labelEn: d1.labelEn,
+            labelVi: d1.labelVi,
+            isCorrect: false,
+            visualCard: {
+              kind: 'place',
+              iconKey: d1.id,
+              headline: d1.headline,
+              subEn: d1.subEn,
+              subVi: d1.subVi,
+              accent: 'sky',
+            },
+          },
+          {
+            id: `opt-place-d2-${idx}`,
+            src: '',
+            labelEn: d2.labelEn,
+            labelVi: d2.labelVi,
+            isCorrect: false,
+            visualCard: {
+              kind: 'place',
+              iconKey: d2.id,
+              headline: d2.headline,
+              subEn: d2.subEn,
+              subVi: d2.subVi,
+              accent: 'amber',
+            },
+          },
+        ];
+        return {
+          id: `${lessonId}-l1-${idx}`,
+          index: idx + 1,
+          audioText: text,
+          speaker,
+          questionEn: isAskingWhere
+            ? 'Which room or place is the speaker asking about?'
+            : 'Which room or place is mentioned in the clip?',
+          questionVi: isAskingWhere
+            ? 'Người nói đang hỏi đường tới phòng hoặc địa điểm nào?'
+            : 'Phòng hoặc địa điểm nào được nhắc tới trong đoạn nghe?',
+          options: deterministicShuffle(rawOptions, `${lessonId}-l1-place-${idx}`),
+        };
+      }
+    }
+  }
+
   return null;
 }
 
@@ -1017,30 +1450,133 @@ const L1_PHOTO_PROMPTS = [
   },
 ];
 
+// Curated 100% scene-locked clips used ONLY when a lesson has fewer than 3 strictly-matched visual/fact clips,
+// guaranteeing that EVERY L1 photo question has unmistakable visual proof in the audio.
+const CURATED_L1_SCENE_CLIPS: Record<SceneAsset['key'], { simple: string; natural: string }> = {
+  hello: {
+    simple: 'Hi, nice to meet you! My name is Anna, and this is my first day here.',
+    natural: 'Hello, it is great to finally meet you in person. Let me introduce myself briefly.',
+  },
+  cafe: {
+    simple: 'Could I have an iced coffee and a small pastry, please?',
+    natural: 'Let us grab a latte at the coffee shop downstairs and catch up for twenty minutes.',
+  },
+  food: {
+    simple: 'Excuse me, could we see the dinner menu and order some soup?',
+    natural: 'We booked a table at the restaurant for dinner, and the chef recommended the grilled fish.',
+  },
+  routine: {
+    simple: 'I wake up early every morning, brush my teeth, and follow my daily routine.',
+    natural: 'Keeping a consistent morning routine helps me stay focused before my commute begins.',
+  },
+  shopping: {
+    simple: 'Excuse me, do you have this jacket in a medium size?',
+    natural: 'I want to check the discount and keep the receipt in case I need a refund at the store.',
+  },
+  finance: {
+    simple: 'I check my monthly budget and save money in the bank every week.',
+    natural: 'Before approving the invoice, let us review our monthly expenses and savings budget.',
+  },
+  airport: {
+    simple: 'Please show your passport and boarding pass at the airport gate.',
+    natural: 'Our international flight starts boarding in twenty minutes, so let us drop off our luggage.',
+  },
+  directions: {
+    simple: 'Go straight down this street and turn left near the bus station.',
+    natural: 'Take the subway two stops downtown, then follow the map right outside the station.',
+  },
+  health: {
+    simple: 'I have a fever and a headache, so I am visiting the doctor at the clinic.',
+    natural: 'The doctor checked my symptoms at the clinic and told me to take this medicine after meals.',
+  },
+  past: {
+    simple: 'Look at these old photos from my childhood; they bring back warm memories.',
+    natural: 'Looking back through our old photo album always reminds me of those unforgettable childhood stories.',
+  },
+  office: {
+    simple: 'I am sitting at my desk with my laptop to finish the weekly report.',
+    natural: 'I need an hour of quiet desk time on my laptop to finalize the client report before the deadline.',
+  },
+  phone: {
+    simple: 'Can I call you on the phone later or send you a quick message?',
+    natural: 'Sorry, your voice is breaking up on this video call — let me ring your phone directly.',
+  },
+  meeting: {
+    simple: 'Our team is having a meeting to share ideas and make a decision.',
+    natural: 'Let us walk through the meeting agenda together so all stakeholders align on the decision.',
+  },
+  interview: {
+    simple: 'Thank you for coming to the job interview today; please tell me about your experience.',
+    natural: 'The recruiter reviewed my resume carefully and asked about my biggest career strength.',
+  },
+  fix: {
+    simple: 'We have a small problem with the broken printer, so let us fix it quickly.',
+    natural: 'An unexpected technical issue delayed the delivery, so we activated our backup solution.',
+  },
+  family: {
+    simple: 'On Sunday, I had a warm dinner with my parents, sister, and brother.',
+    natural: 'My whole family gathered for my grandmother’s birthday dinner and shared lots of laughs.',
+  },
+  home: {
+    simple: 'My apartment has a bright living room, a comfortable sofa, and a sunny balcony.',
+    natural: 'I stayed home all afternoon to tidy the living room and rearrange the furniture near the window.',
+  },
+  skills: {
+    simple: 'I study English at the library and write new words in my notebook.',
+    natural: 'I signed up for an online course and spend an hour studying research notes every evening.',
+  },
+  hobbies: {
+    simple: 'On the weekend, I like to relax in the park and listen to music.',
+    natural: 'Whenever the weather is nice, I spend my free time jogging in the park or playing guitar.',
+  },
+  live: {
+    simple: 'She is standing on stage to give a short presentation to the audience.',
+    natural: 'He walked onto the stage with clear slides and delivered a confident keynote presentation.',
+  },
+  weather: {
+    simple: 'It is raining heavily outside today, so please remember to take an umbrella.',
+    natural: 'The weather forecast predicts a sudden storm this afternoon, so we should move our outdoor plans.',
+  },
+  milestone: {
+    simple: 'My main goal this year is to follow my study plan and track my progress.',
+    natural: 'Setting clear quarterly milestones helps us measure our long-term growth and stay on strategy.',
+  },
+};
+
+interface AnalyzedL1Candidate {
+  text: string;
+  speaker: 'A' | 'B';
+  factKind: VisualFactCard['kind'] | null;
+  topScene: SceneAsset | null;
+  topScore: number;
+  matchedSceneKeys: Set<SceneAsset['key']>;
+}
+
 export function buildPhotoListening(lesson: LessonDay): PhotoListeningItem[] {
   const lessonScene = getLessonScene(lesson);
-  const sources: Array<{ text: string; speaker: 'A' | 'B'; clueEn?: string; clueVi?: string }> = [];
+  const isSimpleLevel = lesson.weekNumber <= 80;
+  const rawSources: Array<{ text: string; speaker: 'A' | 'B' }> = [];
 
   for (const block of lesson.audioScript) {
     if (block.text.trim().split(/\s+/).length >= 4) {
-      sources.push({ text: block.text.trim(), speaker: block.speaker });
+      rawSources.push({ text: block.text.trim(), speaker: block.speaker });
     }
   }
   for (const v of lesson.vocab) {
-    if (v.exampleEn && v.exampleEn.split(/\s+/).length >= 4) {
-      sources.push({
-        text: v.exampleEn.trim(),
-        speaker: 'A',
-        clueEn: v.word,
-        clueVi: v.meaningVi.split(/[;(]/)[0].trim(),
-      });
+    if (v.exampleEn && v.exampleEn.trim().split(/\s+/).length >= 4) {
+      rawSources.push({ text: v.exampleEn.trim(), speaker: 'A' });
+    }
+  }
+  for (const p of lesson.patterns) {
+    if (p.exampleEn && p.exampleEn.trim().split(/\s+/).length >= 4) {
+      rawSources.push({ text: p.exampleEn.trim(), speaker: 'B' });
     }
   }
 
-  // Deduplicate source clips and pick 3 varied clips across the lesson
-  const uniqueSources: typeof sources = [];
+  // Deduplicate source clips
+  const uniqueSources: typeof rawSources = [];
   const seenClipTexts = new Set<string>();
-  for (const s of sources) {
+  for (const s of rawSources) {
     const norm = s.text.toLowerCase();
     if (!seenClipTexts.has(norm)) {
       seenClipTexts.add(norm);
@@ -1048,47 +1584,153 @@ export function buildPhotoListening(lesson: LessonDay): PhotoListeningItem[] {
     }
   }
 
-  // Prefer spreading across dialogue + vocab examples (not 3 back-to-back lines of the same 2-line greeting)
-  const pickedSources: typeof sources = [];
-  if (uniqueSources.length <= 3) {
-    pickedSources.push(...uniqueSources);
-  } else {
-    pickedSources.push(uniqueSources[0]);
-    const midIdx = Math.min(uniqueSources.length - 2, Math.max(1, Math.floor(uniqueSources.length / 2)));
-    pickedSources.push(uniqueSources[midIdx]);
-    pickedSources.push(uniqueSources[uniqueSources.length - 1]);
+  // PASS 1: Strictly analyze every clip on its OWN words (zero title fallback, zero unrelated scenes)
+  const analyzed: AnalyzedL1Candidate[] = uniqueSources.map((s) => {
+    const factKind = detectFactVisualKind(s.text);
+    const ranked = rankScenesForText(s.text, '');
+    const matched = ranked.filter((r) => r.score >= 2);
+    const matchedKeys = new Set<SceneAsset['key']>(matched.map((m) => m.scene.key));
+    return {
+      text: s.text,
+      speaker: s.speaker,
+      factKind,
+      topScene: matched[0]?.scene ?? null,
+      topScore: matched[0]?.score ?? 0,
+      matchedSceneKeys: matchedKeys,
+    };
+  });
+
+  // PASS 2: Pick up to 3 balanced, strictly-matched items (reserving correct scenes FIRST!)
+  type SelectedSlot =
+    | { kind: 'fact'; candidate: AnalyzedL1Candidate; factKind: VisualFactCard['kind'] }
+    | { kind: 'photo'; text: string; speaker: 'A' | 'B'; scene: SceneAsset; excludedKeys: Set<SceneAsset['key']> };
+
+  const selected: SelectedSlot[] = [];
+  const usedClipNorms = new Set<string>();
+  const reservedCorrectScenes = new Set<SceneAsset['key']>();
+  const usedFactKindsPreview = new Set<string>();
+
+  // 2a. First pick up to 1 strong photo match from the lesson's own clips
+  // (Skip clips asking about specific rooms/places — those render much more clearly as Wayfinding Place Cards in 2b)
+  const photoCandidates = [...analyzed]
+    .filter((c) => c.topScene !== null && c.factKind !== 'place')
+    .sort((a, b) => b.topScore - a.topScore);
+
+  for (const cand of photoCandidates) {
+    if (selected.length >= 1) break;
+    if (!cand.topScene) continue;
+    selected.push({
+      kind: 'photo',
+      text: cand.text,
+      speaker: cand.speaker,
+      scene: cand.topScene,
+      excludedKeys: cand.matchedSceneKeys,
+    });
+    usedClipNorms.add(cand.text.toLowerCase());
+    reservedCorrectScenes.add(cand.topScene.key);
   }
 
-  // CRITICAL: Track ALL scene keys used anywhere in L1 (correct answers AND distractors)
-  // so ZERO photos ever repeat across Q1, Q2, and Q3 on the same page!
-  const usedAnywhereKeys = new Set<SceneAsset['key']>();
-  const usedFactKinds = new Set<string>();
+  // 2b. Next pick up to 2 concrete Visual Fact Cards (time / price / calendar / quantity / place) from the lesson
+  for (const cand of analyzed) {
+    if (selected.length >= 3) break;
+    if (usedClipNorms.has(cand.text.toLowerCase())) continue;
+    if (!cand.factKind) continue;
+    if (cand.factKind === 'place') {
+      const targetPlace = findMatchingWayfindingPlaces(cand.text).find(
+        (p) => !usedFactKindsPreview.has(`place:${p.id}`)
+      );
+      if (!targetPlace) continue;
+      usedFactKindsPreview.add(`place:${targetPlace.id}`);
+      usedClipNorms.add(cand.text.toLowerCase());
+      selected.push({ kind: 'fact', candidate: cand, factKind: 'place' });
+    } else if (!usedFactKindsPreview.has(cand.factKind)) {
+      usedFactKindsPreview.add(cand.factKind);
+      usedClipNorms.add(cand.text.toLowerCase());
+      selected.push({ kind: 'fact', candidate: cand, factKind: cand.factKind });
+    }
+  }
 
-  return pickedSources.map((src, idx) => {
-    // First check if this clip has a concrete exam-style fact (clock time, price, day of week)
-    const factItem = tryBuildFactVisualItem(src.text, src.speaker, lesson.id, idx, usedFactKinds);
-    if (factItem) {
-      return factItem;
+  // 2c. Fill remaining slots with additional STRICT lesson photo matches (distinct unused scenes!)
+  for (const cand of photoCandidates) {
+    if (selected.length >= 3) break;
+    if (usedClipNorms.has(cand.text.toLowerCase())) continue;
+    if (!cand.topScene || reservedCorrectScenes.has(cand.topScene.key)) continue;
+    selected.push({
+      kind: 'photo',
+      text: cand.text,
+      speaker: cand.speaker,
+      scene: cand.topScene,
+      excludedKeys: cand.matchedSceneKeys,
+    });
+    usedClipNorms.add(cand.text.toLowerCase());
+    reservedCorrectScenes.add(cand.topScene.key);
+  }
+
+  // 2d. If the lesson's own sentences are abstract and yielded < 3 strict visual/fact items,
+  // fill remaining slot(s) with level-calibrated, 100% scene-locked mini-clips so NO photo is ever unrelated!
+  const curatedPoolKeys: SceneAsset['key'][] = [
+    ...(RELATED_SCENES[lessonScene.key] || []),
+    ...LOCAL_SCENES.map((s) => s.key),
+  ];
+  for (const sceneKey of curatedPoolKeys) {
+    if (selected.length >= 3) break;
+    if (reservedCorrectScenes.has(sceneKey)) continue;
+    const scene = SCENE_BY_KEY[sceneKey];
+    const clipSet = CURATED_L1_SCENE_CLIPS[sceneKey];
+    if (!scene || !clipSet) continue;
+    const clipText = isSimpleLevel ? clipSet.simple : clipSet.natural;
+    const matched = rankScenesForText(clipText, '').filter((r) => r.score >= 2);
+    selected.push({
+      kind: 'photo',
+      text: clipText,
+      speaker: selected.length % 2 === 0 ? 'A' : 'B',
+      scene,
+      excludedKeys: new Set<SceneAsset['key']>([scene.key, ...matched.map((m) => m.scene.key)]),
+    });
+    reservedCorrectScenes.add(scene.key);
+  }
+
+  // PASS 3: Build final 3 items with ZERO repeated photos and ZERO overlapping distractors!
+  const usedFactKinds = new Set<string>();
+  const usedAnywhereKeys = new Set<SceneAsset['key']>(reservedCorrectScenes);
+
+  return selected.slice(0, 3).map((slot, idx) => {
+    if (slot.kind === 'fact') {
+      const factItem = tryBuildFactVisualItem(
+        slot.candidate.text,
+        slot.candidate.speaker,
+        lesson.id,
+        idx,
+        usedFactKinds
+      );
+      if (factItem) return factItem;
     }
 
-    // Pick the sharpest UNUSED scene matching this specific clip
-    const fallbackPool = RELATED_SCENES[lessonScene.key] || LOCAL_SCENES.map((s) => s.key);
-    const fallbackKey =
-      fallbackPool.find((k) => !usedAnywhereKeys.has(k)) ||
-      LOCAL_SCENES.find((s) => !usedAnywhereKeys.has(s.key))?.key ||
-      lessonScene.key;
+    const photoSlot =
+      slot.kind === 'photo'
+        ? slot
+        : (() => {
+            const fallbackScene =
+              LOCAL_SCENES.find((s) => !usedAnywhereKeys.has(s.key)) || lessonScene;
+            usedAnywhereKeys.add(fallbackScene.key);
+            const clipSet = CURATED_L1_SCENE_CLIPS[fallbackScene.key];
+            return {
+              kind: 'photo' as const,
+              text: isSimpleLevel ? clipSet.simple : clipSet.natural,
+              speaker: 'A' as const,
+              scene: fallbackScene,
+              excludedKeys: new Set<SceneAsset['key']>([fallbackScene.key]),
+            };
+          })();
 
-    const matchedScene = detectSceneForText(
-      src.text,
-      fallbackKey,
-      idx === 0 ? `${lesson.title.en} ${lesson.title.vi}` : '',
-      usedAnywhereKeys
-    );
-    usedAnywhereKeys.add(matchedScene.key);
-
-    // Pick 2 distinct UNUSED distractors from contrasting domains (never repeating earlier cards!)
+    // Pick 2 contrasting distractors that NEVER overlap this clip's keywords AND NEVER repeat on this page
     const distractorCandidates = deterministicShuffle(
-      LOCAL_SCENES.filter((s) => !usedAnywhereKeys.has(s.key)),
+      LOCAL_SCENES.filter(
+        (s) =>
+          s.key !== photoSlot.scene.key &&
+          !usedAnywhereKeys.has(s.key) &&
+          !photoSlot.excludedKeys.has(s.key)
+      ),
       `${lesson.id}-l1-d-${idx}-${lesson.dayNumber}`
     );
     const distractors = distractorCandidates.slice(0, 2);
@@ -1097,9 +1739,9 @@ export function buildPhotoListening(lesson: LessonDay): PhotoListeningItem[] {
     const rawOptions: PhotoListeningOption[] = [
       {
         id: `opt-correct-${idx}`,
-        src: matchedScene.src,
-        labelEn: matchedScene.labelEn,
-        labelVi: matchedScene.labelVi,
+        src: photoSlot.scene.src,
+        labelEn: photoSlot.scene.labelEn,
+        labelVi: photoSlot.scene.labelVi,
         isCorrect: true,
       },
       ...distractors.map((d, di) => ({
@@ -1116,8 +1758,8 @@ export function buildPhotoListening(lesson: LessonDay): PhotoListeningItem[] {
     return {
       id: `${lesson.id}-l1-${idx}`,
       index: idx + 1,
-      audioText: src.text,
-      speaker: src.speaker,
+      audioText: photoSlot.text,
+      speaker: photoSlot.speaker,
       questionEn: promptPair.en,
       questionVi: promptPair.vi,
       options: deterministicShuffle(rawOptions, `${lesson.id}-l1-opt-${idx}`),

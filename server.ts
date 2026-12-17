@@ -74,7 +74,7 @@ const SAFE_ID_RE = /^[a-zA-Z0-9_-]+$/;
 const SAFE_DAY_FILE_RE = /^\d{4}-\d{2}-\d{2}\.webm$/;
 
 /** Bump when model / voice style prompts change so stale audio is not reused. */
-const CACHE_VERSION = 'v4-edge';
+const CACHE_VERSION = 'v5-en-neural';
 
 function readFirebaseConfig(): { projectId: string; storageBucket?: string } {
   try {
@@ -101,15 +101,16 @@ const adminApp = initializeAdminApp({
 });
 const adminAuth = getAdminAuth(adminApp);
 
-// 4 primary + 4 fallback Neural voices via Microsoft Edge TTS (free, unlimited)
+// Pure monolingual English Neural voices via Microsoft Edge TTS (zero multilingual
+// auto-language switching glitches on short phrases or Vietnamese names like "Linh").
 const EDGE_VOICE_MAP: Record<
   string,
   { primary: string; fallback: string; backup: string; accent: 'us' | 'gb' }
 > = {
   Kore: {
-    primary: 'en-US-AvaMultilingualNeural',
-    fallback: 'en-US-EmmaMultilingualNeural',
-    backup: 'en-US-JennyNeural',
+    primary: 'en-US-AvaNeural',
+    fallback: 'en-US-JennyNeural',
+    backup: 'en-US-AriaNeural',
     accent: 'us',
   },
   Zephyr: {
@@ -119,24 +120,31 @@ const EDGE_VOICE_MAP: Record<
     accent: 'gb',
   },
   Puck: {
-    primary: 'en-US-AndrewMultilingualNeural',
-    fallback: 'en-US-BrianMultilingualNeural',
-    backup: 'en-US-GuyNeural',
+    primary: 'en-US-AndrewNeural',
+    fallback: 'en-US-GuyNeural',
+    backup: 'en-US-SteffanNeural',
     accent: 'us',
   },
   Charon: {
     primary: 'en-GB-RyanNeural',
     fallback: 'en-GB-ThomasNeural',
-    backup: 'en-US-BrianMultilingualNeural',
+    backup: 'en-US-GuyNeural',
     accent: 'gb',
   },
   Fenrir: {
-    primary: 'en-US-AndrewMultilingualNeural',
-    fallback: 'en-US-BrianMultilingualNeural',
-    backup: 'en-US-GuyNeural',
+    primary: 'en-US-AndrewNeural',
+    fallback: 'en-US-GuyNeural',
+    backup: 'en-US-SteffanNeural',
     accent: 'us',
   },
 };
+
+function escapeXmlForSsml(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
 
 async function tryOxfordWordMp3(text: string, accent: 'us' | 'gb'): Promise<Buffer | null> {
   if (!/^[a-zA-Z]{1,32}$/.test(text)) return null;
@@ -158,14 +166,14 @@ async function synthEdgeVoice(
   text: string,
   edgeVoice: string,
   pace: 'slow' | 'natural',
-  timeoutMs = 9000
+  timeoutMs = 5000
 ): Promise<Buffer> {
   const tts = new MsEdgeTTS();
   let timer: ReturnType<typeof setTimeout> | null = null;
   try {
     const work = (async () => {
       await tts.setMetadata(edgeVoice, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
-      const { audioStream } = tts.toStream(text, {
+      const { audioStream } = tts.toStream(escapeXmlForSsml(text), {
         rate: pace === 'slow' ? '-15%' : '+0%',
       });
       const chunks: Buffer[] = [];
@@ -740,86 +748,144 @@ Rules:
 1. Transcribe accurately what the learner ACTUALLY spoke in English. If the clip is completely silent, noise-only, or unintelligible with zero words, set heardNothing=true and keep scores at 0.
 2. Listen closely for common Vietnamese-speaker pronunciation issues (missing final consonants /s/, /t/, /d/, /k/, /ed/; /θ/ & /ð/; /r/ vs /z/; word stress; flat intonation) AND grammar/naturalness issues.
 3. Give realistic, encouraging, level-appropriate scores (0–100) for pronunciation, fluency, and grammar/vocabulary.
-4. Provide 1 to 4 concrete, high-impact corrections (each showing what they said -> natural spoken English -> short, clear Vietnamese + English tip).
-5. Write an "upgradedSampleEn": a natural, human-sounding improved version of what the learner was trying to express (matching their intended meaning and target CEFR level, concise enough to shadow aloud).
+4. Provide 0 to 4 concrete, high-impact corrections ONLY when there is a real grammar, vocabulary, phrasing, or specific pronunciation/stress point to improve. If the learner's sentence is already completely correct and natural, return an empty corrections array [] — NEVER echo the exact same sentence as both "heard" and "naturalEn" just to say it is already correct.
+5. Write an "upgradedSampleEn": a natural, human-sounding improved or slightly richer version of what the learner was trying to express (matching their intended meaning and target CEFR level, concise enough to shadow aloud).
 6. Keep all Vietnamese explanations natural, warm, and jargon-free.`;
 
-        const response = await ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
-          contents: [
-            {
-              role: 'user',
-              parts: [
-                { inlineData: { mimeType, data: audioBase64 } },
-                { text: instruction },
-              ],
-            },
-          ],
-          config: {
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-            responseMimeType: 'application/json',
-            responseSchema: {
-              type: Type.OBJECT,
-              properties: {
-                heardNothing: { type: Type.BOOLEAN },
-                transcript: { type: Type.STRING },
-                overallScore: { type: Type.INTEGER },
-                cefrEstimate: { type: Type.STRING },
-                pronunciationScore: { type: Type.INTEGER },
-                fluencyScore: { type: Type.INTEGER },
-                grammarVocabScore: { type: Type.INTEGER },
-                strengthsVi: { type: Type.STRING },
-                strengthsEn: { type: Type.STRING },
-                corrections: {
-                  type: Type.ARRAY,
-                  items: {
-                    type: Type.OBJECT,
-                    properties: {
-                      heard: { type: Type.STRING },
-                      naturalEn: { type: Type.STRING },
-                      tipVi: { type: Type.STRING },
-                      tipEn: { type: Type.STRING },
-                      focus: {
-                        type: Type.STRING,
-                        enum: ['pronunciation', 'grammar', 'vocabulary', 'fluency'],
-                      },
-                    },
-                    required: ['heard', 'naturalEn', 'tipVi', 'tipEn', 'focus'],
+        const responseSchema = {
+          type: Type.OBJECT,
+          properties: {
+            heardNothing: { type: Type.BOOLEAN },
+            transcript: { type: Type.STRING },
+            overallScore: { type: Type.INTEGER },
+            cefrEstimate: { type: Type.STRING },
+            pronunciationScore: { type: Type.INTEGER },
+            fluencyScore: { type: Type.INTEGER },
+            grammarVocabScore: { type: Type.INTEGER },
+            strengthsVi: { type: Type.STRING },
+            strengthsEn: { type: Type.STRING },
+            corrections: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  heard: { type: Type.STRING },
+                  naturalEn: { type: Type.STRING },
+                  tipVi: { type: Type.STRING },
+                  tipEn: { type: Type.STRING },
+                  focus: {
+                    type: Type.STRING,
+                    enum: ['pronunciation', 'grammar', 'vocabulary', 'fluency'],
                   },
                 },
-                upgradedSampleEn: { type: Type.STRING },
-                nextTipVi: { type: Type.STRING },
-                nextTipEn: { type: Type.STRING },
+                required: ['heard', 'naturalEn', 'tipVi', 'tipEn', 'focus'],
               },
-              required: [
-                'heardNothing',
-                'transcript',
-                'overallScore',
-                'cefrEstimate',
-                'pronunciationScore',
-                'fluencyScore',
-                'grammarVocabScore',
-                'strengthsVi',
-                'strengthsEn',
-                'corrections',
-                'upgradedSampleEn',
-                'nextTipVi',
-                'nextTipEn',
-              ],
             },
+            upgradedSampleEn: { type: Type.STRING },
+            nextTipVi: { type: Type.STRING },
+            nextTipEn: { type: Type.STRING },
           },
-        });
+          required: [
+            'heardNothing',
+            'transcript',
+            'overallScore',
+            'cefrEstimate',
+            'pronunciationScore',
+            'fluencyScore',
+            'grammarVocabScore',
+            'strengthsVi',
+            'strengthsEn',
+            'corrections',
+            'upgradedSampleEn',
+            'nextTipVi',
+            'nextTipEn',
+          ],
+        };
 
-        const rawText = response.text || '{}';
-        const parsed = JSON.parse(rawText) as Record<string, unknown>;
+        const attempts: Array<{ model: string; thinkingLevel?: ThinkingLevel; timeoutMs: number }> = [
+          { model: 'gemini-3.5-flash-lite', thinkingLevel: ThinkingLevel.MINIMAL, timeoutMs: 14_000 },
+          { model: 'gemini-3.5-flash-lite', thinkingLevel: ThinkingLevel.MINIMAL, timeoutMs: 15_000 },
+          { model: 'gemini-3.5-flash-lite', thinkingLevel: ThinkingLevel.MINIMAL, timeoutMs: 16_000 },
+          { model: 'gemini-3.5-flash-lite', thinkingLevel: ThinkingLevel.MINIMAL, timeoutMs: 18_000 },
+        ];
+
+        let rawText = '';
+        let lastErr: unknown = null;
+
+        for (let i = 0; i < attempts.length; i += 1) {
+          const { model, thinkingLevel, timeoutMs } = attempts[i];
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), timeoutMs);
+          try {
+            const response = await ai.models.generateContent({
+              model,
+              contents: [
+                {
+                  role: 'user',
+                  parts: [
+                    { inlineData: { mimeType, data: audioBase64 } },
+                    { text: instruction },
+                  ],
+                },
+              ],
+              config: {
+                abortSignal: controller.signal,
+                ...(thinkingLevel ? { thinkingConfig: { thinkingLevel } } : {}),
+                responseMimeType: 'application/json',
+                responseSchema,
+              },
+            });
+            rawText = (response.text ?? '').trim();
+            if (rawText) break;
+            lastErr = new Error('Empty AI response');
+          } catch (err) {
+            lastErr = err;
+            const errMsg = err instanceof Error ? err.message : String(err);
+            const isPermanentAuth =
+              errMsg.includes('API_KEY_INVALID') ||
+              errMsg.includes('PERMISSION_DENIED') ||
+              errMsg.includes('403');
+            if (isPermanentAuth) break;
+            if (i < attempts.length - 1) {
+              await new Promise((r) => setTimeout(r, 550 * (i + 1)));
+            }
+          } finally {
+            clearTimeout(timer);
+          }
+        }
+
+        if (!rawText) {
+          throw lastErr || new Error('Empty AI speaking evaluation.');
+        }
+
+        const cleanedJson = rawText
+          .replace(/^```(?:json)?\s*/i, '')
+          .replace(/\s*```$/i, '')
+          .trim();
+        const parsed = JSON.parse(cleanedJson) as Record<string, unknown>;
         return res.json(parsed);
       } catch (err) {
         console.error('[speaking-evaluate] Gemini error:', err);
-        const msg =
-          err instanceof Error && err.message
-            ? err.message
-            : 'Không thể chấm điểm lúc này. Bạn thử bấm lại sau vài giây nhé.';
-        return res.status(500).json({ error: msg });
+        const raw = err instanceof Error ? err.message : '';
+        if (raw.includes('API_KEY_INVALID') || raw.includes('PERMISSION_DENIED') || raw.includes('403')) {
+          return res.status(403).json({
+            error: 'Khóa GEMINI_API_KEY chưa hợp lệ. Hãy kiểm tra lại trong Settings > Secrets nhé.',
+          });
+        }
+        if (
+          raw.includes('RESOURCE_EXHAUSTED') ||
+          raw.includes('429') ||
+          raw.includes('503') ||
+          raw.includes('UNAVAILABLE') ||
+          raw.includes('high demand')
+        ) {
+          return res.status(503).json({
+            error: 'Hệ thống AI chấm bài đang cao tải trong giây lát. Bạn đợi 5–10 giây rồi bấm lại nhé.',
+          });
+        }
+        return res.status(502).json({
+          error: 'Không thể chấm bản thu âm lúc này. Bạn thử bấm lại nhé.',
+        });
       }
     }
   );

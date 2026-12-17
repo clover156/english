@@ -449,7 +449,12 @@ export const SpeedDrill: React.FC<SpeedDrillProps> = ({
                       </div>
                       <button
                         type="button"
-                        onClick={() => speakText(tip.target, { rate: 0.82, speaker: 'A' })}
+                        onClick={() =>
+                          speakText(
+                            tip.practiceWords?.length ? tip.practiceWords.join(', ') : tip.target,
+                            { rate: 0.85, speaker: 'A' }
+                          )
+                        }
                         aria-label={`Pronounce ${tip.target}`}
                         className="p-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-[#00897B] text-slate-700 dark:text-slate-200 hover:text-[#00897B] rounded-lg transition-colors shrink-0"
                       >

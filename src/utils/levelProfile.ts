@@ -5,17 +5,39 @@ export type StageId = 'a0-a1' | 'a1-a2' | 'a2-b1' | 'b1-b2' | 'b2-c1' | 'c1-c2';
 export type DifficultyPhase = 'early' | 'mid' | 'stretch' | 'mastery';
 export type ScaffoldingLevel = 'full' | 'frame' | 'keywords' | 'none';
 export type TimerMode = 'off' | 'soft' | 'timed';
-export type ListeningActivityType = 'L1' | 'L2' | 'L3' | 'L5';
-export type SpeakingActivityType = 'S1' | 'S2' | 'S3' | 'S4';
+export type ListeningActivityType =
+  | 'L1'
+  | 'L2'
+  | 'L3'
+  | 'L5'
+  | 'L6'
+  | 'L7'
+  | 'L9'
+  | 'L11'
+  | 'L12'
+  | 'L13'
+  | 'ODD';
+export type SpeakingActivityType = 'S1' | 'S2' | 'S3' | 'S4' | 'S8' | 'S9' | 'S10' | 'S12';
 export type LabTabId =
   | 'l1_photo'
   | 'l2_mcq'
   | 'l3_notes'
   | 'l5_match'
+  | 'l6_numbers'
+  | 'l7_sound'
+  | 'l9_order'
+  | 'l11_tfng'
+  | 'l_odd_one'
+  | 'l_decision'
+  | 'l13_implied'
   | 's1_qa'
   | 's2_photo'
   | 's3_pair'
-  | 's4_discuss';
+  | 's4_discuss'
+  | 's8_missing'
+  | 's9_story'
+  | 's10_transfer'
+  | 's12_present';
 export type NoteFillTier = 'basic' | 'practical' | 'collocation' | 'nuance';
 
 export interface LessonDifficultyProfile {
@@ -460,104 +482,170 @@ export function getLessonDifficultyProfile(lesson: LessonDay): LessonDifficultyP
   const matchingDistractors =
     stageIndex >= 5 ? 2 : stageIndex === 4 ? (phaseIndex >= 1 ? 2 : 1) : stageIndex === 3 ? (phaseIndex >= 3 ? 2 : 1) : 0;
 
-  // Truly level- and phase-distinct activity set covering ALL 11 formats (L1-L5, S1-S4, T2-T3)
+  // Smart Level × Day (1–7) × Week rotation across all 19 Listening & Speaking formats.
+  // Keeps every single day clean (3–4 tabs: 2 Listening + 2 Speaking) while rotating
+  // formats so consecutive days and weeks stay fresh, practical, and CEFR-matched.
+  const day = Math.max(1, Math.min(7, lesson.dayNumber || 1));
+  // Shift Days 1–5 by week parity so consecutive weeks don't open with the exact same pair
+  const rotIdx = day <= 5 ? (day - 1 + (lesson.weekNumber % 5)) % 5 : day - 1;
+  const matchOr = (fallback: LabTabId): LabTabId => (hasRichDialogue ? 'l5_match' : fallback);
+
   let labTabs: LabTabId[];
   if (stageIndex === 0) {
-    // A0 -> A1: visual listening (L1), guided note-fill with word bank (L3), personal Q&A (S1)
-    labTabs = phaseIndex <= 1
-      ? ['l1_photo', 'l3_notes', 's1_qa']
-      : ['l1_photo', 'l3_notes', 's1_qa'];
+    // A0 -> A1: gentle, visual, ear-building & confidence-first (3–4 tabs/day)
+    const schedule: LabTabId[][] = [
+      ['l1_photo', 'l_odd_one', 's1_qa'],
+      ['l7_sound', 'l3_notes', 's1_qa'],
+      ['l1_photo', 'l6_numbers', 's8_missing'],
+      ['l_odd_one', 'l9_order', 's1_qa', 's9_story'],
+      ['l7_sound', 'l3_notes', 's8_missing'],
+      ['l1_photo', 'l6_numbers', 's1_qa'],
+      ['l1_photo', 'l3_notes', 's1_qa', 's9_story'],
+    ];
+    labTabs = schedule[rotIdx] || schedule[0];
   } else if (stageIndex === 1) {
-    // A1 -> A2: transitions from photo listening (L1) -> short text MCQ (L2) -> matching (L5), introduces pair choices (S3)
-    if (phaseIndex === 0) {
-      labTabs = ['l1_photo', 'l3_notes', 's1_qa'];
-    } else if (phaseIndex === 1) {
-      labTabs = ['l1_photo', 'l2_mcq', 's1_qa', 's3_pair'];
-    } else if (phaseIndex === 2) {
-      labTabs = ['l2_mcq', 'l3_notes', 's3_pair'];
-    } else {
-      labTabs = hasRichDialogue
-        ? ['l3_notes', 'l5_match', 's1_qa', 's3_pair']
-        : ['l2_mcq', 'l3_notes', 's1_qa', 's3_pair'];
-    }
+    // A1 -> A2: practical everyday listening & pair/gap speaking
+    const schedule: LabTabId[][] = [
+      ['l1_photo', 'l7_sound', 's1_qa', 's8_missing'],
+      ['l6_numbers', 'l3_notes', 's9_story', 's1_qa'],
+      ['l_odd_one', 'l9_order', 's3_pair', 's1_qa'],
+      ['l2_mcq', 'l11_tfng', 's8_missing', 's3_pair'],
+      ['l_decision', 'l3_notes', 's9_story', 's3_pair'],
+      ['l7_sound', 'l6_numbers', 's1_qa', 's3_pair'],
+      ['l2_mcq', matchOr('l3_notes'), 's8_missing', 's3_pair'],
+    ];
+    labTabs = schedule[rotIdx] || schedule[0];
   } else if (stageIndex === 2) {
-    // A2 -> B1: introduces S2 (1-photo solo talk 45-60s), combines L1/L2, unassisted L3, and S3 pair tasks
-    labTabs = phaseIndex === 0
-      ? ['l1_photo', 'l3_notes', 's1_qa', 's2_photo']
-      : ['l2_mcq', 'l3_notes', 's2_photo', 's3_pair'];
+    // A2 -> B1: full bridge with S2 1-photo solo talk, S10 Info Transfer, Make a Decision, L7 connected speech
+    const schedule: LabTabId[][] = [
+      ['l2_mcq', 'l7_sound', 's2_photo', 's8_missing'],
+      ['l6_numbers', 'l3_notes', 's9_story', 's1_qa'],
+      ['l9_order', 'l11_tfng', 's10_transfer', 's3_pair'],
+      ['l_decision', 'l3_notes', 's2_photo', 's8_missing'],
+      ['l1_photo', 'l13_implied', 's9_story', 's3_pair'],
+      ['l7_sound', 'l2_mcq', 's10_transfer', 's2_photo'],
+      ['l_decision', 'l3_notes', 's3_pair', 's12_present'],
+    ];
+    labTabs = schedule[rotIdx] || schedule[0];
   } else if (stageIndex === 3) {
-    // B1 -> B2: S2 upgrades to 2 contrasting photos (60s), L3 targets real collocations, shifts to L5 matching + S4 extended opinion
-    if (phaseIndex <= 1) {
-      labTabs = ['l2_mcq', 'l3_notes', 's2_photo', 's3_pair'];
-    } else {
-      labTabs = hasRichDialogue
-        ? ['l3_notes', 'l5_match', 's2_photo', 's4_discuss']
-        : ['l2_mcq', 'l3_notes', 's2_photo', 's4_discuss'];
-    }
+    // B1 -> B2: workplace & real fluency — 2-photo S2, collocation L3, L11 TFNG, L12 Decision, L13 Implied, S10 Transfer, S12 PREP/STAR, S4
+    const schedule: LabTabId[][] = [
+      ['l2_mcq', 'l3_notes', 's2_photo', 's10_transfer'],
+      ['l11_tfng', 'l_decision', 's8_missing', 's3_pair'],
+      ['l7_sound', 'l9_order', 's9_story', 's12_present'],
+      ['l13_implied', 'l3_notes', 's10_transfer', 's4_discuss'],
+      [matchOr('l2_mcq'), 'l_decision', 's2_photo', 's12_present'],
+      ['l11_tfng', 'l3_notes', 's3_pair', 's4_discuss'],
+      ['l13_implied', matchOr('l3_notes'), 's10_transfer', 's12_present'],
+    ];
+    labTabs = schedule[rotIdx] || schedule[0];
   } else if (stageIndex === 4) {
-    // B2 -> C1: drops basic photo/short MCQ; focuses on nuanced L3, L5 with distractors, 2-context S2 (90s), S3/S4
-    const listenPair: LabTabId[] = hasRichDialogue ? ['l3_notes', 'l5_match'] : ['l3_notes', 'l2_mcq'];
-    labTabs = phaseIndex <= 1
-      ? [...listenPair, 's2_photo', 's3_pair']
-      : [...listenPair, 's2_photo', 's4_discuss'];
+    // B2 -> C1: zero basic drills — nuanced L3, L5 + distractors, L11 TFNG, L12 Decision/Action, L13 Implied, S10 Retell, S12 Executive + Q&A, S2/S3/S4
+    const schedule: LabTabId[][] = [
+      ['l3_notes', 'l13_implied', 's10_transfer', 's2_photo'],
+      ['l_decision', matchOr('l2_mcq'), 's12_present', 's3_pair'],
+      ['l11_tfng', 'l3_notes', 's2_photo', 's4_discuss'],
+      ['l13_implied', 'l_decision', 's10_transfer', 's12_present'],
+      [matchOr('l11_tfng'), 'l3_notes', 's3_pair', 's4_discuss'],
+      ['l13_implied', 'l11_tfng', 's10_transfer', 's4_discuss'],
+      ['l_decision', matchOr('l3_notes'), 's12_present', 's4_discuss'],
+    ];
+    labTabs = schedule[rotIdx] || schedule[0];
   } else {
-    // C1 -> C2: zero basic cues; nuanced L3 (5 blanks), L5 + 2 distractors, 2-context S2 (120s), S4 pushback debate (45s)
-    const listenPair: LabTabId[] = hasRichDialogue ? ['l3_notes', 'l5_match'] : ['l3_notes', 'l2_mcq'];
-    labTabs = [...listenPair, 's2_photo', 's4_discuss'];
+    // C1 -> C2: mastery pragmatics — L13 Implied/Subtext, L12 Strategic Decision, L5 + 2 distractors, L11 TFNG, L3 nuance, S10 Synthesis, S12 Keynote + Q&A, S4 Pushback
+    const schedule: LabTabId[][] = [
+      ['l13_implied', 'l3_notes', 's10_transfer', 's4_discuss'],
+      ['l_decision', matchOr('l11_tfng'), 's12_present', 's2_photo'],
+      ['l11_tfng', 'l13_implied', 's10_transfer', 's12_present'],
+      ['l3_notes', 'l_decision', 's2_photo', 's4_discuss'],
+      [matchOr('l11_tfng'), 'l13_implied', 's12_present', 's4_discuss'],
+      ['l_decision', 'l3_notes', 's10_transfer', 's4_discuss'],
+      ['l13_implied', matchOr('l3_notes'), 's12_present', 's4_discuss'],
+    ];
+    labTabs = schedule[rotIdx] || schedule[0];
   }
 
-  // Primary activity labels aligned with labTabs
-  const primaryListening: ListeningActivityType = labTabs.includes('l5_match') && (lesson.dayNumber % 2 === 0 || stageIndex >= 4)
-    ? 'L5'
-    : labTabs[0] === 'l1_photo'
-      ? 'L1'
-      : labTabs[0] === 'l2_mcq'
-        ? 'L2'
-        : 'L3';
+  // Primary activity labels aligned with the first listening & speaking tab of today
+  const TAB_TO_L: Partial<Record<LabTabId, ListeningActivityType>> = {
+    l1_photo: 'L1',
+    l2_mcq: 'L2',
+    l3_notes: 'L3',
+    l5_match: 'L5',
+    l6_numbers: 'L6',
+    l7_sound: 'L7',
+    l9_order: 'L9',
+    l11_tfng: 'L11',
+    l_odd_one: 'ODD',
+    l_decision: 'L12',
+    l13_implied: 'L13',
+  };
+  const TAB_TO_S: Partial<Record<LabTabId, SpeakingActivityType>> = {
+    s1_qa: 'S1',
+    s2_photo: 'S2',
+    s3_pair: 'S3',
+    s4_discuss: 'S4',
+    s8_missing: 'S8',
+    s9_story: 'S9',
+    s10_transfer: 'S10',
+    s12_present: 'S12',
+  };
 
-  const primarySpeaking: SpeakingActivityType = labTabs.includes('s4_discuss')
-    ? 'S4'
-    : labTabs.includes('s3_pair')
-      ? 'S3'
-      : labTabs.includes('s2_photo')
-        ? 'S2'
-        : 'S1';
+  const firstLTab = labTabs.find((t) => t in TAB_TO_L) || 'l3_notes';
+  const firstSTab = labTabs.find((t) => t in TAB_TO_S) || 's1_qa';
+  const primaryListening: ListeningActivityType = TAB_TO_L[firstLTab] || 'L3';
+  const primarySpeaking: SpeakingActivityType = TAB_TO_S[firstSTab] || 'S1';
 
-  const listeningFocusTag: BilingualText =
-    primaryListening === 'L1'
-      ? { vi: 'Nghe ngắn & chọn hình', en: 'Short Audio · Pick Photo' }
-      : primaryListening === 'L2'
-        ? { vi: 'Nghe ngắn & chọn ý đúng', en: 'Short Audio · Key Meaning' }
-        : primaryListening === 'L5'
-          ? {
-              vi: stageIndex >= 4 ? 'Nghe nắm hàm ý & nối quan điểm' : 'Nghe nhiều lượt & nối ý chính',
-              en: stageIndex >= 4 ? 'Subtext & Stance Matching' : 'Multi-Turn Idea Matching',
-            }
-          : {
-              vi:
-                noteFillTier === 'collocation' || noteFillTier === 'nuance'
-                  ? `Nghe điền ${noteFillBlanks} cụm trọng tâm`
-                  : `Nghe điền ${noteFillBlanks} từ khóa`,
-              en:
-                noteFillTier === 'collocation' || noteFillTier === 'nuance'
-                  ? `Note-Fill (${noteFillBlanks} key phrases)`
-                  : `Note-Fill (${noteFillBlanks} key blanks)`,
-            };
+  const LISTENING_FOCUS_MAP: Record<ListeningActivityType, BilingualText> = {
+    L1: { vi: 'Nghe ngắn & chọn hình', en: 'Short Audio · Pick Photo' },
+    L2: { vi: 'Nghe ngắn & chọn ý đúng', en: 'Short Audio · Key Meaning' },
+    L3: {
+      vi:
+        noteFillTier === 'collocation' || noteFillTier === 'nuance'
+          ? `Nghe điền ${noteFillBlanks} cụm trọng tâm`
+          : `Nghe điền ${noteFillBlanks} từ khóa`,
+      en:
+        noteFillTier === 'collocation' || noteFillTier === 'nuance'
+          ? `Note-Fill (${noteFillBlanks} key phrases)`
+          : `Note-Fill (${noteFillBlanks} key blanks)`,
+    },
+    L5: {
+      vi: stageIndex >= 4 ? 'Nghe nắm hàm ý & nối quan điểm' : 'Nghe nhiều lượt & nối ý chính',
+      en: stageIndex >= 4 ? 'Subtext & Stance Matching' : 'Multi-Turn Idea Matching',
+    },
+    L6: { vi: 'Nghe số liệu, giờ, giá & đánh vần', en: 'Numbers, Times & Spelling' },
+    L7: {
+      vi: stageIndex >= 2 ? 'Nghe nối âm & giảm âm tự nhiên' : 'Phân biệt cặp âm dễ nhầm',
+      en: stageIndex >= 2 ? 'Connected Speech Drill' : 'Minimal Pairs Drill',
+    },
+    L9: { vi: 'Nghe & sắp xếp đúng trình tự', en: 'Listen & Order Steps' },
+    L11: { vi: 'Nghe Đúng / Sai / Không đề cập', en: 'True · False · Not Given' },
+    L12: { vi: 'Nghe tình huống & chốt quyết định', en: 'Make a Decision · Action Brief' },
+    L13: { vi: 'Nghe thái độ & ý ngầm (Implied)', en: 'Listening for Implied Meaning' },
+    ODD: { vi: 'Nghe tìm đáp án khác biệt', en: 'Find the Odd One Out' },
+  };
 
-  const speakingFocusTag: BilingualText =
-    primarySpeaking === 'S1'
-      ? { vi: `Hỏi–đáp cá nhân · ${targetChunkCount} cụm`, en: `Personal Q&A · ${targetChunkCount} chunks` }
-      : primarySpeaking === 'S3'
-        ? { vi: `Thảo luận cặp · ${targetChunkCount} cụm`, en: `Pair Task · ${targetChunkCount} chunks` }
-        : primarySpeaking === 'S4'
-          ? {
-              vi: `Nói ${soloSpeakingSec}s + thảo luận mở rộng ${followUpSec || 30}s`,
-              en: `${soloSpeakingSec}s talk + ${followUpSec || 30}s discussion`,
-            }
-          : {
-              vi: `Nói theo ${photoCountForS2 === 2 ? '2 ảnh' : 'ảnh'} ${soloSpeakingSec}s`,
-              en: `${photoCountForS2 === 2 ? '2-photo' : 'Photo'} talk (${soloSpeakingSec}s)`,
-            };
+  const SPEAKING_FOCUS_MAP: Record<SpeakingActivityType, BilingualText> = {
+    S1: { vi: `Hỏi–đáp cá nhân · ${targetChunkCount} cụm`, en: `Personal Q&A · ${targetChunkCount} chunks` },
+    S2: {
+      vi: `Nói theo ${photoCountForS2 === 2 ? '2 ảnh' : 'ảnh'} ${soloSpeakingSec}s`,
+      en: `${photoCountForS2 === 2 ? '2-photo' : 'Photo'} talk (${soloSpeakingSec}s)`,
+    },
+    S3: { vi: `Thảo luận cặp · ${targetChunkCount} cụm`, en: `Pair Task · ${targetChunkCount} chunks` },
+    S4: {
+      vi: `Nói ${soloSpeakingSec}s + thảo luận mở rộng ${followUpSec || 30}s`,
+      en: `${soloSpeakingSec}s talk + ${followUpSec || 30}s discussion`,
+    },
+    S8: { vi: 'Hỏi để điền bảng thông tin thiếu', en: 'Identify Missing Information' },
+    S9: { vi: 'Kể chuyện nối tiếp 4 bước', en: '4-Step Guided Storytelling' },
+    S10: { vi: 'Nghe/Xem dữ liệu & thuật lại', en: 'Information Transfer & Retell' },
+    S12: {
+      vi: stageIndex >= 4 ? 'Trình bày cấu trúc + Phản biện Q&A' : 'Trình bày ngắn PREP / STAR',
+      en: stageIndex >= 4 ? 'Structured Briefing + Q&A' : 'PREP / STAR Mini-Presentation',
+    },
+  };
+
+  const listeningFocusTag = LISTENING_FOCUS_MAP[primaryListening];
+  const speakingFocusTag = SPEAKING_FOCUS_MAP[primarySpeaking];
 
   const rubric = buildRubricCriteria(stageIndex);
 

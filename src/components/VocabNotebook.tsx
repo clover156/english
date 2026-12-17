@@ -694,14 +694,15 @@ export const VocabNotebook: React.FC<VocabNotebookProps> = ({
                     {languageMode === 'en' ? (
                       <div className="text-xs">
                         {viOpen ? (
-                          <div className="flex items-center justify-between gap-2 text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 rounded-lg px-2.5 py-1.5">
-                            <span>{w.meaningVi}</span>
+                          <div className="flex items-center justify-between gap-2 text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700 rounded-lg px-2.5 py-1.5">
+                            <span className="font-medium">{w.meaningVi}</span>
                             <button
                               type="button"
-                              onClick={() =>
-                                setRevealedViIds((prev) => ({ ...prev, [w.id]: false }))
-                              }
-                              className="text-[11px] font-medium text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 shrink-0"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setRevealedViIds((prev) => ({ ...prev, [w.id]: false }));
+                              }}
+                              className="text-[11px] font-semibold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 shrink-0"
                             >
                               Hide
                             </button>
@@ -709,10 +710,11 @@ export const VocabNotebook: React.FC<VocabNotebookProps> = ({
                         ) : (
                           <button
                             type="button"
-                            onClick={() =>
-                              setRevealedViIds((prev) => ({ ...prev, [w.id]: true }))
-                            }
-                            className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 hover:text-[#00897B] dark:hover:text-emerald-400 transition-colors"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setRevealedViIds((prev) => ({ ...prev, [w.id]: true }));
+                            }}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-[#00897B] dark:hover:text-emerald-400 bg-slate-50 dark:bg-slate-800/60 hover:bg-[#ECFDF5] dark:hover:bg-emerald-950/40 border border-slate-200/80 dark:border-slate-700 rounded-lg transition-colors"
                           >
                             <Eye className="w-3 h-3" />
                             <span>Show VI hint</span>
@@ -732,7 +734,7 @@ export const VocabNotebook: React.FC<VocabNotebookProps> = ({
                         <p className="text-slate-800 dark:text-slate-100 font-medium leading-relaxed">
                           “<InteractiveText text={w.exampleEn} />”
                         </p>
-                        {languageMode !== 'en' && w.exampleVi && (
+                        {(languageMode !== 'en' || viOpen) && w.exampleVi && (
                           <p className="text-slate-500 dark:text-slate-400 leading-relaxed">
                             {w.exampleVi}
                           </p>

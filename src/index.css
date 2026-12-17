@@ -17,6 +17,7 @@
   html {
     font-family: var(--font-sans);
     scroll-behavior: auto;
+    scroll-padding-top: 7.5rem;
     line-height: 1.6;
   }
 

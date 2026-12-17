@@ -232,6 +232,14 @@ export default function App() {
   const { streak, studiedToday } = getStreakStats(studyDays);
   const [stageVersion, setStageVersion] = useState(0);
   const [loadingStage, setLoadingStage] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const ensureWeekLoaded = useCallback((weekNumber: number) => {
     const stageId = getStageForWeek(weekNumber);
@@ -964,8 +972,14 @@ export default function App() {
   return (
     <WordLookupProvider languageMode={languageMode} lessonVocab={activeLesson.vocab}>
     <div className="min-h-screen flex flex-col bg-[#FAFAFB] dark:bg-slate-950 text-[#18181B] dark:text-slate-100 overflow-x-clip transition-colors duration-150">
-      {/* Frozen Two-Tier Sticky Header: Row 1 Primary Navigation + Row 2 Quick Controls */}
-      <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200/90 dark:border-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+      {/* Frozen Two-Tier Fixed Header: Row 1 Primary Navigation + Row 2 Quick Controls */}
+      <header
+        className={`fixed top-0 inset-x-0 z-40 pt-[env(safe-area-inset-top)] bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200/90 dark:border-slate-800 transition-shadow duration-200 ${
+          isScrolled
+            ? 'shadow-[0_4px_16px_rgba(15,23,42,0.08)] dark:shadow-[0_4px_18px_rgba(0,0,0,0.4)]'
+            : 'shadow-[0_1px_2px_rgba(15,23,42,0.03)]'
+        }`}
+      >
         {/* Row 1: Brand + Primary Nav + Account */}
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3 sm:gap-6">
           {/* Zone 1: Brand Wordmark + CEFR Descriptor */}
@@ -981,10 +995,10 @@ export default function App() {
             <EscapelessLogo size="md" subtitle="ENGLISH · CEFR A0–C2" />
           </button>
 
-          {/* Zone 2: Clean Icon + Text Primary Tabs (High-contrast active pill) */}
+          {/* Zone 2: Clean Monochrome Tabs + High-Contrast Ink Active Pill (visible & frozen at md+) */}
           <nav
             aria-label="Primary navigation"
-            className="hidden lg:flex items-center gap-1.5 text-sm font-medium"
+            className="hidden md:flex items-center gap-1 lg:gap-1.5 text-xs lg:text-sm font-medium"
           >
             <button
               type="button"
@@ -992,58 +1006,46 @@ export default function App() {
                 setRoute('overview');
                 window.scrollTo({ top: 0, behavior: 'auto' });
               }}
-              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full transition-colors whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-1.5 lg:gap-2 px-2.5 lg:px-4 py-2 rounded-2xl transition-colors whitespace-nowrap shrink-0 ${
                 route === 'overview'
-                  ? 'bg-[#00897B] text-white font-semibold shadow-2xs'
-                  : 'text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/70'
+                  ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-950 font-semibold shadow-2xs'
+                  : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/70'
               }`}
             >
-              <Map
-                className={`w-4 h-4 shrink-0 ${
-                  route === 'overview' ? 'text-white' : 'text-[#00897B] dark:text-emerald-400'
-                }`}
-              />
+              <Map className="w-4 h-4 shrink-0" />
               <span>{languageMode === 'en' ? 'Roadmap' : 'Lộ trình'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => openLesson(selectedLessonId)}
-              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full transition-colors whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-1.5 lg:gap-2 px-2.5 lg:px-4 py-2 rounded-2xl transition-colors whitespace-nowrap shrink-0 ${
                 route === 'lesson'
-                  ? 'bg-[#00897B] text-white font-semibold shadow-2xs'
-                  : 'text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/70'
+                  ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-950 font-semibold shadow-2xs'
+                  : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/70'
               }`}
             >
-              <BookOpen
-                className={`w-4 h-4 shrink-0 ${
-                  route === 'lesson' ? 'text-white' : 'text-sky-600 dark:text-sky-400'
-                }`}
-              />
+              <BookOpen className="w-4 h-4 shrink-0" />
               <span>{languageMode === 'en' ? 'Today’s Lesson' : 'Bài hôm nay'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => navigateRoute('vocab')}
-              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full transition-colors whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-1.5 lg:gap-2 px-2.5 lg:px-4 py-2 rounded-2xl transition-colors whitespace-nowrap shrink-0 ${
                 route === 'vocab'
-                  ? 'bg-[#00897B] text-white font-semibold shadow-2xs'
-                  : 'text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/70'
+                  ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-950 font-semibold shadow-2xs'
+                  : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/70'
               }`}
             >
-              <Bookmark
-                className={`w-4 h-4 shrink-0 ${
-                  route === 'vocab' ? 'text-white' : 'text-amber-500 dark:text-amber-400'
-                }`}
-              />
+              <Bookmark className="w-4 h-4 shrink-0" />
               <span>{languageMode === 'en' ? 'Notebook' : 'Sổ từ'}</span>
               {savedWords.length > 0 && (
                 <span
                   className={`inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-mono font-bold tabular-nums leading-none transition-colors ${
                     route === 'vocab'
-                      ? 'bg-white text-[#00796B]'
-                      : 'bg-amber-500 text-white shadow-2xs'
+                      ? 'bg-white/20 dark:bg-slate-900/15 text-white dark:text-slate-900'
+                      : 'bg-slate-900 dark:bg-slate-200 text-white dark:text-slate-900'
                   }`}
                 >
                   {savedWords.length}
@@ -1054,17 +1056,13 @@ export default function App() {
             <button
               type="button"
               onClick={() => openCardsForLesson(selectedLessonId)}
-              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full transition-colors whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-1.5 lg:gap-2 px-2.5 lg:px-4 py-2 rounded-2xl transition-colors whitespace-nowrap shrink-0 ${
                 route === 'cards'
-                  ? 'bg-[#00897B] text-white font-semibold shadow-2xs'
-                  : 'text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/70'
+                  ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-950 font-semibold shadow-2xs'
+                  : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/70'
               }`}
             >
-              <Layers
-                className={`w-4 h-4 shrink-0 ${
-                  route === 'cards' ? 'text-white' : 'text-violet-600 dark:text-violet-400'
-                }`}
-              />
+              <Layers className="w-4 h-4 shrink-0" />
               <span>{languageMode === 'en' ? 'Study Cards' : 'Thẻ ôn tập'}</span>
             </button>
 
@@ -1075,17 +1073,13 @@ export default function App() {
                   setRoute('admin');
                   window.scrollTo({ top: 0, behavior: 'auto' });
                 }}
-                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full transition-colors whitespace-nowrap shrink-0 ${
+                className={`inline-flex items-center gap-1.5 lg:gap-2 px-2.5 lg:px-4 py-2 rounded-2xl transition-colors whitespace-nowrap shrink-0 ${
                   route === 'admin'
-                    ? 'bg-[#00897B] text-white font-semibold shadow-2xs'
-                    : 'text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/70'
+                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-950 font-semibold shadow-2xs'
+                    : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/70'
                 }`}
               >
-                <Shield
-                  className={`w-4 h-4 shrink-0 ${
-                    route === 'admin' ? 'text-white' : 'text-rose-500 dark:text-rose-400'
-                  }`}
-                />
+                <Shield className="w-4 h-4 shrink-0" />
                 <span>{languageMode === 'en' ? 'Admin' : 'Quản trị'}</span>
               </button>
             )}
@@ -1113,14 +1107,14 @@ export default function App() {
                     ? 'Sign in or create a free account in 1 tap with Google'
                     : 'Đăng nhập hoặc tạo tài khoản miễn phí trong 1 chạm bằng Google'
                 }
-                className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#00897B] hover:bg-[#00796B] disabled:opacity-60 rounded-xl transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#00897B] hover:bg-[#00796B] disabled:opacity-60 rounded-2xl transition-colors whitespace-nowrap shrink-0 shadow-2xs"
               >
                 {signingIn ? (
                   <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
                 ) : (
                   <LogIn className="w-4 h-4 shrink-0" />
                 )}
-                <span className="sm:hidden">
+                <span>
                   {signingIn
                     ? languageMode === 'en'
                       ? 'Signing in…'
@@ -1129,23 +1123,14 @@ export default function App() {
                       ? 'Sign in'
                       : 'Đăng nhập'}
                 </span>
-                <span className="hidden sm:inline">
-                  {signingIn
-                    ? languageMode === 'en'
-                      ? 'Signing in…'
-                      : 'Đang đăng nhập…'
-                    : languageMode === 'en'
-                      ? 'Sign in with Google'
-                      : 'Đăng nhập Google'}
-                </span>
               </button>
             )}
           </div>
         </div>
 
-        {/* Row 2: Slim Frozen Utility Bar (Study Language + IPA + Preview + Support + Theme) */}
+        {/* Row 2: Slim Frozen Utility Bar (Study Language + IPA + Preview + Theme) */}
         <div className="border-t border-slate-100 dark:border-slate-800/80 bg-[#FCFCFD]/95 dark:bg-slate-900/90">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-3 overflow-x-auto no-scrollbar">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 h-12 flex items-center justify-between gap-3 overflow-x-auto no-scrollbar">
             {/* Left: Language Mode Switcher */}
             <div className="flex items-center gap-2.5 shrink-0">
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400 hidden sm:inline whitespace-nowrap">
@@ -1247,7 +1232,7 @@ export default function App() {
                       ? 'Dark mode'
                       : 'Chế độ tối'
                 }
-                className="p-1.5 text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl transition-colors shrink-0"
+                className="inline-flex items-center justify-center w-9 h-8 text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl transition-colors shrink-0"
               >
                 {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               </button>
@@ -1256,6 +1241,12 @@ export default function App() {
         </div>
 
       </header>
+
+      {/* Exact spacer matching the fixed two-tier header (Row 1 + Row 2 + safe-area) */}
+      <div
+        aria-hidden="true"
+        className="shrink-0 h-[calc(106px+env(safe-area-inset-top))] sm:h-[calc(114px+env(safe-area-inset-top))]"
+      />
 
       {isOffline && (
         <div className="bg-[#FFFBEB] dark:bg-amber-950/60 border-b border-[#FDE68A] dark:border-amber-800 px-4 py-2 text-xs text-[#92400E] dark:text-amber-200 flex items-center justify-center gap-2">
@@ -1531,7 +1522,7 @@ export default function App() {
 
       {/* Bright Community Support Banner & Clean ESCAPELESS Footer */}
       <footer className="border-t border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-950 mt-14">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-24 lg:pb-6 space-y-6">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-24 md:pb-6 space-y-6">
           {/* Warm Community VietQR Card */}
           <div className="bg-[#FAFAFB] dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-5 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1 max-w-2xl">
@@ -1609,10 +1600,10 @@ export default function App() {
         </div>
       </footer>
 
-      {/* Native-Style Fixed Bottom Tab Bar for Mobile & Tablet (< 1024px) */}
+      {/* Native-Style Fixed Bottom Tab Bar for Mobile (< 768px) */}
       <nav
         aria-label={languageMode === 'en' ? 'Mobile navigation' : 'Điều hướng chính'}
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-t border-slate-200/90 dark:border-slate-800 pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_10px_rgba(15,23,42,0.05)]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-t border-slate-200/90 dark:border-slate-800 pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_10px_rgba(15,23,42,0.05)]"
       >
         <div className="max-w-2xl mx-auto px-1.5 py-1 flex items-center justify-around gap-0.5">
           <button

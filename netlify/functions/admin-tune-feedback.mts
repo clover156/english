@@ -89,16 +89,28 @@ Return STRICT JSON with exactly these 5 string keys:
   "explanationEn": concise English explanation of the correction (<= 200 chars)
 }`;
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
-      contents: prompt,
-      config: {
-        responseMimeType: 'application/json',
-      },
-    });
+    let rawText = '';
+    for (const model of ['gemini-3.5-flash-lite', 'gemini-4-hydrogen']) {
+      try {
+        const response = await ai.models.generateContent({
+          model,
+          contents: prompt,
+          config: {
+            responseMimeType: 'application/json',
+          },
+        });
+        rawText = (response.text ?? '').trim();
+        if (rawText) break;
+      } catch (err) {
+        if (model === 'gemini-4-hydrogen') throw err;
+      }
+    }
 
-    const rawText = (response.text ?? '{}').trim();
-    const parsed = JSON.parse(rawText) as Record<string, unknown>;
+    const cleaned = rawText
+      .replace(/^```(?:json)?\s*/i, '')
+      .replace(/\s*```$/i, '')
+      .trim();
+    const parsed = JSON.parse(cleaned || '{}') as Record<string, unknown>;
 
     return Response.json({
       category:

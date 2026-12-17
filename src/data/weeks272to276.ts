@@ -1265,7 +1265,7 @@ const WEEK_274 = buildWeekLessons({
       speedDrill: [
         {
           id: 'w274-sd1',
-          questionEn: 'Say "gây ra rủi ro" using the exact B2 verb + risk.',
+          questionEn: 'Say "create a risk / cause danger" using the exact B2 verb + risk.',
           questionVi: 'Nói "tiềm ẩn/gây ra rủi ro" bằng đúng động từ B2 đi với "risk".',
           responseSeconds: 4,
           modelAnswerEn: 'Ignoring maintenance can pose a serious risk to safety.',
@@ -1289,7 +1289,7 @@ const WEEK_274 = buildWeekLessons({
         },
         {
           id: 'w274-sd4',
-          questionEn: 'Say "đừng đánh đổi chất lượng để lấy tốc độ" using an idiom/prepositional phrase.',
+          questionEn: 'Say "do not sacrifice quality for speed" using an idiom/prepositional phrase.',
           questionVi: 'Nói "đừng đánh đổi chất lượng để lấy tốc độ" dùng cụm giới từ đã học.',
           responseSeconds: 5,
           modelAnswerEn: 'We shouldn’t chase speed at the expense of quality.',
@@ -1297,7 +1297,7 @@ const WEEK_274 = buildWeekLessons({
         },
         {
           id: 'w274-sd5',
-          questionEn: 'Say "xét tới phản hồi mới nhất" in three words.',
+          questionEn: 'Say "considering the latest feedback" starting with a fixed three-word phrase.',
           questionVi: 'Nói "xét tới phản hồi mới nhất" bắt đầu bằng 3 từ cố định.',
           responseSeconds: 4,
           modelAnswerEn: 'In light of the latest feedback, we adjusted the schedule.',

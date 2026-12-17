@@ -257,6 +257,11 @@ export function prepareTextForSpeech(raw: string): string {
   if (!raw) return '';
   let text = raw
     .replace(/[\u200B-\u200D\uFEFF]/g, '')
+    // Normalize curly/typographic quotes & apostrophes to ASCII so contractions (I'm, don't) read cleanly
+    .replace(/[\u2018\u2019\u201A\u201B\u2032]/g, "'")
+    .replace(/[\u201C\u201D\u201E\u201F\u2033]/g, '"')
+    // Turn em/en dashes into clean natural pauses
+    .replace(/\s*[—–]\s*/g, ', ')
     .replace(/\s+/g, ' ')
     .trim();
 
@@ -266,6 +271,14 @@ export function prepareTextForSpeech(raw: string): string {
   text = text
     .replace(/^\[W\d+(?:\/\d+)?\]\s*/i, '')
     .replace(/\s*\(W\d+(?:\s*[–-]\s*\d+)?\)/gi, '');
+
+  // 1b. Verbalize ampersands & strip XML-breaking angle brackets (msedge-tts embeds raw text into SSML)
+  text = text
+    .replace(/\bQ\s*&\s*A\b/gi, 'Q and A')
+    .replace(/\bR\s*&\s*D\b/gi, 'R and D')
+    .replace(/\bB\s*&\s*B\b/gi, 'B and B')
+    .replace(/\s*&\s*/g, ' and ')
+    .replace(/[<>]/g, '');
 
   // 2. Domain-specific slash idioms & units (BEFORE generic slash replacement)
   text = text

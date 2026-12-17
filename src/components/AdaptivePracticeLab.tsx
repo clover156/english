@@ -1,18 +1,32 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowRight,
+  AudioLines,
+  BookOpen,
   Check,
   CheckCircle2,
+  CheckSquare,
   Eye,
   EyeOff,
+  FileText,
+  Filter,
+  Hash,
   Headphones,
+  HelpCircle,
   Image as ImageIcon,
   Layers,
+  Lightbulb,
   ListChecks,
+  ListOrdered,
+  Loader2,
+  MapPin,
   MessageCircle,
   MessagesSquare,
   Mic,
+  Presentation,
   RotateCcw,
+  Scale,
   Users,
   Volume2,
   XCircle,
@@ -20,7 +34,7 @@ import {
 import { LanguageMode, LessonDay } from '../types/curriculum';
 import { LabTabId, LessonDifficultyProfile } from '../utils/levelProfile';
 import { formatPosCompact, resolveVocabPos } from '../utils/vocabPos';
-import { speakText, stopSpeaking } from '../utils/speech';
+import { prefetchSpeech, speakText, stopSpeaking } from '../utils/speech';
 import {
   buildExtendedDiscussion,
   buildMatchingTask,
@@ -33,7 +47,22 @@ import {
   normalizeAnswer,
   VisualFactCard,
 } from '../utils/practiceBuilders';
+import {
+  buildImpliedMeaning,
+  buildInfoTransferTask,
+  buildMakeDecision,
+  buildMissingInfoTask,
+  buildNumbersSpelling,
+  buildOddOneOut,
+  buildSequenceOrdering,
+  buildSoundDiscrimination,
+  buildStorytellingTask,
+  buildStructuredPresentation,
+  buildTrueFalseNg,
+} from '../utils/extendedPracticeBuilders';
 import { InlineSpeakRecorder, RecordedTake } from './InlineSpeakRecorder';
+import { ExtendedListeningPanels } from './ExtendedListeningPanels';
+import { ExtendedSpeakingPanels } from './ExtendedSpeakingPanels';
 
 interface AdaptivePracticeLabProps {
   lesson: LessonDay;
@@ -54,10 +83,21 @@ const TAB_META: Record<
   l2_mcq: { code: 'L2', vi: 'Nghe chọn ý', en: 'Audio · Quick MCQ', icon: ListChecks },
   l3_notes: { code: 'L3', vi: 'Nghe điền note', en: 'Audio · Note-Fill', icon: Headphones },
   l5_match: { code: 'L5', vi: 'Nghe nối ý', en: 'Audio · Match Views', icon: Layers },
+  l6_numbers: { code: 'L6', vi: 'Nghe số & đánh vần', en: 'Numbers & Spelling', icon: Hash },
+  l7_sound: { code: 'L7', vi: 'Phân biệt âm & nối âm', en: 'Sound & Linking', icon: AudioLines },
+  l9_order: { code: 'L9', vi: 'Nghe sắp thứ tự', en: 'Sequence Order', icon: ListOrdered },
+  l11_tfng: { code: 'L11', vi: 'Đúng / Sai / Không nhắc', en: 'True · False · NG', icon: CheckSquare },
+  l_odd_one: { code: 'ODD', vi: 'Tìm ý khác loại', en: 'Odd One Out', icon: Filter },
+  l_decision: { code: 'L12', vi: 'Nghe & ra quyết định', en: 'Make a Decision', icon: Scale },
+  l13_implied: { code: 'L13', vi: 'Nghe hiểu hàm ý', en: 'Implied Meaning', icon: Lightbulb },
   s1_qa: { code: 'S1', vi: 'Hỏi–đáp cá nhân', en: 'Personal Q&A', icon: MessageCircle },
   s2_photo: { code: 'S2', vi: 'Nói theo ảnh', en: 'Photo Talk', icon: Mic },
   s3_pair: { code: 'S3', vi: 'Thảo luận cặp', en: 'Pair Task', icon: Users },
   s4_discuss: { code: 'S4', vi: 'Thảo luận mở rộng', en: 'Extended Opinion', icon: MessagesSquare },
+  s8_missing: { code: 'S8', vi: 'Hỏi tìm tin thiếu', en: 'Missing Info', icon: HelpCircle },
+  s9_story: { code: 'S9', vi: 'Kể chuyện 4 bước', en: '4-Step Story', icon: BookOpen },
+  s10_transfer: { code: 'S10', vi: 'Chuyển đổi thông tin', en: 'Info Transfer', icon: FileText },
+  s12_present: { code: 'S12', vi: 'Trình bày & Q&A', en: 'Brief & Q&A', icon: Presentation },
 };
 
 function renderVisualFactCard(card: VisualFactCard, languageMode: LanguageMode) {
@@ -142,6 +182,210 @@ function renderVisualFactCard(card: VisualFactCard, languageMode: LanguageMode) 
     );
   }
 
+  if (card.kind === 'quantity') {
+    return (
+      <div className="w-full h-full flex flex-col items-center justify-center px-3 bg-gradient-to-br from-slate-50 to-amber-50/70 dark:from-slate-900 dark:to-slate-800">
+        <div className="px-4 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 shadow-xs text-center">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            {languageMode === 'en' ? card.subEn : card.subVi}
+          </div>
+          <div className="text-2xl sm:text-3xl font-mono font-extrabold tracking-tight text-slate-900 dark:text-white mt-0.5">
+            {card.headline}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (card.kind === 'place') {
+    const iconStroke = 'stroke-slate-800 dark:stroke-slate-100';
+    const iconFill = 'fill-slate-800 dark:fill-slate-100';
+    const accentBg =
+      card.accent === 'sky'
+        ? 'from-sky-50/80 to-slate-100/90 dark:from-slate-900 dark:to-sky-950/40'
+        : card.accent === 'amber'
+          ? 'from-amber-50/80 to-slate-100/90 dark:from-slate-900 dark:to-amber-950/40'
+          : 'from-teal-50/80 to-slate-100/90 dark:from-slate-900 dark:to-emerald-950/40';
+
+    const renderPlacePictogram = (key?: string) => {
+      switch (key) {
+        case 'meeting_room':
+          // Conference table + 3 people seated around it
+          return (
+            <svg viewBox="0 0 64 64" className="w-16 h-16" aria-hidden="true">
+              <circle cx="32" cy="14" r="5" className={iconFill} />
+              <path d="M23 26c0-4 4-6 9-6s9 2 9 6" fill="none" className={iconStroke} strokeWidth="3" strokeLinecap="round" />
+              <circle cx="14" cy="24" r="4.2" className={iconFill} />
+              <path d="M8 35c0-3.5 3-5 6-5s6 1.5 6 5" fill="none" className={iconStroke} strokeWidth="2.8" strokeLinecap="round" />
+              <circle cx="50" cy="24" r="4.2" className={iconFill} />
+              <path d="M44 35c0-3.5 3-5 6-5s6 1.5 6 5" fill="none" className={iconStroke} strokeWidth="2.8" strokeLinecap="round" />
+              <rect x="14" y="37" width="36" height="8" rx="3" fill="none" className="stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="3" />
+              <line x1="21" y1="45" x2="21" y2="54" className={iconStroke} strokeWidth="3" strokeLinecap="round" />
+              <line x1="43" y1="45" x2="43" y2="54" className={iconStroke} strokeWidth="3" strokeLinecap="round" />
+            </svg>
+          );
+        case 'restroom':
+          // International restroom pictogram (two figures + divider)
+          return (
+            <svg viewBox="0 0 64 64" className="w-16 h-16" aria-hidden="true">
+              <circle cx="20" cy="15" r="4.5" className={iconFill} />
+              <path d="M15 24h10l2 14h-4v13h-6V38h-4z" className={iconFill} />
+              <line x1="32" y1="12" x2="32" y2="52" className="stroke-slate-300 dark:stroke-slate-600" strokeWidth="2.5" strokeLinecap="round" />
+              <circle cx="44" cy="15" r="4.5" className={iconFill} />
+              <path d="M40 24h8l5 16h-5v11h-8V40h-5z" className={iconFill} />
+            </svg>
+          );
+        case 'elevator':
+          // Elevator box with up/down arrows
+          return (
+            <svg viewBox="0 0 64 64" className="w-16 h-16" aria-hidden="true">
+              <rect x="12" y="14" width="28" height="38" rx="4" fill="none" className={iconStroke} strokeWidth="3" />
+              <circle cx="26" cy="26" r="4" className={iconFill} />
+              <path d="M19 42c0-5 3.5-8 7-8s7 3 7 8" fill="none" className={iconStroke} strokeWidth="3" strokeLinecap="round" />
+              <path d="M48 27l5-8 5 8z" className="fill-[#00897B] dark:fill-emerald-400" />
+              <path d="M48 37l5 8 5-8z" className={iconFill} />
+            </svg>
+          );
+        case 'reception':
+          // Concierge service bell on desk
+          return (
+            <svg viewBox="0 0 64 64" className="w-16 h-16" aria-hidden="true">
+              <line x1="28" y1="18" x2="36" y2="18" className={iconStroke} strokeWidth="3.5" strokeLinecap="round" />
+              <line x1="32" y1="18" x2="32" y2="24" className={iconStroke} strokeWidth="3" />
+              <path d="M16 42a16 16 0 0 1 32 0z" fill="none" className="stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="3.2" strokeLinejoin="round" />
+              <line x1="10" y1="48" x2="54" y2="48" className={iconStroke} strokeWidth="4" strokeLinecap="round" />
+            </svg>
+          );
+        case 'cafeteria':
+          // Steaming coffee cup
+          return (
+            <svg viewBox="0 0 64 64" className="w-16 h-16" aria-hidden="true">
+              <path d="M22 14c0 3 2 4 2 7M31 12c0 3 2 4 2 7M40 14c0 3 2 4 2 7" fill="none" className="stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="2.6" strokeLinecap="round" />
+              <path d="M15 26h28v13a11 11 0 0 1-11 11h-6a11 11 0 0 1-11-11z" fill="none" className={iconStroke} strokeWidth="3.2" strokeLinejoin="round" />
+              <path d="M43 29h4a5 5 0 0 1 0 10h-4" fill="none" className={iconStroke} strokeWidth="3.2" strokeLinecap="round" />
+              <line x1="12" y1="54" x2="48" y2="54" className={iconStroke} strokeWidth="3.2" strokeLinecap="round" />
+            </svg>
+          );
+        case 'printer':
+          // Office printer with paper
+          return (
+            <svg viewBox="0 0 64 64" className="w-16 h-16" aria-hidden="true">
+              <path d="M20 22v-9h24v9" fill="none" className={iconStroke} strokeWidth="3" strokeLinejoin="round" />
+              <rect x="11" y="22" width="42" height="20" rx="4" fill="none" className={iconStroke} strokeWidth="3" />
+              <rect x="20" y="35" width="24" height="16" rx="2" className="fill-white dark:fill-slate-950 stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="3" />
+              <circle cx="44" cy="29" r="2.2" className="fill-[#00897B] dark:fill-emerald-400" />
+            </svg>
+          );
+        case 'lobby':
+          // Main entrance double glass doors
+          return (
+            <svg viewBox="0 0 64 64" className="w-16 h-16" aria-hidden="true">
+              <rect x="13" y="12" width="38" height="40" rx="3" fill="none" className={iconStroke} strokeWidth="3" />
+              <line x1="32" y1="12" x2="32" y2="52" className={iconStroke} strokeWidth="2.8" />
+              <line x1="27" y1="30" x2="27" y2="36" className="stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="3" strokeLinecap="round" />
+              <line x1="37" y1="30" x2="37" y2="36" className="stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="3" strokeLinecap="round" />
+              <line x1="8" y1="52" x2="56" y2="52" className={iconStroke} strokeWidth="3" strokeLinecap="round" />
+            </svg>
+          );
+        case 'exit':
+          // Exit door + outward arrow
+          return (
+            <svg viewBox="0 0 64 64" className="w-16 h-16" aria-hidden="true">
+              <path d="M34 12H15a3 3 0 0 0-3 3v34a3 3 0 0 0 3 3h19" fill="none" className={iconStroke} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M26 32h26M44 23l9 9-9 9" fill="none" className="stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          );
+        case 'pharmacy':
+          // Medical cross inside rounded square
+          return (
+            <svg viewBox="0 0 64 64" className="w-16 h-16" aria-hidden="true">
+              <rect x="12" y="12" width="40" height="40" rx="9" fill="none" className={iconStroke} strokeWidth="3" />
+              <path d="M32 21v22M21 32h22" fill="none" className="stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="5.5" strokeLinecap="round" />
+            </svg>
+          );
+        case 'post_office':
+          // Mail envelope
+          return (
+            <svg viewBox="0 0 64 64" className="w-16 h-16" aria-hidden="true">
+              <rect x="10" y="18" width="44" height="28" rx="4" fill="none" className={iconStroke} strokeWidth="3.2" />
+              <path d="M12 20l20 15 20-15" fill="none" className="stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          );
+        case 'train_station':
+          // Modern train front + tracks
+          return (
+            <svg viewBox="0 0 64 64" className="w-16 h-16" aria-hidden="true">
+              <rect x="17" y="12" width="30" height="33" rx="6" fill="none" className={iconStroke} strokeWidth="3.2" />
+              <rect x="22" y="18" width="20" height="12" rx="2" fill="none" className="stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="2.6" />
+              <circle cx="24" cy="38" r="2.3" className={iconFill} />
+              <circle cx="40" cy="38" r="2.3" className={iconFill} />
+              <path d="M22 45l-5 8M42 45l5 8M18 50h28" fill="none" className={iconStroke} strokeWidth="2.8" strokeLinecap="round" />
+            </svg>
+          );
+        case 'bus_stop':
+          // City bus front
+          return (
+            <svg viewBox="0 0 64 64" className="w-16 h-16" aria-hidden="true">
+              <rect x="13" y="14" width="38" height="32" rx="5" fill="none" className={iconStroke} strokeWidth="3.2" />
+              <line x1="13" y1="31" x2="51" y2="31" className={iconStroke} strokeWidth="2.6" />
+              <circle cx="22" cy="39" r="2.5" className="fill-[#00897B] dark:fill-emerald-400" />
+              <circle cx="42" cy="39" r="2.5" className="fill-[#00897B] dark:fill-emerald-400" />
+              <line x1="20" y1="46" x2="20" y2="52" className={iconStroke} strokeWidth="4" strokeLinecap="round" />
+              <line x1="44" y1="46" x2="44" y2="52" className={iconStroke} strokeWidth="4" strokeLinecap="round" />
+            </svg>
+          );
+        case 'library':
+          // Open book
+          return (
+            <svg viewBox="0 0 64 64" className="w-16 h-16" aria-hidden="true">
+              <path d="M32 18c-5-4-13-4-20-2v30c7-2 15-2 20 2m0-30c5-4 13-4 20-2v30c-7-2-15-2-20 2m0-30v30" fill="none" className={iconStroke} strokeWidth="3" strokeLinejoin="round" />
+              <line x1="18" y1="25" x2="26" y2="25" className="stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="2.5" strokeLinecap="round" />
+              <line x1="38" y1="25" x2="46" y2="25" className="stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="2.5" strokeLinecap="round" />
+            </svg>
+          );
+        case 'bank':
+          // Classical pillared bank building
+          return (
+            <svg viewBox="0 0 64 64" className="w-16 h-16" aria-hidden="true">
+              <polygon points="32,12 11,24 53,24" fill="none" className="stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="3" strokeLinejoin="round" />
+              <line x1="18" y1="26" x2="18" y2="46" className={iconStroke} strokeWidth="3.2" strokeLinecap="round" />
+              <line x1="27" y1="26" x2="27" y2="46" className={iconStroke} strokeWidth="3.2" strokeLinecap="round" />
+              <line x1="37" y1="26" x2="37" y2="46" className={iconStroke} strokeWidth="3.2" strokeLinecap="round" />
+              <line x1="46" y1="26" x2="46" y2="46" className={iconStroke} strokeWidth="3.2" strokeLinecap="round" />
+              <line x1="10" y1="50" x2="54" y2="50" className={iconStroke} strokeWidth="3.5" strokeLinecap="round" />
+            </svg>
+          );
+        case 'supermarket':
+          // Shopping cart
+          return (
+            <svg viewBox="0 0 64 64" className="w-16 h-16" aria-hidden="true">
+              <path d="M10 16h8l6 24h24l5-16H20" fill="none" className={iconStroke} strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="26" cy="49" r="3.5" className="fill-[#00897B] dark:fill-emerald-400" />
+              <circle cx="44" cy="49" r="3.5" className="fill-[#00897B] dark:fill-emerald-400" />
+            </svg>
+          );
+        case 'bakery':
+          // Croissant / bread loaf
+          return (
+            <svg viewBox="0 0 64 64" className="w-16 h-16" aria-hidden="true">
+              <path d="M12 39c0-11 9-19 20-19s20 8 20 19a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6z" fill="none" className={iconStroke} strokeWidth="3.2" strokeLinejoin="round" />
+              <path d="M24 23l-3 11M34 21l-2 13M43 24l-2 10" fill="none" className="stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="2.8" strokeLinecap="round" />
+            </svg>
+          );
+        default:
+          return <MapPin className="w-11 h-11 text-[#00897B] dark:text-emerald-400" />;
+      }
+    };
+
+    return (
+      <div className={`w-full h-full flex items-center justify-center bg-gradient-to-br ${accentBg}`}>
+        <div className="w-20 h-20 rounded-2xl bg-white/95 dark:bg-slate-950/90 border border-slate-200/90 dark:border-slate-700 shadow-xs flex items-center justify-center">
+          {renderPlacePictogram(card.iconKey)}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="w-full h-full flex items-center justify-center px-3 bg-gradient-to-br from-slate-50 to-sky-50/70 dark:from-slate-900 dark:to-slate-800">
       <div className="w-28 rounded-xl overflow-hidden bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 shadow-xs text-center">
@@ -213,16 +457,84 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
     [lesson, profile]
   );
 
+  // Extended practical 3L+3S activity datasets (built lazily only when scheduled)
+  const oddOneOut = useMemo(
+    () => (profile.labTabs.includes('l_odd_one') ? buildOddOneOut(lesson) : []),
+    [lesson, profile.labTabs]
+  );
+
+  const soundDrill = useMemo(
+    () => (profile.labTabs.includes('l7_sound') ? buildSoundDiscrimination(lesson, profile) : []),
+    [lesson, profile]
+  );
+
+  const numbersSpelling = useMemo(
+    () => (profile.labTabs.includes('l6_numbers') ? buildNumbersSpelling(lesson) : []),
+    [lesson, profile.labTabs]
+  );
+
+  const sequenceTask = useMemo(
+    () => (profile.labTabs.includes('l9_order') ? buildSequenceOrdering(lesson) : null),
+    [lesson, profile.labTabs]
+  );
+
+  const tfngTask = useMemo(
+    () => (profile.labTabs.includes('l11_tfng') ? buildTrueFalseNg(lesson) : null),
+    [lesson, profile.labTabs]
+  );
+
+  const decisionTask = useMemo(
+    () => (profile.labTabs.includes('l_decision') ? buildMakeDecision(lesson, profile) : null),
+    [lesson, profile]
+  );
+
+  const impliedMeaning = useMemo(
+    () => (profile.labTabs.includes('l13_implied') ? buildImpliedMeaning(lesson, profile) : []),
+    [lesson, profile]
+  );
+
+  const missingInfoTask = useMemo(
+    () => (profile.labTabs.includes('s8_missing') ? buildMissingInfoTask(lesson, profile) : null),
+    [lesson, profile]
+  );
+
+  const storyTask = useMemo(
+    () => (profile.labTabs.includes('s9_story') ? buildStorytellingTask(lesson, profile) : null),
+    [lesson, profile]
+  );
+
+  const transferTask = useMemo(
+    () => (profile.labTabs.includes('s10_transfer') ? buildInfoTransferTask(lesson, profile) : null),
+    [lesson, profile]
+  );
+
+  const presentationTask = useMemo(
+    () =>
+      profile.labTabs.includes('s12_present') ? buildStructuredPresentation(lesson, profile) : null,
+    [lesson, profile]
+  );
+
   const availableTabs = useMemo(() => {
     return profile.labTabs.filter((tab) => {
       if (tab === 'l1_photo') return photoListening.length > 0;
       if (tab === 'l2_mcq') return shortMcq.length > 0;
       if (tab === 'l3_notes') return blanks.length >= 2;
       if (tab === 'l5_match') return matching.turns.length >= 3;
+      if (tab === 'l6_numbers') return numbersSpelling.length > 0;
+      if (tab === 'l7_sound') return soundDrill.length > 0;
+      if (tab === 'l9_order') return Boolean(sequenceTask && sequenceTask.shuffledSteps.length >= 3);
+      if (tab === 'l11_tfng') return Boolean(tfngTask && tfngTask.statements.length >= 3);
+      if (tab === 'l_odd_one') return oddOneOut.length > 0;
+      if (tab === 'l_decision') return Boolean(decisionTask && decisionTask.options.length >= 2);
+      if (tab === 'l13_implied') return impliedMeaning.length > 0;
       if (tab === 's1_qa') return personalQa.length > 0;
       if (tab === 's2_photo') return !!photoSpeaking;
       if (tab === 's3_pair') return !!pairTask;
       if (tab === 's4_discuss') return extendedDiscuss.length > 0;
+      if (tab === 's8_missing') return Boolean(missingInfoTask);
+      if (tab === 's9_story') return Boolean(storyTask);
+      if (tab === 's10_transfer') return Boolean(transferTask);
+      if (tab === 's12_present') return Boolean(presentationTask);
       return false;
     });
   }, [
@@ -231,10 +543,21 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
     shortMcq.length,
     blanks.length,
     matching.turns.length,
+    numbersSpelling.length,
+    soundDrill.length,
+    sequenceTask,
+    tfngTask,
+    oddOneOut.length,
+    decisionTask,
+    impliedMeaning.length,
     personalQa.length,
     photoSpeaking,
     pairTask,
     extendedDiscuss.length,
+    missingInfoTask,
+    storyTask,
+    transferTask,
+    presentationTask,
   ]);
 
   const defaultTab: LabTabId = availableTabs[0] || 'l3_notes';
@@ -242,6 +565,7 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
 
   // Audio playback & listen counts
   const [playingId, setPlayingId] = useState<string | null>(null);
+  const [loadingAudioId, setLoadingAudioId] = useState<string | null>(null);
   const [listenCounts, setListenCounts] = useState<Record<string, number>>({});
 
   // L1 Photo Listening state
@@ -260,6 +584,19 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
   const [matchSelections, setMatchSelections] = useState<Record<string, string>>({});
   const [matchChecked, setMatchChecked] = useState(false);
 
+  // Extended Listening completion flags (reported up from ExtendedListeningPanels)
+  const [extListeningDone, setExtListeningDone] = useState<Partial<Record<LabTabId, boolean>>>({});
+
+  const handleExtListeningComplete = useCallback((tab: LabTabId, done: boolean) => {
+    setExtListeningDone((prev) => (prev[tab] === done ? prev : { ...prev, [tab]: done }));
+  }, []);
+
+  const stopAudioState = useCallback(() => {
+    stopSpeaking();
+    setPlayingId(null);
+    setLoadingAudioId(null);
+  }, []);
+
   // Speaking shared state (T3 Target Chunks + Scaffolding Peek + Local Voice Recordings per turn)
   const [usedChunks, setUsedChunks] = useState<Record<string, boolean>>({});
   const [showScaffoldPeek, setShowScaffoldPeek] = useState(profile.scaffolding !== 'none');
@@ -273,6 +610,7 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
   const [s3ChosenOptId, setS3ChosenOptId] = useState<string | null>(null);
   const [s4Index, setS4Index] = useState(0);
   const [photoFallbacks, setPhotoFallbacks] = useState<Record<number, boolean>>({});
+  const labSectionRef = useRef<HTMLElement | null>(null);
 
   const revokeAllTakes = (takes: Record<string, RecordedTake>) => {
     Object.values(takes).forEach((t) => {
@@ -285,7 +623,9 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
     revokeAllTakes(recordedTakesRef.current);
     setRecordedTakes({});
     setActiveTab(defaultTab);
+    stopSpeaking();
     setPlayingId(null);
+    setLoadingAudioId(null);
     setListenCounts({});
     setL1Picked({});
     setL2Picked({});
@@ -295,6 +635,7 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
     setRevealedLetterIds({});
     setMatchSelections({});
     setMatchChecked(false);
+    setExtListeningDone({});
     setUsedChunks({});
     setShowScaffoldPeek(profile.scaffolding !== 'none');
     setS1Index(0);
@@ -304,9 +645,55 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
     setPhotoFallbacks({});
   }, [lesson.id, defaultTab, profile.scaffolding, blanks]);
 
+  // Stop any playing prompt cleanly when switching tab or speaking turn
+  useEffect(() => {
+    stopSpeaking();
+    setPlayingId(null);
+    setLoadingAudioId(null);
+  }, [activeTab, s1Index, s3TurnIndex, s4Index]);
+
+  // Prefetch partner & prompt audio for the active tab so clips play instantly
+  useEffect(() => {
+    const pace: 'slow' | 'natural' = profile.defaultAudioSpeed <= 0.88 ? 'slow' : 'natural';
+    if (activeTab === 's3_pair' && pairTask) {
+      pairTask.turns.forEach((t) =>
+        prefetchSpeech(t.partnerAudioEn, { speaker: 'B', pace })
+      );
+    } else if (activeTab === 's1_qa') {
+      personalQa.forEach((q) => prefetchSpeech(q.questionEn, { speaker: 'B', pace }));
+    } else if (activeTab === 's4_discuss') {
+      extendedDiscuss.forEach((d) => prefetchSpeech(d.questionEn, { speaker: 'B', pace }));
+    } else if (activeTab === 'l9_order' && sequenceTask) {
+      prefetchSpeech(sequenceTask.audioText, { speaker: 'A', pace });
+    } else if (activeTab === 'l11_tfng' && tfngTask) {
+      prefetchSpeech(tfngTask.audioText, { speaker: 'A', pace });
+    } else if (activeTab === 'l_decision' && decisionTask) {
+      prefetchSpeech(decisionTask.audioText, { speaker: 'A', pace });
+    } else if (activeTab === 'l13_implied' && impliedMeaning[0]) {
+      prefetchSpeech(impliedMeaning[0].audioText, { speaker: 'B', pace });
+    } else if (activeTab === 's10_transfer' && transferTask) {
+      prefetchSpeech(transferTask.sourceAudioEn, { speaker: 'B', pace });
+    } else if (activeTab === 's12_present' && presentationTask?.followUpQa) {
+      prefetchSpeech(presentationTask.followUpQa.questionEn, { speaker: 'B', pace });
+    }
+  }, [
+    activeTab,
+    pairTask,
+    personalQa,
+    extendedDiscuss,
+    sequenceTask,
+    tfngTask,
+    decisionTask,
+    impliedMeaning,
+    transferTask,
+    presentationTask,
+    profile.defaultAudioSpeed,
+  ]);
+
   // Revoke object URLs on unmount
   useEffect(() => {
     return () => {
+      stopSpeaking();
       revokeAllTakes(recordedTakesRef.current);
     };
   }, []);
@@ -327,27 +714,51 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
   };
 
   const playClip = (id: string, text: string, speaker: 'A' | 'B' = 'A') => {
-    if (playingId === id) {
+    if (playingId === id || loadingAudioId === id) {
       stopSpeaking();
       setPlayingId(null);
+      setLoadingAudioId(null);
       return;
     }
     setPlayingId(id);
+    setLoadingAudioId(null);
     speakText(text, {
       rate: profile.defaultAudioSpeed,
       speaker,
+      onLoading: () => {
+        setLoadingAudioId(id);
+      },
+      onStart: () => {
+        setLoadingAudioId(null);
+        setPlayingId(id);
+      },
       onEnd: () => {
+        setLoadingAudioId(null);
         setPlayingId(null);
         setListenCounts((prev) => ({ ...prev, [id]: (prev[id] || 0) + 1 }));
       },
-      onError: () => setPlayingId(null),
+      onError: () => {
+        setLoadingAudioId(null);
+        setPlayingId(null);
+      },
     });
   };
 
-  const switchToTab = (tabId: LabTabId) => {
+  const switchToTab = (tabId: LabTabId, scrollToLabTop = true) => {
     stopSpeaking();
     setPlayingId(null);
     setActiveTab(tabId);
+    if (scrollToLabTop) {
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          const el = labSectionRef.current;
+          if (!el) return;
+          const headerOffset = 128;
+          const targetTop = Math.max(0, el.getBoundingClientRect().top + window.scrollY - headerOffset);
+          window.scrollTo({ top: targetTop, behavior: 'smooth' });
+        });
+      });
+    }
   };
 
   const targetVocab = useMemo(
@@ -381,6 +792,14 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
       ? pairTask.turns.some((t) => Boolean(recordedTakes[`s3-turn-${t.step}`]))
       : false;
     const s4Spoken = extendedDiscuss.some((d) => Boolean(recordedTakes[`s4-${d.id}`]));
+    const s8Spoken = missingInfoTask
+      ? missingInfoTask.rows
+          .filter((r) => r.isMissing)
+          .some((r) => Boolean(recordedTakes[`s8-${r.id}`]))
+      : false;
+    const s9Spoken = Boolean(recordedTakes['s9-story']);
+    const s10Spoken = Boolean(recordedTakes['s10-transfer']);
+    const s12Spoken = Boolean(recordedTakes['s12-main'] || recordedTakes['s12-qa']);
 
     return {
       l1_photo:
@@ -390,10 +809,21 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
         shortMcq.length > 0 && shortMcq.every((item) => Boolean(l2Picked[item.id])),
       l3_notes: noteChecked,
       l5_match: matchChecked,
+      l6_numbers: Boolean(extListeningDone.l6_numbers),
+      l7_sound: Boolean(extListeningDone.l7_sound),
+      l9_order: Boolean(extListeningDone.l9_order),
+      l11_tfng: Boolean(extListeningDone.l11_tfng),
+      l_odd_one: Boolean(extListeningDone.l_odd_one),
+      l_decision: Boolean(extListeningDone.l_decision),
+      l13_implied: Boolean(extListeningDone.l13_implied),
       s1_qa: s1Spoken,
       s2_photo: s2Spoken,
       s3_pair: s3Spoken,
       s4_discuss: s4Spoken,
+      s8_missing: s8Spoken,
+      s9_story: s9Spoken,
+      s10_transfer: s10Spoken,
+      s12_present: s12Spoken,
     };
   }, [
     photoListening,
@@ -402,13 +832,16 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
     l2Picked,
     noteChecked,
     matchChecked,
+    extListeningDone,
     personalQa,
     pairTask,
     extendedDiscuss,
+    missingInfoTask,
     recordedTakes,
   ]);
 
   const activeTabIdx = availableTabs.indexOf(activeTab);
+  const prevTabId = activeTabIdx > 0 ? availableTabs[activeTabIdx - 1] : null;
   const nextTabId =
     activeTabIdx >= 0 && activeTabIdx < availableTabs.length - 1
       ? availableTabs[activeTabIdx + 1]
@@ -430,37 +863,60 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
     setActiveBlankId(nextEmpty?.id ?? null);
   };
 
-  // Shared Next-Activity Banner for effortless left-to-right flow
+  // Shared Activity Step Footer: Previous + Step Counter + Next (always scrolls cleanly to top of next activity)
   const renderNextTabStep = (emphasize = false) => {
-    if (!nextTabId) return null;
-    const nextMeta = TAB_META[nextTabId];
+    if (!prevTabId && !nextTabId) return null;
+    const prevMeta = prevTabId ? TAB_META[prevTabId] : null;
+    const nextMeta = nextTabId ? TAB_META[nextTabId] : null;
     return (
-      <div
-        className={`flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800 ${
-          emphasize ? '' : 'opacity-95'
-        }`}
-      >
-        <span className="text-xs text-slate-500 dark:text-slate-400">
-          {languageMode === 'en'
-            ? `Step ${activeTabIdx + 1}/${availableTabs.length} · Ready for the next activity?`
-            : `Bước ${activeTabIdx + 1}/${availableTabs.length} · Xong phần này mình sang bước tiếp theo nhé`}
-        </span>
-        <button
-          type="button"
-          onClick={() => switchToTab(nextTabId)}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl transition-colors ${
-            emphasize
-              ? 'bg-[#00897B] hover:bg-[#00796B] text-white shadow-2xs'
-              : 'bg-slate-100 dark:bg-slate-800 hover:bg-[#ECFDF5] dark:hover:bg-emerald-950/50 text-slate-800 dark:text-slate-100 hover:text-[#00796B]'
-          }`}
-        >
-          <span>
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-4 mt-2 border-t border-slate-100 dark:border-slate-800">
+        <div className="flex items-center gap-2.5">
+          {prevTabId && prevMeta && (
+            <button
+              type="button"
+              onClick={() => switchToTab(prevTabId, true)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                {languageMode === 'en' ? prevMeta.en : prevMeta.vi}
+              </span>
+            </button>
+          )}
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
             {languageMode === 'en'
-              ? `Next: ${nextMeta.code} · ${nextMeta.en}`
-              : `Tiếp theo: ${nextMeta.code} · ${nextMeta.vi}`}
+              ? `Activity ${activeTabIdx + 1} of ${availableTabs.length}`
+              : `Hoạt động ${activeTabIdx + 1}/${availableTabs.length}`}
           </span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </button>
+        </div>
+
+        {nextTabId && nextMeta ? (
+          <button
+            type="button"
+            onClick={() => switchToTab(nextTabId, true)}
+            className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-xl transition-all ${
+              emphasize
+                ? 'bg-[#00897B] hover:bg-[#00796B] text-white shadow-xs'
+                : 'bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 text-white dark:text-slate-950 shadow-2xs'
+            }`}
+          >
+            <span>
+              {languageMode === 'en'
+                ? `Next: ${nextMeta.en}`
+                : `Tiếp theo: ${nextMeta.vi}`}
+            </span>
+            <ArrowRight className="w-4 h-4 shrink-0" />
+          </button>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#00897B] dark:text-emerald-400">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>
+              {languageMode === 'en'
+                ? 'Last activity in this lab'
+                : 'Hoạt động cuối trong phòng luyện'}
+            </span>
+          </span>
+        )}
       </div>
     );
   };
@@ -544,11 +1000,12 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
 
   return (
     <section
+      ref={labSectionRef}
       aria-label="Level-Adaptive Listening and Speaking Lab"
-      className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4 shadow-[0_1px_3px_rgba(15,23,42,0.03)]"
+      className="scroll-mt-32 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-5 shadow-[0_1px_3px_rgba(15,23,42,0.03)]"
     >
       {/* Compact Header + Dynamic Level-Matched Tabs */}
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
@@ -569,14 +1026,19 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
               {languageMode === 'en'
-                ? 'Work left to right: finish Listening first, then tap the mic to practice Speaking.'
-                : 'Làm lần lượt từ trái sang phải: hoàn thành phần Nghe trước, sau đó bấm nút micro để luyện Nói.'}
+                ? 'Complete each step in order — tap Next below to jump right to the top of the next activity.'
+                : 'Làm lần lượt từng bước — bấm Tiếp theo ở cuối mỗi phần để chuyển thẳng sang hoạt động kế tiếp.'}
             </p>
           </div>
+          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 tabular-nums">
+            {languageMode === 'en'
+              ? `Step ${activeTabIdx + 1} / ${availableTabs.length}`
+              : `Bước ${activeTabIdx + 1} / ${availableTabs.length}`}
+          </span>
         </div>
 
-        {/* Dynamic Activity Tabs (with green checkmarks as each step is completed) */}
-        <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800/90 rounded-xl w-fit max-w-full">
+        {/* Dynamic Numbered Activity Tabs (High-contrast active pill matching header) */}
+        <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-slate-100/90 dark:bg-slate-800/90 rounded-2xl w-fit max-w-full border border-slate-200/70 dark:border-slate-700/70">
           {availableTabs.map((tabId, idx) => {
             const meta = TAB_META[tabId];
             const Icon = meta.icon;
@@ -586,21 +1048,25 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
               <button
                 key={tabId}
                 type="button"
-                onClick={() => switchToTab(tabId)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+                onClick={() => switchToTab(tabId, false)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl transition-colors ${
                   isActive
-                    ? 'bg-white dark:bg-slate-950 text-[#00897B] dark:text-emerald-400 shadow-xs'
+                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-950 shadow-2xs'
                     : isDone
-                      ? 'text-[#047857] dark:text-emerald-400 hover:bg-white/60 dark:hover:bg-slate-900/60'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-emerald-50/80 dark:bg-emerald-950/40 text-[#047857] dark:text-emerald-300 hover:bg-emerald-100/80 dark:hover:bg-emerald-950/70'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-slate-900/60'
                 }`}
               >
                 {isDone ? (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#16A34A] dark:text-emerald-400 shrink-0" />
+                  <CheckCircle2
+                    className={`w-3.5 h-3.5 shrink-0 ${
+                      isActive ? 'text-emerald-400 dark:text-emerald-600' : 'text-[#16A34A] dark:text-emerald-400'
+                    }`}
+                  />
                 ) : (
                   <Icon className="w-3.5 h-3.5 shrink-0" />
                 )}
-                <span className="font-mono text-[10px] opacity-70">{idx + 1}.</span>
+                <span className="font-mono text-[10px] opacity-75">{idx + 1}.</span>
                 <span>{languageMode === 'en' ? meta.en : meta.vi}</span>
               </button>
             );
@@ -702,13 +1168,19 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
                                 : 'border-slate-200 dark:border-slate-800 hover:border-[#00897B]'
                           }`}
                         >
-                          <div className="relative h-28 sm:h-32 bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                          <div className="relative h-32 sm:h-36 bg-slate-100 dark:bg-slate-800 overflow-hidden">
                             {opt.visualCard ? (
                               renderVisualFactCard(opt.visualCard, languageMode)
                             ) : (
                               <img
                                 src={opt.src}
-                                alt={languageMode === 'en' ? opt.labelEn : opt.labelVi}
+                                alt={
+                                  isAnswered
+                                    ? languageMode === 'en'
+                                      ? opt.labelEn
+                                      : opt.labelVi
+                                    : `Option ${String.fromCharCode(65 + oi)}`
+                                }
                                 referrerPolicy="no-referrer"
                                 className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                                 loading="lazy"
@@ -718,9 +1190,11 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
                               {String.fromCharCode(65 + oi)}
                             </span>
                           </div>
-                          <div className="p-2.5 text-xs font-medium text-slate-700 dark:text-slate-200 leading-snug">
-                            {languageMode === 'en' ? opt.labelEn : opt.labelVi}
-                          </div>
+                          {isAnswered && (
+                            <div className="px-2.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 leading-snug border-t border-slate-100 dark:border-slate-800">
+                              {languageMode === 'en' ? opt.labelEn : opt.labelVi}
+                            </div>
+                          )}
                         </button>
                       );
                     })}
@@ -1278,8 +1752,24 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
                     onClick={() => playClip(current.id, current.questionEn, 'B')}
                     className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-[#00897B] hover:bg-[#00796B] text-white shrink-0"
                   >
-                    <Volume2 className="w-3.5 h-3.5" />
-                    <span>{languageMode === 'en' ? 'Listen' : 'Nghe hỏi'}</span>
+                    {loadingAudioId === current.id ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Volume2 className="w-3.5 h-3.5" />
+                    )}
+                    <span>
+                      {loadingAudioId === current.id
+                        ? languageMode === 'en'
+                          ? 'Loading…'
+                          : 'Đang tải…'
+                        : playingId === current.id
+                          ? languageMode === 'en'
+                            ? 'Stop'
+                            : 'Dừng'
+                          : languageMode === 'en'
+                            ? 'Listen'
+                            : 'Nghe hỏi'}
+                    </span>
                   </button>
                 </div>
 
@@ -1292,7 +1782,10 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
                   buttonLabelEn="Tap to Answer Aloud"
                   savedTake={recordedTakes[takeKey]}
                   onSaveTake={handleSaveTake}
-                  onStartSpeaking={() => setPlayingId(null)}
+                  onStartSpeaking={() => {
+                    setPlayingId(null);
+                    setLoadingAudioId(null);
+                  }}
                   aiContext={{
                     promptEn: current.questionEn,
                     lessonTitle: lesson.title.en,
@@ -1615,8 +2108,24 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
                       }
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-[#00897B] hover:bg-[#00796B] text-white shrink-0"
                     >
-                      <Volume2 className="w-3.5 h-3.5" />
-                      <span>{languageMode === 'en' ? 'Listen' : 'Nghe'}</span>
+                      {loadingAudioId === `s3-turn-${turn.step}` ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Volume2 className="w-3.5 h-3.5" />
+                      )}
+                      <span>
+                        {loadingAudioId === `s3-turn-${turn.step}`
+                          ? languageMode === 'en'
+                            ? 'Loading…'
+                            : 'Đang tải…'
+                          : playingId === `s3-turn-${turn.step}`
+                            ? languageMode === 'en'
+                              ? 'Stop'
+                              : 'Dừng'
+                            : languageMode === 'en'
+                              ? 'Listen'
+                              : 'Nghe'}
+                      </span>
                     </button>
                   </div>
 
@@ -1643,7 +2152,10 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
                     buttonLabelEn={`Tap to Reply to ${pairTask.partnerName}`}
                     savedTake={recordedTakes[takeKey]}
                     onSaveTake={handleSaveTake}
-                    onStartSpeaking={() => setPlayingId(null)}
+                    onStartSpeaking={() => {
+                      setPlayingId(null);
+                      setLoadingAudioId(null);
+                    }}
                     aiContext={{
                       promptEn: `${pairTask.scenarioEn} Partner ${pairTask.partnerName} asks: "${turn.partnerAudioEn}" Goal: ${turn.yourGoalEn}`,
                       lessonTitle: lesson.title.en,
@@ -1747,8 +2259,24 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
                     onClick={() => playClip(current.id, current.questionEn, 'B')}
                     className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-[#00897B] hover:bg-[#00796B] text-white shrink-0"
                   >
-                    <Volume2 className="w-3.5 h-3.5" />
-                    <span>{languageMode === 'en' ? 'Listen' : 'Nghe hỏi'}</span>
+                    {loadingAudioId === current.id ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Volume2 className="w-3.5 h-3.5" />
+                    )}
+                    <span>
+                      {loadingAudioId === current.id
+                        ? languageMode === 'en'
+                          ? 'Loading…'
+                          : 'Đang tải…'
+                        : playingId === current.id
+                          ? languageMode === 'en'
+                            ? 'Stop'
+                            : 'Dừng'
+                          : languageMode === 'en'
+                            ? 'Listen'
+                            : 'Nghe hỏi'}
+                    </span>
                   </button>
                 </div>
 
@@ -1761,7 +2289,10 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
                   buttonLabelEn={`Tap to Share Your View (~${sec}s)`}
                   savedTake={recordedTakes[takeKey]}
                   onSaveTake={handleSaveTake}
-                  onStartSpeaking={() => setPlayingId(null)}
+                  onStartSpeaking={() => {
+                    setPlayingId(null);
+                    setLoadingAudioId(null);
+                  }}
                   aiContext={{
                     promptEn: current.questionEn,
                     lessonTitle: lesson.title.en,
@@ -1836,6 +2367,48 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
           {renderNextTabStep(completedTabs.s4_discuss)}
         </div>
       )}
+
+      {/* Extended Listening Formats (Odd One Out, L6, L7, L9, L11, Make a Decision, L13 Implied) */}
+      <ExtendedListeningPanels
+        activeTab={activeTab}
+        lessonId={lesson.id}
+        languageMode={languageMode}
+        profile={profile}
+        playingId={playingId}
+        loadingAudioId={loadingAudioId}
+        listenCounts={listenCounts}
+        playClip={playClip}
+        oddOneOut={oddOneOut}
+        soundDrill={soundDrill}
+        numbersSpelling={numbersSpelling}
+        sequenceTask={sequenceTask}
+        tfngTask={tfngTask}
+        decisionTask={decisionTask}
+        impliedMeaning={impliedMeaning}
+        onCompleteChange={handleExtListeningComplete}
+        renderNextTabStep={renderNextTabStep}
+      />
+
+      {/* Extended Speaking Formats (S8 Missing Info, S9 Story, S10 Info Transfer, S12 Brief & Q&A) */}
+      <ExtendedSpeakingPanels
+        activeTab={activeTab}
+        lesson={lesson}
+        languageMode={languageMode}
+        profile={profile}
+        playingId={playingId}
+        loadingAudioId={loadingAudioId}
+        playClip={playClip}
+        stopAudioState={stopAudioState}
+        recordedTakes={recordedTakes}
+        onSaveTake={handleSaveTake}
+        targetChunkWords={targetVocab.map((v) => v.word)}
+        missingInfoTask={missingInfoTask}
+        storyTask={storyTask}
+        transferTask={transferTask}
+        presentationTask={presentationTask}
+        renderTargetChunksChecklist={renderTargetChunksChecklist}
+        renderNextTabStep={renderNextTabStep}
+      />
     </section>
   );
 };
