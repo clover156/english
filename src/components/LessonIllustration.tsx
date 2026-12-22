@@ -387,10 +387,10 @@ export const LessonIllustration: React.FC<LessonIllustrationProps> = ({
   };
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-2">
       {/* Compact Editorial Hero Banner (single authoritative lesson title across all weeks/days) */}
       <div
-        className="relative w-full h-40 sm:h-52 rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-xs"
+        className="relative w-full h-32 sm:h-48 rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-xs"
         style={{ backgroundColor: theme.bg }}
       >
         {!imgFailed ? (
@@ -410,32 +410,34 @@ export const LessonIllustration: React.FC<LessonIllustrationProps> = ({
 
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/35 to-transparent" />
 
-        <div className="absolute top-3 left-3 sm:top-4 sm:left-4">
+        <div className="absolute top-2.5 left-3 sm:top-4 sm:left-4">
           <span
-            className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-white/95 shadow-xs"
+            className="inline-flex items-center px-2.5 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-xs font-semibold bg-white/95 shadow-xs"
             style={{ color: theme.accent }}
           >
             {languageMode === 'en' ? activity.en : activity.vi}
           </span>
         </div>
 
-        <div className="absolute bottom-3 left-4 right-4 sm:bottom-5 sm:left-6 sm:right-6 text-white space-y-0.5">
+        <div className="absolute bottom-2.5 left-3.5 right-3.5 sm:bottom-5 sm:left-6 sm:right-6 text-white space-y-0.5">
           <div className="text-[11px] sm:text-xs font-mono uppercase tracking-wider text-white/85">
             {languageMode === 'en'
               ? `${lesson.level} · WEEK ${lesson.weekNumber} · DAY ${lesson.dayNumber} / 7 · ${lesson.durationMinutes}m`
               : `${lesson.level} · TUẦN ${lesson.weekNumber} · NGÀY ${lesson.dayNumber} / 7 · ${lesson.durationMinutes}p`}
           </div>
-          <h1 className="text-xl sm:text-3xl font-bold leading-snug drop-shadow-xs">
+          <h1 className="text-lg sm:text-3xl font-bold leading-snug drop-shadow-xs line-clamp-1 sm:line-clamp-none">
             {languageMode === 'en' ? lesson.title.en : lesson.title.vi}
           </h1>
           {languageMode === 'bilingual' && (
-            <div className="text-xs sm:text-sm text-white/85 font-medium">{lesson.title.en}</div>
+            <div className="hidden sm:block text-xs sm:text-sm text-white/85 font-medium">
+              {lesson.title.en}
+            </div>
           )}
         </div>
       </div>
 
       {previewWords.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
+        <div className="hidden sm:flex flex-wrap items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
           <span className="font-medium text-slate-500 dark:text-slate-400">
             {languageMode === 'en' ? 'Key words:' : 'Từ khóa:'}
           </span>

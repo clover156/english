@@ -973,6 +973,42 @@ const BUILTIN_DICT: Record<string, CompactBuiltInEntry> = {
     ],
   },
   way: { ipa: '/weɪ/', pos: 'noun', vi: 'cách thức / con đường / lối đi', en: 'a method of doing something, or a path/direction' },
+  weave: {
+    ipa: '/wiːv/',
+    pos: 'verb/noun',
+    vi: 'lồng ghép tự nhiên (cụm từ, ý vào bài nói) / dệt, đan',
+    en: 'to smoothly blend phrases or ideas into speech/writing; to make fabric by interlacing threads',
+    senses: [
+      {
+        pos: 'verb',
+        meaningVi: 'lồng ghép / đan xen tự nhiên (từ vựng, ý tưởng vào câu nói)',
+        meaningEn: 'to smoothly include or blend ideas, details, or phrases into speech or writing',
+      },
+      {
+        pos: 'verb',
+        meaningVi: 'dệt (vải) / đan (sợi)',
+        meaningEn: 'to make cloth or a basket by passing threads over and under one another',
+      },
+    ],
+  },
+  weaving: {
+    ipa: '/ˈwiː.vɪŋ/',
+    pos: 'verb/noun',
+    vi: 'lồng ghép (từ, ý vào câu nói) / việc dệt vải',
+    en: 'blending words or ideas smoothly into speech; the craft of making woven fabric',
+    senses: [
+      {
+        pos: 'verb',
+        meaningVi: 'đang lồng ghép / đưa tự nhiên (cụm từ, ý vào lời nói)',
+        meaningEn: 'smoothly blending phrases or ideas into your speech or story (present participle of weave)',
+      },
+      {
+        pos: 'noun',
+        meaningVi: 'nghề dệt / kỹ thuật dệt vải, đan sợi',
+        meaningEn: 'the craft or process of making fabric by interlacing threads',
+      },
+    ],
+  },
 };
 
 const memoryCache = new Map<string, WordLookupEntry>();
@@ -1142,11 +1178,7 @@ export function lookupWordInstant(
     if (exactLesson && exactLesson.ipa) return withHeteronyms(key, exactLesson);
   }
 
-  // 2. Cached API lookup (only trust cached entries that actually have an IPA)
-  const cached = memoryCache.get(key);
-  if (cached && cached.ipa) return withHeteronyms(key, cached);
-
-  // 3. Exact built-in dictionary entry
+  // 2. Exact curated built-in dictionary entry (always beats stale external API cache)
   const builtin = BUILTIN_DICT[key];
   if (builtin) {
     return withHeteronyms(key, {
@@ -1160,6 +1192,10 @@ export function lookupWordInstant(
       source: 'builtin',
     });
   }
+
+  // 3. Cached API lookup (only trust cached entries that actually have an IPA)
+  const cached = memoryCache.get(key);
+  if (cached && cached.ipa) return withHeteronyms(key, cached);
 
   // 4. Exact curriculum-wide vocab entry (from any loaded stage)
   const currIndex = getCurriculumVocabIndex();

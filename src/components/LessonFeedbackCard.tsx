@@ -9,6 +9,8 @@ import {
   submitLessonReviewCloud,
   submitLessonReviewDirect,
 } from '../lib/firebase';
+import { playMiniFanfare, playSoftTick } from '../utils/feedbackFx';
+import { ConfettiBurst } from './ConfettiBurst';
 
 interface LessonFeedbackCardProps {
   lesson: LessonDay;
@@ -88,6 +90,7 @@ export const LessonFeedbackCard: React.FC<LessonFeedbackCardProps> = ({
   const [submitted, setSubmitted] = useState<LocalCachedReview | null>(null);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [justSubmittedBurst, setJustSubmittedBurst] = useState<boolean>(false);
 
   const isSignedIn = Boolean(auth.currentUser);
   const isEn = languageMode === 'en';
@@ -146,6 +149,7 @@ export const LessonFeedbackCard: React.FC<LessonFeedbackCardProps> = ({
   };
 
   const handleSelectStar = (star: number) => {
+    playSoftTick();
     setRating(star);
     setExpanded(true);
     setErrorMsg(null);
@@ -219,6 +223,9 @@ export const LessonFeedbackCard: React.FC<LessonFeedbackCardProps> = ({
       writeLocalReview(lesson.id, cachedRecord);
       setSubmitted(cachedRecord);
       setExpanded(false);
+      playMiniFanfare();
+      setJustSubmittedBurst(true);
+      window.setTimeout(() => setJustSubmittedBurst(false), 2400);
     } catch (err) {
       const msg =
         err instanceof Error && err.message
@@ -243,22 +250,16 @@ export const LessonFeedbackCard: React.FC<LessonFeedbackCardProps> = ({
       aria-label={isEn ? 'Lesson material review' : 'Đánh giá tài liệu buổi học'}
       className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4 shadow-[0_1px_3px_rgba(15,23,42,0.03)]"
     >
+      <ConfettiBurst active={justSubmittedBurst} durationMs={2200} />
       {/* Header Row */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-start gap-3 min-w-0">
-          <span className="w-9 h-9 rounded-xl bg-[#F0FDFA] dark:bg-emerald-950/60 text-[#00897B] dark:text-emerald-400 inline-flex items-center justify-center shrink-0 mt-0.5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="w-9 h-9 rounded-xl bg-[#F0FDFA] dark:bg-emerald-950/60 text-[#00897B] dark:text-emerald-400 inline-flex items-center justify-center shrink-0">
             <MessageSquareHeart className="w-4 h-4" />
           </span>
-          <div className="space-y-0.5 min-w-0">
-            <h3 className="text-base font-bold text-[#18181B] dark:text-white leading-snug">
-              {isEn ? 'How was today’s lesson material?' : 'Tài liệu buổi học hôm nay thế nào?'}
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-              {isEn
-                ? 'Quick rating & feedback go straight to Admin so we can keep improving each lesson.'
-                : 'Đánh giá nhanh để Admin nhận góp ý và điều chỉnh bài học dễ hiểu, sát thực tế hơn.'}
-            </p>
-          </div>
+          <h3 className="text-base font-bold text-[#18181B] dark:text-white leading-snug">
+            {isEn ? 'Rate today’s lesson' : 'Đánh giá bài học hôm nay'}
+          </h3>
         </div>
 
         {/* Interactive 5-Star Selector */}
@@ -292,13 +293,11 @@ export const LessonFeedbackCard: React.FC<LessonFeedbackCardProps> = ({
                 );
               })}
             </div>
-            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 min-h-[16px]">
-              {activeRatingLabel
-                ? `${activeStar}/5 · ${isEn ? activeRatingLabel.en : activeRatingLabel.vi}`
-                : isEn
-                  ? 'Tap a star to rate'
-                  : 'Chạm vào sao để đánh giá'}
-            </span>
+            {activeRatingLabel && (
+              <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                {`${activeStar}/5 · ${isEn ? activeRatingLabel.en : activeRatingLabel.vi}`}
+              </span>
+            )}
           </div>
         )}
       </div>

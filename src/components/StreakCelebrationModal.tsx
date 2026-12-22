@@ -6,6 +6,7 @@ import {
   getNextStreakMilestone,
   playStreakChime,
 } from '../utils/streak';
+import { ConfettiBurst } from './ConfettiBurst';
 
 interface StreakCelebrationModalProps {
   open: boolean;
@@ -49,8 +50,10 @@ export const StreakCelebrationModal: React.FC<StreakCelebrationModalProps> = ({
       : `Chuỗi ${streak} ngày bật xanh — không ai cản nổi bạn!`;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-xs animate-in fade-in duration-150"
+    <>
+      <ConfettiBurst active={open} durationMs={2800} />
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-xs animate-in fade-in duration-150"
       role="dialog"
       aria-modal="true"
       aria-label={headline}
@@ -171,5 +174,6 @@ export const StreakCelebrationModal: React.FC<StreakCelebrationModalProps> = ({
         </div>
       </div>
     </div>
+    </>
   );
 };

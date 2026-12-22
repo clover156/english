@@ -25,6 +25,7 @@ import {
   MessagesSquare,
   Mic,
   Presentation,
+  Radio,
   RotateCcw,
   Scale,
   Users,
@@ -63,12 +64,24 @@ import {
 import { InlineSpeakRecorder, RecordedTake } from './InlineSpeakRecorder';
 import { ExtendedListeningPanels } from './ExtendedListeningPanels';
 import { ExtendedSpeakingPanels } from './ExtendedSpeakingPanels';
+import {
+  buildHandsFreePlaylistFromLesson,
+  HandsFreeReflexModal,
+} from './HandsFreeReflexModal';
+import { ConfettiBurst } from './ConfettiBurst';
+import {
+  playGentleNudge,
+  playMiniFanfare,
+  playSoftTick,
+  playSuccessPop,
+} from '../utils/feedbackFx';
 
 interface AdaptivePracticeLabProps {
   lesson: LessonDay;
   profile: LessonDifficultyProfile;
   languageMode: LanguageMode;
   onPracticeActivity?: () => void;
+  onContinueToRecord?: () => void;
 }
 
 const TAB_META: Record<
@@ -411,6 +424,7 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
   profile,
   languageMode,
   onPracticeActivity,
+  onContinueToRecord,
 }) => {
   // Build only the activity datasets relevant to this lesson's level/phase
   const photoListening = useMemo(
@@ -610,9 +624,60 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
   const [s1Index, setS1Index] = useState(0);
   const [s3TurnIndex, setS3TurnIndex] = useState(0);
   const [s3ChosenOptId, setS3ChosenOptId] = useState<string | null>(null);
+  const [s3PlayingJumpIn, setS3PlayingJumpIn] = useState(false);
+  const [s3JumpInHeard, setS3JumpInHeard] = useState(false);
+  const [s3ShowJumpInScript, setS3ShowJumpInScript] = useState(false);
   const [s4Index, setS4Index] = useState(0);
+  const [showHandsFreeModal, setShowHandsFreeModal] = useState(false);
   const [photoFallbacks, setPhotoFallbacks] = useState<Record<number, boolean>>({});
+  const [labConfetti, setLabConfetti] = useState(false);
+  const labConfettiTimerRef = useRef<number | null>(null);
   const labSectionRef = useRef<HTMLElement | null>(null);
+  const jumpInCancelRef = useRef(false);
+
+  const handsFreePlaylist = useMemo(
+    () => buildHandsFreePlaylistFromLesson(lesson),
+    [lesson]
+  );
+
+  const playS3JumpInIntro = () => {
+    if (!pairTask || pairTask.jumpInLines.length === 0) return;
+    if (s3PlayingJumpIn) {
+      jumpInCancelRef.current = true;
+      stopSpeaking();
+      setS3PlayingJumpIn(false);
+      return;
+    }
+    stopSpeaking();
+    setPlayingId(null);
+    setLoadingAudioId(null);
+    jumpInCancelRef.current = false;
+    setS3PlayingJumpIn(true);
+
+    const runLine = (idx: number) => {
+      if (jumpInCancelRef.current) return;
+      if (idx >= pairTask.jumpInLines.length) {
+        setS3PlayingJumpIn(false);
+        setS3JumpInHeard(true);
+        return;
+      }
+      const line = pairTask.jumpInLines[idx];
+      const next = pairTask.jumpInLines[idx + 1];
+      if (next) prefetchSpeech(next.textEn, { speaker: next.speaker });
+      speakText(line.textEn, {
+        speaker: line.speaker,
+        rate: profile.defaultAudioSpeed,
+        onEnd: () => {
+          if (jumpInCancelRef.current) return;
+          window.setTimeout(() => {
+            if (!jumpInCancelRef.current) runLine(idx + 1);
+          }, 280);
+        },
+      });
+    };
+
+    runLine(0);
+  };
 
   const revokeAllTakes = (takes: Record<string, RecordedTake>) => {
     Object.values(takes).forEach((t) => {
@@ -622,6 +687,7 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
 
   // Reset all state on lesson change
   useEffect(() => {
+    jumpInCancelRef.current = true;
     revokeAllTakes(recordedTakesRef.current);
     setRecordedTakes({});
     setActiveTab(defaultTab);
@@ -643,12 +709,18 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
     setS1Index(0);
     setS3TurnIndex(0);
     setS3ChosenOptId(null);
+    setS3PlayingJumpIn(false);
+    setS3JumpInHeard(false);
+    setS3ShowJumpInScript(false);
     setS4Index(0);
+    setShowHandsFreeModal(false);
     setPhotoFallbacks({});
   }, [lesson.id, defaultTab, profile.scaffolding, blanks]);
 
   // Stop any playing prompt cleanly when switching tab or speaking turn
   useEffect(() => {
+    jumpInCancelRef.current = true;
+    setS3PlayingJumpIn(false);
     stopSpeaking();
     setPlayingId(null);
     setLoadingAudioId(null);
@@ -697,10 +769,12 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
     return () => {
       stopSpeaking();
       revokeAllTakes(recordedTakesRef.current);
+      if (labConfettiTimerRef.current) window.clearTimeout(labConfettiTimerRef.current);
     };
   }, []);
 
   const handleSaveTake = (taskKey: string, take: RecordedTake | null) => {
+    if (take) playSuccessPop();
     setRecordedTakes((prev) => {
       const old = prev[taskKey];
       if (old?.url && old.url !== take?.url) {
@@ -747,6 +821,7 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
   };
 
   const switchToTab = (tabId: LabTabId, scrollToLabTop = true) => {
+    playSoftTick();
     stopSpeaking();
     setPlayingId(null);
     setActiveTab(tabId);
@@ -853,13 +928,20 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
     if (prevLessonIdForActivityRef.current !== lesson.id) {
       prevLessonIdForActivityRef.current = lesson.id;
       prevCompletedTabCountRef.current = completedTabCount;
+      setLabConfetti(false);
       return;
     }
     if (completedTabCount > prevCompletedTabCountRef.current) {
       onPracticeActivity?.();
+      if (availableTabs.length > 0 && completedTabCount >= availableTabs.length) {
+        playMiniFanfare();
+        setLabConfetti(true);
+        if (labConfettiTimerRef.current) window.clearTimeout(labConfettiTimerRef.current);
+        labConfettiTimerRef.current = window.setTimeout(() => setLabConfetti(false), 2400);
+      }
     }
     prevCompletedTabCountRef.current = completedTabCount;
-  }, [completedTabCount, lesson.id, onPracticeActivity]);
+  }, [completedTabCount, availableTabs.length, lesson.id, onPracticeActivity]);
 
   const activeTabIdx = availableTabs.indexOf(activeTab);
   const prevTabId = activeTabIdx > 0 ? availableTabs[activeTabIdx - 1] : null;
@@ -921,6 +1003,19 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
             </span>
             <ArrowRight className="w-4 h-4 shrink-0" />
           </button>
+        ) : onContinueToRecord ? (
+          <button
+            type="button"
+            onClick={() => onContinueToRecord()}
+            className="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-[#00897B] hover:bg-[#00796B] text-white shadow-xs transition-colors"
+          >
+            <span>
+              {languageMode === 'en'
+                ? 'Next: Record & Finish'
+                : 'Sang Bước 3 · Thu âm & Chốt bài'}
+            </span>
+            <ArrowRight className="w-4 h-4 shrink-0" />
+          </button>
         ) : (
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#00897B] dark:text-emerald-400">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -937,8 +1032,8 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
           {languageMode === 'en'
-            ? `Try weaving ${profile.targetChunkCount} lesson phrases into your speech (tap to tick)`
-            : `Thử lồng ít nhất ${profile.targetChunkCount} cụm của bài khi nói (bấm để đánh dấu đã dùng)`}
+            ? `Use ${profile.targetChunkCount} lesson phrases`
+            : `Dùng ${profile.targetChunkCount} cụm của bài`}
         </span>
         <span
           className={`text-xs font-mono font-semibold ${
@@ -1014,6 +1109,7 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
       aria-label="Level-Adaptive Listening and Speaking Lab"
       className="scroll-mt-32 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-5 shadow-[0_1px_3px_rgba(15,23,42,0.03)]"
     >
+      <ConfettiBurst active={labConfetti} durationMs={2200} />
       {/* Compact Top Bar: Tabs + Step Counter */}
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1075,10 +1171,10 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
          ============================================================ */}
       {activeTab === 'l1_photo' && photoListening.length > 0 && (
         <div className="space-y-4">
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             {languageMode === 'en'
-              ? 'Listen to each short clip and tap the photo that matches the situation.'
-              : 'Nghe từng đoạn ngắn rồi bấm chọn bức ảnh đúng với tình huống vừa nghe.'}
+              ? 'Listen and tap the matching photo.'
+              : 'Nghe rồi chọn ảnh đúng.'}
           </p>
 
           <div className="space-y-4">
@@ -1153,9 +1249,11 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
                         <button
                           key={opt.id}
                           type="button"
-                          onClick={() =>
-                            setL1Picked((prev) => ({ ...prev, [item.id]: opt.id }))
-                          }
+                          onClick={() => {
+                            if (opt.isCorrect) playSuccessPop();
+                            else playGentleNudge();
+                            setL1Picked((prev) => ({ ...prev, [item.id]: opt.id }));
+                          }}
                           className={`group text-left rounded-xl overflow-hidden border-2 transition-all bg-white dark:bg-slate-900 ${
                             showRight
                               ? 'border-[#16A34A] ring-2 ring-emerald-200 dark:ring-emerald-900/60'
@@ -1218,10 +1316,10 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
          ============================================================ */}
       {activeTab === 'l2_mcq' && shortMcq.length > 0 && (
         <div className="space-y-4">
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             {languageMode === 'en'
-              ? 'Listen without reading first (aim for 2 listens), then choose the best answer.'
-              : 'Nghe đoạn ngắn trước khi xem chữ (tối đa 2 lượt) rồi chọn ý đúng nhất.'}
+              ? 'Listen and pick the best answer.'
+              : 'Nghe rồi chọn đáp án đúng.'}
           </p>
 
           <div className="space-y-3.5">
@@ -1273,9 +1371,11 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
                         <button
                           key={opt.id}
                           type="button"
-                          onClick={() =>
-                            setL2Picked((prev) => ({ ...prev, [item.id]: opt.id }))
-                          }
+                          onClick={() => {
+                            if (opt.isCorrect) playSuccessPop();
+                            else playGentleNudge();
+                            setL2Picked((prev) => ({ ...prev, [item.id]: opt.id }));
+                          }}
                           className={`w-full text-left flex items-start gap-2.5 px-3 py-2.5 rounded-xl border text-xs sm:text-sm transition-colors ${
                             showRight
                               ? 'bg-[#F0FDF4] dark:bg-emerald-950/35 border-[#16A34A] text-[#14532D] dark:text-emerald-200 font-medium'
@@ -1317,14 +1417,10 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
          ============================================================ */}
       {activeTab === 'l3_notes' && blanks.length >= 2 && (
         <div className="space-y-4">
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             {languageMode === 'en'
-              ? `Listen to each line (${profile.requiredListens} listens recommended) and fill in the missing key phrase${profile.noteFillWordBank ? ' by tapping or typing' : ''}.`
-              : `Nghe từng câu (khuyến nghị tối đa ${profile.requiredListens} lượt) rồi điền đúng ${
-                  profile.noteFillTier === 'collocation' || profile.noteFillTier === 'nuance'
-                    ? 'cụm từ khóa trọng tâm'
-                    : 'từ khóa'
-                } còn thiếu${profile.noteFillWordBank ? ' bằng cách bấm chọn hoặc tự gõ' : ''}.`}
+              ? 'Listen and fill in the missing words.'
+              : 'Nghe từng câu và điền từ còn thiếu.'}
           </p>
 
           {profile.noteFillWordBank && !noteChecked && (
@@ -1510,7 +1606,14 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
             {!noteChecked ? (
               <button
                 type="button"
-                onClick={() => setNoteChecked(true)}
+                onClick={() => {
+                  const score = blanks.filter(
+                    (b) => normalizeAnswer(noteInputs[b.id] || '') === normalizeAnswer(b.answer)
+                  ).length;
+                  if (score >= Math.ceil(blanks.length * 0.7)) playSuccessPop();
+                  else playSoftTick();
+                  setNoteChecked(true);
+                }}
                 className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#00897B] hover:bg-[#00796B] rounded-xl transition-colors"
               >
                 <Check className="w-4 h-4" />
@@ -1549,20 +1652,10 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
          ============================================================ */}
       {activeTab === 'l5_match' && matching.turns.length >= 3 && (
         <div className="space-y-4">
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             {languageMode === 'en'
-              ? `Listen to each speaker and match them to the right idea${
-                  matching.options.length - matching.turns.length > 0
-                    ? ` (${matching.options.length - matching.turns.length} extra distractor${
-                        matching.options.length - matching.turns.length > 1 ? 's' : ''
-                      } included)`
-                    : ''
-                }.`
-              : `Nghe từng lượt nói không nhìn chữ rồi nối với ý tương ứng${
-                  matching.options.length - matching.turns.length > 0
-                    ? ` (có ${matching.options.length - matching.turns.length} phương án gây nhiễu để rèn phản xạ phân biệt)`
-                    : ''
-                }.`}
+              ? 'Listen and match each speaker to the right letter.'
+              : 'Nghe từng lượt nói và nối với chữ cái tương ứng.'}
           </p>
 
           <div className="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 space-y-1.5">
@@ -1682,7 +1775,14 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
             {!matchChecked ? (
               <button
                 type="button"
-                onClick={() => setMatchChecked(true)}
+                onClick={() => {
+                  const score = matching.turns.filter(
+                    (t) => matchSelections[t.id] === t.correctOptionId
+                  ).length;
+                  if (score >= Math.ceil(matching.turns.length * 0.7)) playSuccessPop();
+                  else playSoftTick();
+                  setMatchChecked(true);
+                }}
                 disabled={Object.keys(matchSelections).length < matching.turns.length}
                 className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#00897B] hover:bg-[#00796B] disabled:opacity-50 rounded-xl transition-colors"
               >
@@ -1721,11 +1821,28 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
          ============================================================ */}
       {activeTab === 's1_qa' && personalQa.length > 0 && (
         <div className="space-y-4">
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-            {languageMode === 'en'
-              ? '1) Listen to the question → 2) Tap the mic to record 2–3 natural sentences → 3) Listen back and move to the next question.'
-              : '1) Bấm Nghe hỏi → 2) Bấm nút micro nói trả lời 2–3 câu ngắn → 3) Nghe lại giọng mình rồi chuyển sang câu tiếp theo.'}
-          </p>
+          {/* Hands-Free Mode Shortcut */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950/50 px-3.5 py-2">
+            <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 min-w-0">
+              <Radio className="w-3.5 h-3.5 text-[#00897B] shrink-0" />
+              <span>
+                {languageMode === 'en'
+                  ? 'Hands-Free · No mic, no grading'
+                  : 'Chế độ Rảnh tay · Không micro, không chấm điểm'}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                stopAudioState();
+                setShowHandsFreeModal(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-[#00897B] text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap shrink-0"
+            >
+              <span>{languageMode === 'en' ? 'Hands-Free Mode' : 'Bật Rảnh tay'}</span>
+              <ArrowRight className="w-3 h-3" />
+            </button>
+          </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
             {personalQa.map((q, idx) => {
@@ -1814,6 +1931,7 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
                     cefrLevel: profile.stageCode,
                     targetChunks: targetVocab.map((v) => v.word),
                     activityType: 'S1 Personal Q&A',
+                    sampleHintEn: current.sampleAnswerEn || current.starterFrameEn,
                   }}
                 />
 
@@ -1897,14 +2015,10 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
          ============================================================ */}
       {activeTab === 's2_photo' && photoSpeaking && (
         <div className="space-y-4">
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             {languageMode === 'en'
-              ? photoSpeaking.photos.length === 2
-                ? `1) Compare both photos → 2) Tap Speak to record ~${profile.soloSpeakingSec}s → 3) Listen back, get AI feedback & tick phrases you used.`
-                : `1) Look at the scene → 2) Tap Speak to talk for ~${profile.soloSpeakingSec}s → 3) Listen back, get AI feedback & tick phrases you used.`
-              : photoSpeaking.photos.length === 2
-                ? `1) Quan sát 2 bức ảnh → 2) Bấm nói & đếm giờ liền mạch khoảng ${profile.soloSpeakingSec} giây → 3) Nghe lại, bấm AI chấm sửa rồi tích các cụm đã dùng.`
-                : `1) Quan sát ảnh → 2) Bấm nói & đếm giờ liền mạch khoảng ${profile.soloSpeakingSec} giây → 3) Nghe lại, bấm AI chấm sửa rồi tích các cụm đã dùng.`}
+              ? `Speak for ~${profile.soloSpeakingSec}s about the ${photoSpeaking.photos.length === 2 ? 'photos' : 'photo'}.`
+              : `Quan sát ảnh và nói khoảng ${profile.soloSpeakingSec} giây.`}
           </p>
 
           {/* 1 Photo (A2-B1) or 2 Contrasting Photos Side-by-Side (B1-C2) */}
@@ -2011,19 +2125,97 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
       )}
 
       {/* ============================================================
-          S3: PAIR DISCUSSION TASK BY OPTIONS / PHOTOS + LIVE SPEAK RECORDER
+          S3: JUMP-IN MID-CONVERSATION PAIR TASK (HEAR 12s SNAG -> STEP IN 3 TURNS)
          ============================================================ */}
       {activeTab === 's3_pair' && pairTask && (
         <div className="space-y-4">
-          <div className="space-y-1">
-            <p className="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 leading-relaxed">
-              {languageMode === 'en' ? pairTask.scenarioEn : pairTask.scenarioVi}
-            </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {languageMode === 'en'
-                ? `Step 1: Pick the option you prefer below → Step 2: Listen to ${pairTask.partnerName} and tap the mic to reply across 3 turns.`
-                : `Bước 1: Bấm chọn nhanh 1 phương án bạn nghiêng về → Bước 2: Nghe ${pairTask.partnerName} nói rồi bấm nút micro trả lời qua 3 lượt.`}
-            </p>
+          {/* 10-15s Jump-In Opening Context Card (Hear the snag unfolding right before stepping in) */}
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950/60 p-4 space-y-3">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="space-y-1 min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-[#00897B] dark:text-emerald-400">
+                  <span>
+                    {languageMode === 'en'
+                      ? 'Jump In Mid-Conversation · ~12s opener'
+                      : 'Vào cuộc giữa chừng · Nghe 12 giây đầu rồi chốt việc'}
+                  </span>
+                  {s3JumpInHeard && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="text-[#047857] dark:text-emerald-300">
+                        {languageMode === 'en' ? 'Heard ✓' : 'Đã nghe ✓'}
+                      </span>
+                    </>
+                  )}
+                </div>
+                <p className="text-sm font-bold text-slate-900 dark:text-white leading-snug">
+                  {languageMode === 'en' ? pairTask.jumpInTitleEn : pairTask.jumpInTitleVi}
+                </p>
+                <p className="text-xs text-slate-600 dark:text-slate-400">
+                  {languageMode === 'en' ? pairTask.scenarioEn : pairTask.scenarioVi}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={playS3JumpInIntro}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-[#00897B] hover:bg-[#00796B] text-white transition-colors whitespace-nowrap shrink-0"
+              >
+                <Volume2 className="w-3.5 h-3.5" />
+                <span>
+                  {s3PlayingJumpIn
+                    ? languageMode === 'en'
+                      ? 'Stop opener'
+                      : 'Dừng nghe'
+                    : languageMode === 'en'
+                      ? 'Hear 12s snag'
+                      : 'Nghe nửa đầu (12s)'}
+                </span>
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/70 dark:border-slate-800/80">
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                {languageMode === 'en'
+                  ? `Hear snag → Pick 1 option → 3 turns with ${pairTask.partnerName}.`
+                  : `Nghe tình huống → Chọn 1 phương án → Nói 3 lượt với ${pairTask.partnerName}.`}
+              </span>
+              <button
+                type="button"
+                onClick={() => setS3ShowJumpInScript((v) => !v)}
+                className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-[#00897B] whitespace-nowrap shrink-0"
+              >
+                {s3ShowJumpInScript ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                <span>
+                  {s3ShowJumpInScript
+                    ? languageMode === 'en'
+                      ? 'Hide lines'
+                      : 'Ẩn lời thoại'
+                    : languageMode === 'en'
+                      ? 'Read lines'
+                      : 'Xem lời thoại'}
+                </span>
+              </button>
+            </div>
+
+            {s3ShowJumpInScript && (
+              <div className="space-y-1.5 pt-1">
+                {pairTask.jumpInLines.map((line, i) => (
+                  <div
+                    key={i}
+                    className="rounded-lg bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 px-3 py-2 text-xs"
+                  >
+                    <span className="font-bold text-[#00897B] dark:text-emerald-400 mr-1.5">
+                      {line.name}:
+                    </span>
+                    <span className="text-slate-800 dark:text-slate-100">“{line.textEn}”</span>
+                    {languageMode !== 'en' && (
+                      <p className="text-slate-500 dark:text-slate-400 mt-0.5">{line.textVi}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* 3 Visual Real-Life Options to Weigh */}
@@ -2184,6 +2376,7 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
                       cefrLevel: profile.stageCode,
                       targetChunks: targetVocab.map((v) => v.word),
                       activityType: 'S3 Pair Discussion',
+                      sampleHintEn: turn.frameEn,
                     }}
                   />
 
@@ -2218,6 +2411,21 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
             })()}
           </div>
 
+          {/* Task Resolution Confirmation Card once learner closes the 3-turn situation */}
+          {completedTabs.s3_pair && (
+            <div className="rounded-xl border border-[#A7F3D0] dark:border-emerald-800/80 bg-[#F0FDF9] dark:bg-emerald-950/30 p-4 flex items-start gap-3">
+              <CheckCircle2 className="w-5 h-5 text-[#047857] dark:text-emerald-400 shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <div className="text-sm font-bold text-[#047857] dark:text-emerald-300">
+                  {languageMode === 'en' ? 'Situation resolved!' : 'Chốt việc thành công!'}
+                </div>
+                <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                  {languageMode === 'en' ? pairTask.resolvedOutcomeEn : pairTask.resolvedOutcomeVi}
+                </p>
+              </div>
+            </div>
+          )}
+
           {renderTargetChunksChecklist()}
           {renderNextTabStep(completedTabs.s3_pair)}
         </div>
@@ -2228,11 +2436,27 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
          ============================================================ */}
       {activeTab === 's4_discuss' && extendedDiscuss.length > 0 && (
         <div className="space-y-4">
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-            {languageMode === 'en'
-              ? '1) Listen to the discussion prompt → 2) Tap Speak to share your view with reasons and examples → 3) Listen back and continue.'
-              : '1) Nghe câu hỏi thảo luận → 2) Bấm nút micro để nêu rõ quan điểm, lý do và ví dụ thực tế → 3) Nghe lại rồi sang câu tiếp theo.'}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-[#F8FAFC] dark:bg-slate-950/50 px-3.5 py-2">
+            <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 min-w-0">
+              <Radio className="w-3.5 h-3.5 text-[#00897B] shrink-0" />
+              <span>
+                {languageMode === 'en'
+                  ? 'Hands-Free · No mic, no grading'
+                  : 'Chế độ Rảnh tay · Không micro, không chấm điểm'}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                stopAudioState();
+                setShowHandsFreeModal(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-[#00897B] text-slate-800 dark:text-slate-100 transition-colors whitespace-nowrap shrink-0"
+            >
+              <span>{languageMode === 'en' ? 'Hands-Free Mode' : 'Bật Rảnh tay'}</span>
+              <ArrowRight className="w-3 h-3" />
+            </button>
+          </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
             {extendedDiscuss.map((item, idx) => {
@@ -2321,6 +2545,7 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
                     cefrLevel: profile.stageCode,
                     targetChunks: targetVocab.map((v) => v.word),
                     activityType: 'S4 Extended Discussion',
+                    sampleHintEn: current.angleHintsEn[0] || lesson.patterns[0]?.exampleEn,
                   }}
                 />
 
@@ -2431,6 +2656,19 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
         renderTargetChunksChecklist={renderTargetChunksChecklist}
         renderNextTabStep={renderNextTabStep}
       />
+      {showHandsFreeModal && handsFreePlaylist.length > 0 && (
+        <HandsFreeReflexModal
+          items={handsFreePlaylist}
+          sourceLabel={
+            languageMode === 'en'
+              ? `Week ${lesson.weekNumber} · Day ${lesson.dayNumber}`
+              : `Tuần ${lesson.weekNumber} · Ngày ${lesson.dayNumber}`
+          }
+          languageMode={languageMode}
+          onClose={() => setShowHandsFreeModal(false)}
+          onCompleteSession={() => onPracticeActivity?.()}
+        />
+      )}
     </section>
   );
 };

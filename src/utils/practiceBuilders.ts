@@ -2873,7 +2873,7 @@ export function buildPhotoSpeaking(lesson: LessonDay, profile: LessonDifficultyP
 
     return {
       photos,
-      promptEn: `${pack.s2CompareEn} (${profile.soloSpeakingSec}s — weave in today’s key phrases naturally.)`,
+      promptEn: `${pack.s2CompareEn} (${profile.soloSpeakingSec}s — use today’s key phrases naturally.)`,
       promptVi: `${pack.s2CompareVi} (Nói trong ${profile.soloSpeakingSec} giây, lồng ghép tự nhiên các cụm từ của bài.)`,
       guidePointsEn: pack.s2GuideEn,
       guidePointsVi: pack.s2GuideVi,
@@ -2909,10 +2909,22 @@ export interface PairDiscussionOption {
   sceneSrc: string;
 }
 
+export interface JumpInDialogueLine {
+  speaker: 'A' | 'B';
+  name: string;
+  textEn: string;
+  textVi: string;
+}
+
 export interface PairDiscussionTask {
   scenarioEn: string;
   scenarioVi: string;
   partnerName: string;
+  jumpInTitleEn: string;
+  jumpInTitleVi: string;
+  jumpInLines: JumpInDialogueLine[];
+  resolvedOutcomeEn: string;
+  resolvedOutcomeVi: string;
   options: PairDiscussionOption[];
   turns: Array<{
     step: number;
@@ -2924,14 +2936,138 @@ export interface PairDiscussionTask {
   }>;
 }
 
+const JUMP_IN_OPENERS: Partial<
+  Record<
+    SceneAsset['key'],
+    {
+      titleEn: string;
+      titleVi: string;
+      colleague: string;
+      line1En: string;
+      line1Vi: string;
+      line2En: string;
+      line2Vi: string;
+      outcomeEn: string;
+      outcomeVi: string;
+    }
+  >
+> = {
+  meeting: {
+    titleEn: 'Live snag: Room B is double-booked 10 mins before the meeting',
+    titleVi: 'Tình huống nóng: Phòng họp B bị đặt trùng lịch trước giờ họp 10 phút',
+    colleague: 'Leo',
+    line1En: 'Hey, quick problem — our regular meeting room just got double-booked and the client arrives in ten minutes.',
+    line1Vi: 'Này, có trục trặc gấp — phòng họp quen vừa bị đặt trùng lịch mà khách 10 phút nữa tới rồi.',
+    line2En: 'Good thing you just walked in! We narrowed it down to three backup options — can you step in and help us lock one down?',
+    line2Vi: 'May quá bạn vừa tới kịp! Tụi mình lọc ra 3 phương án dự phòng rồi — bạn vào cuộc chốt giúp 1 hướng nhé?',
+    outcomeEn: 'Crisis handled! You stepped in mid-conversation, weighed the trade-offs, and locked in a clear backup plan on time.',
+    outcomeVi: 'Chốt việc ngon lành! Bạn đã vào cuộc giữa chừng, cân nhắc ưu nhược và chốt kịp phương án thay thế.',
+  },
+  office: {
+    titleEn: 'Live snag: Deadline moved up and the team needs a fast plan',
+    titleVi: 'Tình huống nóng: Deadline bị đẩy sớm, team cần chốt phương án gấp',
+    colleague: 'Maya',
+    line1En: 'Wait — the manager just moved our delivery check to tomorrow morning, and two tasks are still half done.',
+    line1Vi: 'Khoan đã — quản lý vừa dời lịch duyệt sang sáng mai mà còn 2 đầu việc đang làm dở.',
+    line2En: 'Oh, you’re right here! We’re stuck deciding between three ways to handle this — jump in and tell us what you’d pick.',
+    line2Vi: 'Ồ bạn ở ngay đây rồi! Tụi mình đang phân vân 3 cách xử lý — bạn vào chốt cùng tụi mình đi.',
+    outcomeEn: 'Sorted! You stepped into an urgent workplace clash and landed on a realistic plan everyone can follow.',
+    outcomeVi: 'Xong việc! Bạn đã xử lý pha đổi deadline bất ngờ và chốt được hướng làm rõ ràng cho cả nhóm.',
+  },
+  cafe: {
+    titleEn: 'Live snag: Your usual café is packed and noisy right before a catch-up',
+    titleVi: 'Tình huống nóng: Quán quen đông kín chỗ ngay lúc chuẩn bị hẹn gặp',
+    colleague: 'Chloe',
+    line1En: 'Uh-oh, look inside — every single table is taken and the espresso machine is super loud today.',
+    line1Vi: 'Ôi thôi nhìn vào trong kìa — kín hết bàn mà hôm nay máy pha cà phê ồn quá trời.',
+    line2En: 'Hey, glad you made it! We have three quick backup spots nearby — help us pick one so we can sit down soon.',
+    line2Vi: 'A bạn tới rồi! Có 3 chỗ gần đây tụi mình đang cân nhắc — bạn chọn giúp 1 chỗ để tụi mình ngồi sớm nhé.',
+    outcomeEn: 'Nice save! Everyone agreed on your pick and you’re all set to relax and catch up.',
+    outcomeVi: 'Chốt kèo mượt mà! Mọi người đều ưng lựa chọn của bạn và có ngay chỗ ngồi thoải mái.',
+  },
+  food: {
+    titleEn: 'Live snag: The restaurant lost your group reservation',
+    titleVi: 'Tình huống nóng: Nhà hàng bị sót đặt bàn của nhóm ngay giờ ăn tối',
+    colleague: 'Alex',
+    line1En: 'Wait a second — the host says our reservation isn’t on tonight’s list and the wait is forty minutes.',
+    line1Vi: 'Khoan đã — lễ tân bảo tối nay không có tên đặt bàn của mình và phải chờ 40 phút.',
+    line2En: 'Hey, everyone’s starving! You’re great at deciding fast — jump in and help us choose between these three options.',
+    line2Vi: 'Này cả nhóm đang đói meo rồi! Bạn quyết nhanh lắm — vào chọn giúp tụi mình 1 trong 3 phương án này nhé.',
+    outcomeEn: 'Dinner saved! You steered the group away from a 40-minute wait and locked in a great meal plan.',
+    outcomeVi: 'Cứu nguyên bữa tối! Bạn đã giúp cả nhóm né cảnh chờ 40 phút và chốt bàn ăn ngon lành.',
+  },
+  airport: {
+    titleEn: 'Live snag: Connecting flight delayed two hours',
+    titleVi: 'Tình huống nóng: Chuyến bay nối chuyến vừa báo trễ 2 tiếng',
+    colleague: 'Minh',
+    line1En: 'Did you hear the gate announcement? Our connecting flight just got delayed by two full hours.',
+    line1Vi: 'Bạn có nghe loa ở cổng báo không? Chuyến nối chuyến của tụi mình vừa bị trễ hẳn 2 tiếng.',
+    line2En: 'We need to decide what to do right now before the lines get long — step in and tell me which option makes the most sense.',
+    line2Vi: 'Tụi mình cần chốt ngay trước khi quầy xếp hàng dài — bạn vào cuộc chọn giúp phương án hợp lý nhất đi.',
+    outcomeEn: 'Smooth travel recovery! You calmly handled the flight delay and locked in your next move.',
+    outcomeVi: 'Xử lý sự cố sân bay cực mượt! Bạn đã bình tĩnh chọn hướng đi tối ưu cho cả chuyến.',
+  },
+  directions: {
+    titleEn: 'Live snag: Main road closed due to rain & heavy traffic',
+    titleVi: 'Tình huống nóng: Đường chính kẹt cứng vì mưa ngay lúc cần đi gấp',
+    colleague: 'David',
+    line1En: 'Look at the map — the main bridge is completely backed up and we’ll be twenty minutes late if we stay in this lane.',
+    line1Vi: 'Nhìn bản đồ kìa — cầu chính kẹt cứng luôn, đi tiếp hướng này chắc trễ 20 phút mất.',
+    line2En: 'You know this area better — jump in and help us decide which route to switch to right now.',
+    line2Vi: 'Bạn rành khu này hơn — vào chốt giúp tụi mình đổi sang hướng nào ngay bây giờ nhé.',
+    outcomeEn: 'Right on time! Your quick route change got everyone there without the traffic headache.',
+    outcomeVi: 'Kịp giờ chuẩn chỉnh! Pha đổi lộ trình nhanh của bạn đã giúp cả nhóm thoát kẹt xe.',
+  },
+  fix: {
+    titleEn: 'Live snag: Equipment broke down right before a customer handover',
+    titleVi: 'Tình huống nóng: Sự cố phát sinh ngay sát giờ bàn giao',
+    colleague: 'Hannah',
+    line1En: 'We just hit a snag — the main unit stopped working and the customer is checking in within the hour.',
+    line1Vi: 'Tụi mình vừa gặp sự cố — thiết bị chính ngừng chạy mà khách chưa đầy 1 tiếng nữa tới nhận.',
+    line2En: 'Thank goodness you’re here! Look at these three quick fixes and help us commit to the safest one.',
+    line2Vi: 'May quá có bạn ở đây! Xem nhanh 3 phương án chữa cháy này rồi chốt giúp cách an toàn nhất nhé.',
+    outcomeEn: 'Problem solved! You stepped into a tense moment and agreed on a practical fix.',
+    outcomeVi: 'Gỡ rối thành công! Bạn đã vào cuộc rất kịp lúc và chốt phương án xử lý thuyết phục.',
+  },
+};
+
 export function buildPairDiscussion(lesson: LessonDay, _profile: LessonDifficultyProfile): PairDiscussionTask {
   const scene = getLessonScene(lesson);
   const pack = DOMAIN_PACKS[scene.key] || DOMAIN_PACKS.meeting;
+  const opener = JUMP_IN_OPENERS[scene.key] || {
+    titleEn: `Live situation: Stepping in mid-conversation with ${pack.s3Partner}`,
+    titleVi: `Tình huống đang diễn ra: Vào cuộc giữa chừng cùng ${pack.s3Partner}`,
+    colleague: pack.s3Partner === 'Alex' ? 'Maya' : 'Leo',
+    line1En: `Hey, we’re right in the middle of deciding on this — ${pack.s3ScenarioEn}`,
+    line1Vi: `Này, tụi mình đang dở dang bàn chuyện này — ${pack.s3ScenarioVi}`,
+    line2En: `Good timing! Can you jump in, pick the option you prefer, and help us wrap this up in a couple of minutes?`,
+    line2Vi: `Bạn tới đúng lúc quá! Bạn vào cuộc chọn 1 phương án rồi cùng chốt nhanh trong 2–3 lượt nói nhé?`,
+    outcomeEn: `Wrapped up cleanly! You stepped into the conversation with ${pack.s3Partner} and closed a practical plan.`,
+    outcomeVi: `Chốt việc xong xuôi! Bạn đã vào cuộc giữa chừng cùng ${pack.s3Partner} và thống nhất được phương án rõ ràng.`,
+  };
 
   return {
     scenarioEn: pack.s3ScenarioEn,
     scenarioVi: pack.s3ScenarioVi,
     partnerName: pack.s3Partner,
+    jumpInTitleEn: opener.titleEn,
+    jumpInTitleVi: opener.titleVi,
+    jumpInLines: [
+      {
+        speaker: 'A',
+        name: opener.colleague,
+        textEn: opener.line1En,
+        textVi: opener.line1Vi,
+      },
+      {
+        speaker: 'B',
+        name: pack.s3Partner,
+        textEn: opener.line2En,
+        textVi: opener.line2Vi,
+      },
+    ],
+    resolvedOutcomeEn: opener.outcomeEn,
+    resolvedOutcomeVi: opener.outcomeVi,
     options: pack.s3Options,
     turns: pack.s3Turns.map((t, idx) => ({
       step: idx + 1,

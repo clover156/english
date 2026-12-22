@@ -60,6 +60,7 @@ import { CheckpointExamModal } from './components/CheckpointExamModal';
 import { PwaInstallButton, OfflineIndicator } from './components/PwaInstallButton';
 import { DonateModal } from './components/DonateModal';
 import { StreakCelebrationModal } from './components/StreakCelebrationModal';
+import { LessonCompleteModal } from './components/LessonCompleteModal';
 import { StreakPopoverModal } from './components/StreakPopoverModal';
 import { DailyReminderModal } from './components/DailyReminderModal';
 import { MotivationSpotlightModal } from './components/MotivationSpotlightModal';
@@ -214,6 +215,11 @@ export default function App() {
   const [placementOpen, setPlacementOpen] = useState(false);
   const [checkpointOpen, setCheckpointOpen] = useState(false);
   const [donateOpen, setDonateOpen] = useState(false);
+  const [lessonCompleteState, setLessonCompleteState] = useState<{
+    lessonId: string;
+    nextLessonId: string | null;
+    justEarnedTodayStreak: boolean;
+  } | null>(null);
   const [isOffline, setIsOffline] = useState<boolean>(
     typeof navigator !== 'undefined' ? !navigator.onLine : false
   );
@@ -280,19 +286,7 @@ export default function App() {
 
   const activeVision = useMemo(() => resolveTodayVision(visionPref), [visionPref]);
 
-  // Show the editorial Vision Board inspiration pop-up once per day on first app open
-  // when the learner hasn't locked in today's study habit yet.
-  useEffect(() => {
-    if (!motivationPopupEnabled) return;
-    if (hasSeenMotivationPopupToday()) return;
-    const todayDone = getStreakStats(readStudyDays(), readShieldDates()).studiedToday;
-    if (todayDone) return;
-    const timer = window.setTimeout(() => {
-      markMotivationPopupSeenToday();
-      setMotivationModalOpen(true);
-    }, 450);
-    return () => window.clearTimeout(timer);
-  }, [motivationPopupEnabled]);
+  // Motivation Vision Board opens on learner tap (no blocking pop-up on first visit)
 
   // Auto-apply free 1x/week Streak Shield if yesterday was missed while an active streak existed
   useEffect(() => {
@@ -885,34 +879,35 @@ export default function App() {
   const handleToggleSaveWord = useCallback(
     (item: VocabItem, lessonId: string, weekNumber: number) => {
       const id = normalizeWordKey(item.word);
-      setSavedWords((prev) => {
-        const exists = prev.some((w) => w.id === id);
-        const next = exists
-          ? prev.filter((w) => w.id !== id)
-          : [
-              {
-                id,
-                word: item.word,
-                ipa: item.ipa,
-                pos: resolveVocabPos(item),
-                meaningVi: item.meaningVi,
-                exampleEn: item.exampleEn,
-                exampleVi: item.exampleVi,
-                lessonId,
-                weekNumber,
-                addedAt: Date.now(),
-                intervalDays: 0,
-                nextReviewAt: Date.now(),
-                reviewCount: 0,
-                mastered: false,
-                stage: 0,
-                lapseCount: 0,
-              },
-              ...prev,
-            ];
-        syncLearningState(latestStateRef.current.studyDays, next, latestStateRef.current.earnedBadges);
-        return next;
-      });
+      const prev = latestStateRef.current.savedWords;
+      const exists = prev.some((w) => w.id === id);
+      const next = exists
+        ? prev.filter((w) => w.id !== id)
+        : [
+            {
+              id,
+              word: item.word,
+              ipa: item.ipa,
+              pos: resolveVocabPos(item),
+              meaningVi: item.meaningVi,
+              exampleEn: item.exampleEn,
+              exampleVi: item.exampleVi,
+              lessonId,
+              weekNumber,
+              addedAt: Date.now(),
+              intervalDays: 0,
+              nextReviewAt: Date.now(),
+              reviewCount: 0,
+              mastered: false,
+              stage: 0,
+              lapseCount: 0,
+            },
+            ...prev,
+          ];
+      latestStateRef.current = { ...latestStateRef.current, savedWords: next };
+      writeSavedWords(next);
+      setSavedWords(next);
+      syncLearningState(latestStateRef.current.studyDays, next, latestStateRef.current.earnedBadges);
     },
     [syncLearningState]
   );
@@ -940,18 +935,25 @@ export default function App() {
   );
 
   const triggerDailyStudyWin = useCallback(
-    (lessonId?: string) => {
+    (lessonId?: string, options?: { suppressModal?: boolean; skipCloudSync?: boolean }): boolean => {
       const wasStudiedToday = getStreakStats(latestStateRef.current.studyDays, shieldDates).studiedToday;
       const nextDays = recordStudyToday();
+      latestStateRef.current = { ...latestStateRef.current, studyDays: nextDays };
       setStudyDays(nextDays);
-      syncLearningState(nextDays, latestStateRef.current.savedWords, latestStateRef.current.earnedBadges);
+      if (!options?.skipCloudSync) {
+        syncLearningState(nextDays, latestStateRef.current.savedWords, latestStateRef.current.earnedBadges);
+      }
       if (user && user.emailVerified) {
         void recordLastStudyActivityCloud(user.uid, lessonId || selectedLessonId);
       }
       if (!wasStudiedToday && !hasCelebratedToday()) {
         markCelebratedToday();
-        setStreakCelebrationOpen(true);
+        if (!options?.suppressModal) {
+          setStreakCelebrationOpen(true);
+        }
+        return true;
       }
+      return false;
     },
     [shieldDates, syncLearningState, user, selectedLessonId]
   );
@@ -965,39 +967,48 @@ export default function App() {
 
   const handleReviewWord = useCallback(
     (wordId: string, rating: SrsRating) => {
-      setSavedWords((prev) => {
-        const next = prev.map((w) => (w.id === wordId ? applySrsReview(w, rating) : w));
-        syncLearningState(latestStateRef.current.studyDays, next, latestStateRef.current.earnedBadges);
-        return next;
-      });
-      handleStudyActivity(selectedLessonId);
+      const prevWords = latestStateRef.current.savedWords;
+      const nextWords = prevWords.map((w) => (w.id === wordId ? applySrsReview(w, rating) : w));
+      latestStateRef.current = { ...latestStateRef.current, savedWords: nextWords };
+      writeSavedWords(nextWords);
+      setSavedWords(nextWords);
+
+      // Update today's study streak and push ONE atomic cloud sync containing both updated words + studyDays
+      triggerDailyStudyWin(selectedLessonId, { skipCloudSync: true });
+      syncLearningState(
+        latestStateRef.current.studyDays,
+        nextWords,
+        latestStateRef.current.earnedBadges
+      );
     },
-    [syncLearningState, handleStudyActivity, selectedLessonId]
+    [syncLearningState, triggerDailyStudyWin, selectedLessonId]
   );
 
   const handleRemoveWord = useCallback(
     (wordId: string) => {
-      setSavedWords((prev) => {
-        const next = prev.filter((w) => w.id !== wordId);
-        syncLearningState(latestStateRef.current.studyDays, next, latestStateRef.current.earnedBadges);
-        return next;
-      });
+      const next = latestStateRef.current.savedWords.filter((w) => w.id !== wordId);
+      latestStateRef.current = { ...latestStateRef.current, savedWords: next };
+      writeSavedWords(next);
+      setSavedWords(next);
+      syncLearningState(latestStateRef.current.studyDays, next, latestStateRef.current.earnedBadges);
     },
     [syncLearningState]
   );
 
   const handleEarnBadge = useCallback(
     (badge: EarnedBadge) => {
-      setEarnedBadges((prev) => {
-        const next = mergeBadges([badge], prev);
-        const nextDays = recordStudyToday();
-        setStudyDays(nextDays);
-        syncLearningState(nextDays, latestStateRef.current.savedWords, next);
-        return next;
-      });
-      handleStudyActivity(selectedLessonId);
+      const nextBadges = mergeBadges([badge], latestStateRef.current.earnedBadges);
+      latestStateRef.current = { ...latestStateRef.current, earnedBadges: nextBadges };
+      writeEarnedBadges(nextBadges);
+      setEarnedBadges(nextBadges);
+      triggerDailyStudyWin(selectedLessonId, { skipCloudSync: true });
+      syncLearningState(
+        latestStateRef.current.studyDays,
+        latestStateRef.current.savedWords,
+        nextBadges
+      );
     },
-    [syncLearningState, handleStudyActivity, selectedLessonId]
+    [syncLearningState, triggerDailyStudyWin, selectedLessonId]
   );
 
   const toggleComplete = (id: string) => {
@@ -1007,13 +1018,23 @@ export default function App() {
       : [...completedIds, id];
 
     setCompletedIds(nextCompleted);
-    if (!alreadyDone) {
-      triggerDailyStudyWin(id);
-    }
 
     // Determine next lesson (same week or Day 1 of next week) to update learner's current milestone
     const nextInSequenceId = getAdjacentLessonId(id, 1);
     const milestoneId = !alreadyDone && nextInSequenceId ? nextInSequenceId : id;
+
+    if (!alreadyDone) {
+      const justEarnedTodayStreak = triggerDailyStudyWin(id, { suppressModal: true });
+      if (nextInSequenceId) {
+        const parsedNext = parseLessonId(nextInSequenceId);
+        if (parsedNext) ensureWeekLoaded(parsedNext.weekNumber);
+      }
+      setLessonCompleteState({
+        lessonId: id,
+        nextLessonId: nextInSequenceId,
+        justEarnedTodayStreak,
+      });
+    }
 
     if (user) {
       setSyncingCloud(true);
@@ -1049,6 +1070,12 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
+  const scrollToTopImmediate = () => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  };
+
   const navigateRoute = (next: AppRoute, lessonIdOverride?: string) => {
     if (next !== route) {
       setPreviousRoute(route);
@@ -1060,22 +1087,26 @@ export default function App() {
     } catch {
       // ignore history errors
     }
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    scrollToTopImmediate();
+    window.requestAnimationFrame(scrollToTopImmediate);
   };
 
   const handleGoBack = () => {
     const fallback: AppRoute = previousRoute !== route ? previousRoute : 'overview';
     setRoute(fallback);
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    scrollToTopImmediate();
   };
 
-  const openLesson = (id: string, options?: { quickMode?: boolean }) => {
+  const openLesson = (
+    id: string,
+    options?: { quickMode?: boolean; bypassUnlockCheck?: boolean }
+  ) => {
     const parsed = parseLessonId(id);
     let resolvedId = id;
     if (parsed) {
       ensureWeekLoaded(parsed.weekNumber);
       const cached = getCachedLessonById(id);
-      if (cached && !isLessonUnlocked(cached)) {
+      if (!options?.bypassUnlockCheck && cached && !isLessonUnlocked(cached)) {
         const effectiveStartWeek = cloudStartWeek ?? placementResult?.recommendedWeek ?? 1;
         if (!userIsAdmin && !previewAllUnlocked && parsed.weekNumber >= effectiveStartWeek) {
           let firstUnlockedDay = 1;
@@ -1186,7 +1217,7 @@ export default function App() {
               }`}
             >
               <Bookmark className="w-4 h-4 shrink-0" />
-              <span>{languageMode === 'en' ? 'Notebook' : 'Sổ từ'}</span>
+              <span>{languageMode === 'en' ? 'Wordbook · SRS' : 'Sổ từ · SRS'}</span>
               {savedWords.length > 0 && (
                 <span
                   className={`inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-mono font-bold tabular-nums leading-none transition-colors ${
@@ -1210,7 +1241,7 @@ export default function App() {
               }`}
             >
               <Layers className="w-4 h-4 shrink-0" />
-              <span>{languageMode === 'en' ? 'Study Cards' : 'Thẻ ôn tập'}</span>
+              <span>{languageMode === 'en' ? 'Summary Cards' : 'Tóm tắt bài'}</span>
             </button>
 
             {userIsAdmin && (
@@ -1379,7 +1410,12 @@ export default function App() {
                 type="button"
                 onClick={() => setPreviewAllUnlocked((v) => !v)}
                 aria-pressed={previewAllUnlocked}
-                className={`hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border transition-colors whitespace-nowrap shrink-0 ${
+                title={
+                  languageMode === 'en'
+                    ? 'Switch between day-by-day unlock and open preview of all lessons'
+                    : 'Chuyển giữa mở từng ngày và mở xem trước tất cả bài'
+                }
+                className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-xl border transition-colors whitespace-nowrap shrink-0 ${
                   previewAllUnlocked
                     ? 'bg-[#FFFBEB] dark:bg-amber-950/50 border-[#FDE68A] dark:border-amber-800 text-[#B45309] dark:text-amber-300'
                     : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
@@ -1390,7 +1426,16 @@ export default function App() {
                 ) : (
                   <Lock className="w-3.5 h-3.5 shrink-0" />
                 )}
-                <span>
+                <span className="sm:hidden">
+                  {previewAllUnlocked
+                    ? languageMode === 'en'
+                      ? 'All Open'
+                      : 'Mở hết'
+                    : languageMode === 'en'
+                      ? 'Daily'
+                      : 'Từng ngày'}
+                </span>
+                <span className="hidden sm:inline">
                   {previewAllUnlocked
                     ? languageMode === 'en'
                       ? 'Preview: All Open'
@@ -1606,12 +1651,12 @@ export default function App() {
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div className="space-y-1">
                 <div className="text-xs font-semibold tracking-wider uppercase text-[#10A37F]">
-                  ESCAPELESS · {languageMode === 'en' ? 'Quick Review' : 'Tài liệu ôn tập'}
+                  ESCAPELESS · {languageMode === 'en' ? 'Lesson Cheat Sheet' : 'Ảnh tóm tắt bài học'}
                 </div>
                 <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
                   {languageMode === 'en'
-                    ? 'Lesson Summary Cards'
-                    : 'Thẻ tóm tắt bài học để ôn nhanh'}
+                    ? 'Summary Cards (Download & Save)'
+                    : 'Tóm tắt bài học (Lưu ảnh xem nhanh)'}
                 </h1>
               </div>
 
@@ -1694,6 +1739,7 @@ export default function App() {
             onReviewWord={handleReviewWord}
             onRemoveWord={handleRemoveWord}
             onOpenLesson={(id) => openLesson(id)}
+            onReturnToLesson={() => openLesson(selectedLessonId)}
             onOpenCheckpoint={() => setCheckpointOpen(true)}
           />
         )}
@@ -1780,7 +1826,7 @@ export default function App() {
                   onClick={() => openCardsForLesson(selectedLessonId)}
                   className="hover:text-[#00897B] dark:hover:text-emerald-400 transition-colors"
                 >
-                  {languageMode === 'en' ? 'Study Cards' : 'Thẻ ôn tập'}
+                  {languageMode === 'en' ? 'Summary Cards' : 'Tóm tắt bài'}
                 </button>
                 <button
                   type="button"
@@ -1855,7 +1901,7 @@ export default function App() {
               )}
             </span>
             <span className="text-[11px] leading-tight truncate max-w-full">
-              {languageMode === 'en' ? 'Notebook' : 'Sổ từ'}
+              {languageMode === 'en' ? 'Wordbook' : 'Sổ từ'}
             </span>
           </button>
 
@@ -1871,7 +1917,7 @@ export default function App() {
           >
             <Layers className="w-[18px] h-[18px] shrink-0" />
             <span className="text-[11px] leading-tight truncate max-w-full">
-              {languageMode === 'en' ? 'Cards' : 'Thẻ ôn'}
+              {languageMode === 'en' ? 'Summary' : 'Tóm tắt'}
             </span>
           </button>
 
@@ -1938,6 +1984,33 @@ export default function App() {
         shieldUsedForYesterday={shieldUsedForYesterday}
         onOpenReminders={() => setReminderModalOpen(true)}
         reminderEnabled={reminderPrefs.enabled}
+      />
+
+      <LessonCompleteModal
+        open={Boolean(lessonCompleteState)}
+        completedLesson={
+          lessonCompleteState
+            ? getCachedLessonById(lessonCompleteState.lessonId) ?? activeLesson
+            : null
+        }
+        nextLesson={
+          lessonCompleteState?.nextLessonId
+            ? getCachedLessonById(lessonCompleteState.nextLessonId) ?? null
+            : null
+        }
+        nextLessonId={lessonCompleteState?.nextLessonId ?? null}
+        languageMode={languageMode}
+        streak={streak}
+        weekCalendar={weekCalendar}
+        justEarnedTodayStreak={Boolean(lessonCompleteState?.justEarnedTodayStreak)}
+        isGuest={!user}
+        completedCount={completedIds.length}
+        onSignIn={handleSignIn}
+        onStay={() => setLessonCompleteState(null)}
+        onGoNextLesson={(nextId) => {
+          setLessonCompleteState(null);
+          openLesson(nextId, { bypassUnlockCheck: true });
+        }}
       />
 
       <StreakPopoverModal

@@ -203,7 +203,7 @@ function buildRubricCriteria(stageIndex: number): {
           label: { vi: 'Ngữ pháp & Cụm từ (Grammar & Vocab)', en: 'Grammar & Vocabulary' },
           description: {
             vi: 'Linh hoạt thì và dùng tự nhiên 3 cụm từ mục tiêu của bài.',
-            en: 'Control common structures and weave in 3 target phrases.',
+            en: 'Control common structures and use 3 target phrases naturally.',
           },
           maxPoints: 5,
         },

@@ -96,7 +96,7 @@ Context:
 - Optional target phrases from lesson: ${targetChunks.length > 0 ? targetChunks.join(', ') : '(none)'}
 
 Rules:
-1. Transcribe accurately what the learner ACTUALLY spoke in English. If the clip is completely silent, noise-only, or unintelligible with zero words, set heardNothing=true and keep scores at 0.
+1. Transcribe accurately what the learner ACTUALLY spoke in English. If the clip is completely silent, noise-only, or unintelligible with zero words, set heardNothing=true, audioUnclear=true, and keep scores at 0. If the audio has heavy background noise, muffled mic pickup, or cut-off speech where you cannot reliably judge the learner's English, set audioUnclear=true so the app can gently ask them to retry instead of giving an unfair low score.
 2. Listen closely for common Vietnamese-speaker pronunciation issues (missing final consonants /s/, /t/, /d/, /k/, /ed/; /θ/ & /ð/; /r/ vs /z/; word stress; flat intonation) AND grammar/naturalness issues.
 3. Give realistic, encouraging, level-appropriate scores (0–100) for pronunciation, fluency, and grammar/vocabulary.
 4. Provide 0 to 4 concrete, high-impact corrections ONLY when there is a real grammar, vocabulary, phrasing, or specific pronunciation/stress point to improve. If the learner's sentence is already completely correct and natural, return an empty corrections array [] — NEVER echo the exact same sentence as both "heard" and "naturalEn" just to say it is already correct.
@@ -107,6 +107,7 @@ Rules:
       type: Type.OBJECT,
       properties: {
         heardNothing: { type: Type.BOOLEAN },
+        audioUnclear: { type: Type.BOOLEAN },
         transcript: { type: Type.STRING },
         overallScore: { type: Type.INTEGER },
         cefrEstimate: { type: Type.STRING },
@@ -138,6 +139,7 @@ Rules:
       },
       required: [
         'heardNothing',
+        'audioUnclear',
         'transcript',
         'overallScore',
         'cefrEstimate',

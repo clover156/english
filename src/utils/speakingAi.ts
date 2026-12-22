@@ -8,6 +8,7 @@ export interface SpeakingAiCorrection {
 
 export interface SpeakingAiFeedback {
   heardNothing: boolean;
+  audioUnclear?: boolean;
   transcript: string;
   overallScore: number;
   cefrEstimate: string;
@@ -28,6 +29,21 @@ export interface SpeakingAiContext {
   cefrLevel?: string;
   targetChunks?: string[];
   activityType?: string;
+  sampleHintEn?: string;
+}
+
+/**
+ * Gentle STT rule: treat silent, noisy, muffled, or <2-word clips as "unclear audio"
+ * rather than punishing the learner with an unfair red fail score.
+ */
+export function isUnclearSpeechResult(feedback: SpeakingAiFeedback): boolean {
+  if (feedback.heardNothing || feedback.audioUnclear) return true;
+  const words = (feedback.transcript || '')
+    .replace(/[^a-zA-Z0-9'\s]+/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  return words.length < 2;
 }
 
 const MAX_AUDIO_BYTES = 4 * 1024 * 1024;
@@ -127,6 +143,7 @@ export async function evaluateSpeakingAudio(
 
   return {
     heardNothing: Boolean(data.heardNothing),
+    audioUnclear: Boolean(data.audioUnclear),
     transcript: typeof data.transcript === 'string' ? data.transcript : '',
     overallScore: typeof data.overallScore === 'number' ? Math.round(data.overallScore) : 0,
     cefrEstimate: typeof data.cefrEstimate === 'string' ? data.cefrEstimate : ctx.cefrLevel || 'A2',

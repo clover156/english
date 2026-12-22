@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, RotateCcw, AlertCircle } from 'lucide-react';
 import { LanguageMode, RubricCriterion } from '../types/curriculum';
+import { playMiniFanfare, playSoftTick, playSuccessPop } from '../utils/feedbackFx';
+import { ConfettiBurst } from './ConfettiBurst';
 
 interface SelfAssessmentRubricProps {
   title: { vi: string; en: string };
@@ -51,8 +53,24 @@ export const SelfAssessmentRubric: React.FC<SelfAssessmentRubricProps> = ({
   const passThreshold = Math.ceil(maxTotal * 0.75);
   const passed = totalScore >= passThreshold;
 
+  const [celebrateBurst, setCelebrateBurst] = useState(false);
+
   const setCriterionScore = (id: string, val: number) => {
-    setScores((prev) => ({ ...prev, [id]: val }));
+    const nextScores = { ...scores, [id]: val };
+    setScores(nextScores);
+    const nextAnswered = criteria.filter((c) => nextScores[c.id] !== undefined).length;
+    if (nextAnswered === criteria.length && answeredCount < criteria.length) {
+      const nextTotal = criteria.reduce((sum, c) => sum + (nextScores[c.id] ?? 0), 0);
+      if (nextTotal >= passThreshold) {
+        playMiniFanfare();
+        setCelebrateBurst(true);
+        window.setTimeout(() => setCelebrateBurst(false), 2400);
+      } else {
+        playSuccessPop();
+      }
+    } else {
+      playSoftTick();
+    }
   };
 
   const resetScores = () => setScores({});
@@ -76,6 +94,7 @@ export const SelfAssessmentRubric: React.FC<SelfAssessmentRubricProps> = ({
 
   return (
     <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-5">
+      <ConfettiBurst active={celebrateBurst} durationMs={2200} />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <div className="text-xs font-semibold text-[#00897B] dark:text-emerald-400">

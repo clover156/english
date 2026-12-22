@@ -15,6 +15,8 @@ import {
 import { LanguageMode, PronunciationTip, SpeedDrillItem } from '../types/curriculum';
 import { prefetchSpeech, speakText, stopSpeaking } from '../utils/speech';
 import { InteractiveText } from './InteractiveText';
+import { ConfettiBurst } from './ConfettiBurst';
+import { playMiniFanfare, playSoftTick } from '../utils/feedbackFx';
 
 interface SpeedDrillProps {
   items: SpeedDrillItem[];
@@ -50,8 +52,11 @@ export const SpeedDrill: React.FC<SpeedDrillProps> = ({
     }
   });
 
+  const [showConfetti, setShowConfetti] = useState(false);
+
   const cancelRef = useRef(false);
   const timerRef = useRef<number | null>(null);
+  const confettiTimerRef = useRef<number | null>(null);
   const advanceNextRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -59,12 +64,18 @@ export const SpeedDrill: React.FC<SpeedDrillProps> = ({
     setRevealedIds({});
     return () => {
       stopDrill();
+      if (confettiTimerRef.current) window.clearTimeout(confettiTimerRef.current);
     };
   }, [lessonId, initialShowHints]);
 
   const toggleClinicItem = (target: string) => {
     setCheckedClinic((prev) => {
       const next = { ...prev, [target]: !prev[target] };
+      const allNowChecked =
+        pronunciationChecklist.length > 0 &&
+        pronunciationChecklist.every((p) => next[p.target]);
+      if (allNowChecked && next[target]) playMiniFanfare();
+      else playSoftTick();
       try {
         localStorage.setItem(`escapeless-clinic-${lessonId}`, JSON.stringify(next));
       } catch {
@@ -102,10 +113,17 @@ export const SpeedDrill: React.FC<SpeedDrillProps> = ({
 
   const runQuestion = (idx: number) => {
     if (cancelRef.current || idx >= items.length) {
+      const finishedNaturally = !cancelRef.current && idx >= items.length && items.length > 0;
       setIsRunning(false);
       setIsLoadingAudio(false);
       setPhase('done');
       setTimeLeft(0);
+      if (finishedNaturally) {
+        playMiniFanfare();
+        setShowConfetti(true);
+        if (confettiTimerRef.current) window.clearTimeout(confettiTimerRef.current);
+        confettiTimerRef.current = window.setTimeout(() => setShowConfetti(false), 2300);
+      }
       return;
     }
 
@@ -179,22 +197,20 @@ export const SpeedDrill: React.FC<SpeedDrillProps> = ({
 
   return (
     <div className="space-y-6">
+      <ConfettiBurst active={showConfetti} durationMs={2200} />
       {/* Speed Q&A Drill */}
       <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1">
-            <div className="text-xs font-semibold text-[#00897B] dark:text-emerald-400">
-              {languageMode === 'en'
-                ? `Speed Q&A · ${typicalSec}s per question`
-                : `Phản xạ hỏi–đáp · ${typicalSec} giây/câu`}
-            </div>
+          <div className="space-y-0.5">
             <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-              {languageMode === 'en' ? 'Personal Q&A Reflex Drill' : 'Hỏi – đáp phản xạ nhanh'}
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
               {languageMode === 'en'
-                ? `Hear each question and answer aloud before the ${typicalSec}s timer ends.`
-                : `Nghe câu hỏi rồi nói to câu trả lời trước khi hết ${typicalSec} giây.`}
+                ? `Speed Q&A (${typicalSec}s)`
+                : `Phản xạ hỏi–đáp (${typicalSec}s)`}
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              {languageMode === 'en'
+                ? `Answer aloud within ${typicalSec}s.`
+                : `Nghe và trả lời trong ${typicalSec} giây.`}
             </p>
           </div>
 
@@ -411,18 +427,11 @@ export const SpeedDrill: React.FC<SpeedDrillProps> = ({
       {pronunciationChecklist.length > 0 && (
         <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <div>
-              <div className="text-xs font-semibold text-[#00897B] dark:text-emerald-400">
-                {languageMode === 'en'
-                  ? 'Pronunciation Check · Say aloud and tick when clear'
-                  : 'Kiểm tra phát âm · Đọc to và đánh dấu khi rõ âm'}
-              </div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white mt-0.5">
-                {languageMode === 'en'
-                  ? `${pronunciationChecklist.length} Key Sounds (${keySoundsPreview})`
-                  : `${pronunciationChecklist.length} âm trọng tâm (${keySoundsPreview})`}
-              </h3>
-            </div>
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+              {languageMode === 'en'
+                ? `${pronunciationChecklist.length} Key Sounds (${keySoundsPreview})`
+                : `${pronunciationChecklist.length} âm trọng tâm (${keySoundsPreview})`}
+            </h3>
             <span className="text-sm font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-300">
               {checkedCount}/{pronunciationChecklist.length}{' '}
               {languageMode === 'en' ? 'clear' : 'đã rõ'}

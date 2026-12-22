@@ -15,6 +15,7 @@ import {
   Repeat,
   SkipForward,
   Plus,
+  ArrowRight,
 } from 'lucide-react';
 import { AudioBlock, LanguageMode, LessonDay } from '../types/curriculum';
 import {
@@ -28,6 +29,7 @@ import {
   speakText,
   stopSpeaking,
 } from '../utils/speech';
+import { playMiniFanfare, playSuccessPop } from '../utils/feedbackFx';
 import { InteractiveText } from './InteractiveText';
 
 interface AudioPlayerProps {
@@ -35,6 +37,7 @@ interface AudioPlayerProps {
   languageMode: LanguageMode;
   defaultSpeed?: number;
   requiredListens?: number;
+  onContinueNext?: () => void;
 }
 
 type PlaybackMode = 'flow' | 'shadow';
@@ -52,6 +55,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
   languageMode,
   defaultSpeed,
   requiredListens,
+  onContinueNext,
 }) => {
   const upperLevel = isUpperLevel(lesson.level);
   const initialSpeed = defaultSpeed ?? (lesson.audioSpeed <= 0.88 ? 0.85 : 1.0);
@@ -93,13 +97,12 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
   const advanceStepRef = useRef<(() => void) | null>(null);
   const replayCurrentRef = useRef<(() => void) | null>(null);
 
-  const { totalWords, approxSec } = useMemo(() => {
+  const approxSec = useMemo(() => {
     const words = lesson.audioScript.reduce(
       (sum, b) => sum + b.text.split(/\s+/).filter(Boolean).length,
       0
     );
-    const sec = Math.max(12, Math.round((words / 2.55) / (speed || 1)));
-    return { totalWords: words, approxSec: sec };
+    return Math.max(12, Math.round((words / 2.55) / (speed || 1)));
   }, [lesson.audioScript, speed]);
 
   useEffect(() => {
@@ -220,7 +223,15 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
         setPauseRemaining(0);
         setPauseTotal(0);
         if (finishedFullPass) {
-          setCompletedListens((c) => c + 1);
+          setCompletedListens((c) => {
+            const nextCount = c + 1;
+            if (nextCount === REQUIRED_LISTENS) {
+              playMiniFanfare();
+            } else {
+              playSuccessPop();
+            }
+            return nextCount;
+          });
         }
         return;
       }
@@ -381,30 +392,14 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     >
       {/* Header row: Compact Metadata + Voice & Speed Controls */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-0.5">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-200">
-              {lesson.audioScript.length} {languageMode === 'en' ? 'turns' : 'lượt'} · {totalWords}{' '}
-              {languageMode === 'en' ? 'words' : 'từ'} ({formattedDuration})
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>
-              {hasTwoSpeakers
-                ? `${voice} & ${partnerVoice}`
-                : languageMode === 'en'
-                  ? `Voice: ${voice}`
-                  : `Giọng: ${voice}`}
-            </span>
-          </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            {playbackMode === 'flow'
-              ? languageMode === 'en'
-                ? 'Continuous natural dialogue — listen first without reading.'
-                : 'Nghe liền mạch tự nhiên — nghe trước, chưa nhìn chữ.'
-              : languageMode === 'en'
-                ? 'Repeat aloud during each pause.'
-                : 'Nói to nhại theo trong từng khoảng nghỉ.'}
-          </p>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-200">
+            {lesson.audioScript.length} {languageMode === 'en' ? 'turns' : 'lượt'} · {formattedDuration}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            {hasTwoSpeakers ? `${voice} & ${partnerVoice}` : voice}
+          </span>
         </div>
 
         {/* Voice selector + Speed segmented control */}
@@ -698,12 +693,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
                     style={{ width: `${Math.max(0, (pauseRemaining / pauseTotal) * 100)}%` }}
                   />
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {languageMode === 'en'
-                      ? 'Take your time — add +3s or replay this sentence if needed.'
-                      : 'Cứ nói thoải mái theo nhịp — bấm +3 giây hoặc nghe lại câu này nếu cần nhé.'}
-                  </span>
+                <div className="flex flex-wrap items-center justify-end gap-1.5">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
@@ -758,19 +748,13 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
 
         {showTranscript && (
           <div className="mt-4 space-y-3">
-            {isTranscriptUnlocked ? (
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                {languageMode === 'en'
-                  ? 'Tap any word for IPA, part of speech, and meaning.'
-                  : 'Bấm vào bất kỳ từ nào để xem loại từ, IPA và nghĩa.'}
-              </p>
-            ) : (
-              <div className="flex items-center gap-2 bg-[#FAFAFB] dark:bg-slate-800/70 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-slate-600 dark:text-slate-300">
+            {!isTranscriptUnlocked && (
+              <div className="flex items-center gap-2 bg-[#FAFAFB] dark:bg-slate-800/70 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2 text-xs text-slate-600 dark:text-slate-300">
                 <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                 <span>
                   {languageMode === 'en'
-                    ? `Text unlocks after ${REQUIRED_LISTENS} full listens (${completedListens}/${REQUIRED_LISTENS}). You can still replay any line.`
-                    : `Mở chữ sau ${REQUIRED_LISTENS} lượt nghe trọn bài (${completedListens}/${REQUIRED_LISTENS}). Bạn vẫn bấm loa nghe lại từng câu được.`}
+                    ? `Unlocks after ${REQUIRED_LISTENS} listens (${completedListens}/${REQUIRED_LISTENS}).`
+                    : `Mở chữ sau ${REQUIRED_LISTENS} lượt nghe (${completedListens}/${REQUIRED_LISTENS}).`}
                 </span>
               </div>
             )}
@@ -852,6 +836,32 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
           </div>
         )}
       </div>
+
+      {/* Smooth 1-tap handoff to Section 03 after completing a listen pass */}
+      {completedListens > 0 && !isPlayingSequence && onContinueNext && (
+        <div className="animate-pop-in flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#A7F3D0] dark:border-emerald-800/80 bg-[#F0FDF9] dark:bg-emerald-950/35 px-4 py-3">
+          <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#047857] dark:text-emerald-300">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>
+              {isTranscriptUnlocked
+                ? languageMode === 'en'
+                  ? `Awesome ear! ${completedListens} listens done ✨`
+                  : `Nghe quá mượt! Đã xong ${completedListens} lượt ✨`
+                : languageMode === 'en'
+                  ? `Listen ${completedListens}/${REQUIRED_LISTENS} complete!`
+                  : `Đã nghe xong lượt ${completedListens}/${REQUIRED_LISTENS}!`}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onContinueNext}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#00897B] hover:bg-[#00796B] rounded-xl transition-colors whitespace-nowrap shrink-0 shadow-2xs"
+          >
+            <span>{languageMode === 'en' ? 'Next: Patterns' : 'Sang Mẫu câu'}</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
     </section>
   );
 };

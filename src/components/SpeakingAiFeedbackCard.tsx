@@ -1,12 +1,15 @@
 import React from 'react';
-import { ArrowRight, CheckCircle2, Sparkles, Volume2, AlertCircle } from 'lucide-react';
+import { ArrowRight, CheckCircle2, RotateCcw, Sparkles, Volume2, AlertCircle } from 'lucide-react';
 import { LanguageMode } from '../types/curriculum';
-import { SpeakingAiFeedback } from '../utils/speakingAi';
+import { isUnclearSpeechResult, SpeakingAiFeedback } from '../utils/speakingAi';
 import { speakText } from '../utils/speech';
 
 interface SpeakingAiFeedbackCardProps {
   feedback: SpeakingAiFeedback;
   languageMode: LanguageMode;
+  unclearAttemptCount?: number;
+  sampleHintEn?: string;
+  onRetrySpeak?: () => void;
 }
 
 const FOCUS_LABELS: Record<
@@ -44,23 +47,85 @@ function scoreColorClass(score: number): string {
 export const SpeakingAiFeedbackCard: React.FC<SpeakingAiFeedbackCardProps> = ({
   feedback,
   languageMode,
+  unclearAttemptCount = 1,
+  sampleHintEn,
+  onRetrySpeak,
 }) => {
-  if (feedback.heardNothing) {
-    return (
-      <div className="rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/40 p-3.5 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
-        <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
-        <div className="space-y-1">
-          <p className="font-semibold">
-            {languageMode === 'en'
-              ? 'We could not hear clear speech in this clip.'
-              : 'AI chưa nghe rõ giọng nói trong bản thu này.'}
-          </p>
-          <p className="text-amber-800/90 dark:text-amber-300/90">
-            {languageMode === 'en'
-              ? 'Check your microphone, speak a little closer to the mic, and try recording again.'
-              : 'Bạn kiểm tra lại micro, nói gần hơn một chút rồi bấm thu lại nhé.'}
-          </p>
+  if (isUnclearSpeechResult(feedback)) {
+    const hintText = sampleHintEn || feedback.upgradedSampleEn;
+
+    // Gentle STT Safety Rule — Attempt 2+: pass the learner through warmly with a helpful hint!
+    if (unclearAttemptCount >= 2) {
+      return (
+        <div className="rounded-xl border border-[#A7F3D0] dark:border-emerald-800/80 bg-[#F0FDF9] dark:bg-emerald-950/30 p-4 space-y-3 text-xs">
+          <div className="flex items-start gap-2.5">
+            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#047857] dark:text-emerald-400" />
+            <div className="space-y-1">
+              <p className="font-bold text-[#047857] dark:text-emerald-300">
+                {languageMode === 'en'
+                  ? 'All good — counted as completed! (No penalty for mic noise)'
+                  : 'Đã ghi nhận lượt nói — không sao đâu, máy đôi lúc nghe hơi kém!'}
+              </p>
+              <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                {languageMode === 'en'
+                  ? 'Background noise or a quiet mic shouldn’t slow you down. Check the natural hint below and keep moving!'
+                  : 'Tạp âm hay micro thu nhỏ không bao giờ bị đánh sai oan. Bạn nghe nhanh câu mẫu gợi ý bên dưới rồi đi tiếp nhé.'}
+              </p>
+            </div>
+          </div>
+
+          {hintText && (
+            <div className="rounded-lg bg-white dark:bg-slate-900 border border-emerald-200/80 dark:border-emerald-800/70 p-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="space-y-0.5 min-w-0 flex-1">
+                <span className="text-[11px] font-semibold text-[#00796B] dark:text-emerald-400">
+                  {languageMode === 'en' ? 'Helpful model phrase:' : 'Gợi ý câu mẫu tự nhiên:'}
+                </span>
+                <p className="text-xs sm:text-sm font-medium text-slate-900 dark:text-white leading-snug">
+                  “{hintText}”
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => speakText(hintText, { rate: 0.94, speaker: 'A' })}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold rounded-lg bg-[#00897B] hover:bg-[#00796B] text-white shrink-0"
+              >
+                <Volume2 className="w-3 h-3" />
+                <span>{languageMode === 'en' ? 'Listen' : 'Nghe mẫu'}</span>
+              </button>
+            </div>
+          )}
         </div>
+      );
+    }
+
+    // Gentle STT Safety Rule — Attempt 1: never mark wrong/red, politely ask 1 more time
+    return (
+      <div className="rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/35 p-3.5 text-xs text-amber-900 dark:text-amber-200 flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-2.5 min-w-0 flex-1">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+          <div className="space-y-1">
+            <p className="font-semibold">
+              {languageMode === 'en'
+                ? 'Hmm, the mic didn’t catch that clearly — no error counted!'
+                : 'Máy nghe chưa rõ lắm (có thể do tạp âm hoặc mic xa) — không bị trừ điểm đâu!'}
+            </p>
+            <p className="text-amber-800/90 dark:text-amber-300/90 leading-relaxed">
+              {languageMode === 'en'
+                ? 'Try saying it 1 more time closer to the mic. If it’s still unclear, we’ll pass you right through with a helpful hint.'
+                : 'Bạn thử nói lại 1 lần nữa nhé. Nếu lần sau máy vẫn chưa bắt rõ, app sẽ tự cho qua kèm gợi ý câu mẫu liền!'}
+            </p>
+          </div>
+        </div>
+        {onRetrySpeak && (
+          <button
+            type="button"
+            onClick={onRetrySpeak}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 hover:bg-amber-50 shrink-0"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>{languageMode === 'en' ? 'Try 1 more time' : 'Nói lại 1 lần nữa'}</span>
+          </button>
+        )}
       </div>
     );
   }

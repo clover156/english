@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   Bell,
@@ -9,18 +9,16 @@ import {
   Flame,
   Pencil,
   Shield,
-  Sparkles,
   Volume2,
   Zap,
 } from 'lucide-react';
 import { LanguageMode, LessonDay, VocabItem } from '../types/curriculum';
-import {
-  WeekCalendarDay,
-  getNextStreakMilestone,
-} from '../utils/streak';
+import { WeekCalendarDay } from '../utils/streak';
 import { ReminderPreferences, formatReminderHour } from '../utils/reminders';
 import { MotivationVision } from '../data/motivationVisions';
 import { speakText } from '../utils/speech';
+import { ConfettiBurst } from './ConfettiBurst';
+import { playMiniFanfare, playSoftTick } from '../utils/feedbackFx';
 
 interface HabitKickstartCardProps {
   languageMode: LanguageMode;
@@ -66,12 +64,20 @@ export const HabitKickstartCard: React.FC<HabitKickstartCardProps> = ({
   const [kickstartDone, setKickstartDone] = useState<boolean>(false);
   const [editingGoal, setEditingGoal] = useState<boolean>(false);
   const [goalDraft, setGoalDraft] = useState<string>(personalGoal);
+  const [showConfetti, setShowConfetti] = useState<boolean>(false);
+  const confettiTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (autoExpandKickstart) {
       setKickstartOpen(true);
     }
   }, [autoExpandKickstart]);
+
+  useEffect(() => {
+    return () => {
+      if (confettiTimerRef.current) window.clearTimeout(confettiTimerRef.current);
+    };
+  }, []);
 
   const isEn = languageMode === 'en';
 
@@ -84,7 +90,6 @@ export const HabitKickstartCard: React.FC<HabitKickstartCardProps> = ({
     [threeWords, tappedWords]
   );
 
-  const milestone = useMemo(() => getNextStreakMilestone(streak), [streak]);
   const doneDaysThisWeek = useMemo(
     () => weekCalendar.filter((d) => d.status === 'done').length,
     [weekCalendar]
@@ -102,7 +107,13 @@ export const HabitKickstartCard: React.FC<HabitKickstartCardProps> = ({
       const count = threeWords.filter((w) => next[w.word]).length;
       if (count >= threeWords.length && threeWords.length > 0 && !kickstartDone) {
         setKickstartDone(true);
+        playMiniFanfare();
+        setShowConfetti(true);
+        if (confettiTimerRef.current) window.clearTimeout(confettiTimerRef.current);
+        confettiTimerRef.current = window.setTimeout(() => setShowConfetti(false), 2300);
         onCompleteKickstart(activeLesson.id);
+      } else {
+        playSoftTick();
       }
       return next;
     });
@@ -119,42 +130,18 @@ export const HabitKickstartCard: React.FC<HabitKickstartCardProps> = ({
       id="habit-kickstart"
       className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-5 sm:p-7 space-y-6"
     >
+      <ConfettiBurst active={showConfetti} durationMs={2200} />
       {/* Top Row: Low-Pressure Prompt + Quick Streak / Shield Line */}
-      <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
-        <div className="space-y-1.5 max-w-2xl">
-          <div className="inline-flex items-center gap-1.5 text-xs font-bold tracking-[0.06em] uppercase text-[#0D8A6B] dark:text-emerald-400">
-            <Sparkles className="w-3.5 h-3.5 shrink-0" />
-            <span>
-              {studiedToday
-                ? isEn
-                  ? 'TODAY’S WIN SECURED'
-                  : 'HÔM NAY ĐÃ THẮNG CƠN LƯỜI'
-                : isEn
-                  ? 'FEELING LAZY TODAY? BEAT IT IN 60 SECONDS'
-                  : 'HÔM NAY HƠI LƯỜI HẢ? VÔ 60 GIÂY THÔI!'}
-            </span>
-          </div>
-
-          <h2 className="text-xl sm:text-2xl font-bold text-[#18181B] dark:text-white tracking-tight">
-            {studiedToday
-              ? isEn
-                ? `Unstoppable — ${streak}-day streak blazing!`
-                : `Đỉnh quá bạn ơi — chuỗi ${streak} ngày đang cháy phừng phực!`
-              : isEn
-                ? 'Don’t let the couch win — tap 3 quick words to lock in today.'
-                : 'Đừng để cơn lười thắng bạn — chạm nhẹ 3 từ là ăn điểm hôm nay rồi.'}
-          </h2>
-
-          <p className="text-sm text-slate-600 dark:text-slate-400">
-            {studiedToday
-              ? isEn
-                ? `Just ${milestone.remaining} more day${milestone.remaining === 1 ? '' : 's'} to smash your ${milestone.target}-day milestone. Feeling unstoppable? Jump into ${lessonCode}!`
-                : `Chỉ còn ${milestone.remaining} ngày nữa là phá đảo mốc ${milestone.target} ngày. Đang sẵn đà, làm thêm bài ${lessonCode} luôn không?`
-              : isEn
-                ? `Zero heavy lifting: tap & say 3 words from ${lessonCode} in 60 seconds, or pick 5-min / 15-min mode if you’re hyped!`
-                : `Chẳng cần cày cuốc căng thẳng đâu: nghe & đọc 3 từ bài ${lessonCode} trong 60 giây là giữ trọn chuỗi — hoặc chọn 5 phút / 15 phút nếu đang máu chiến!`}
-          </p>
-        </div>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <h2 className="text-lg sm:text-xl font-bold text-[#18181B] dark:text-white tracking-tight">
+          {studiedToday
+            ? isEn
+              ? `${streak}-day streak active!`
+              : `Đã giữ chuỗi ${streak} ngày!`
+            : isEn
+              ? 'Pick today’s pace'
+              : 'Chọn nhịp học hôm nay'}
+        </h2>
 
         {/* Right: Vision Boost + Reminder Trigger */}
         <div className="flex flex-wrap items-center gap-2 shrink-0 self-start">
@@ -213,13 +200,8 @@ export const HabitKickstartCard: React.FC<HabitKickstartCardProps> = ({
               <CheckCircle2 className="w-4 h-4 text-[#0D8A6B] dark:text-emerald-400 shrink-0" />
             )}
           </div>
-          <div>
-            <div className="text-sm font-bold text-[#18181B] dark:text-white">
-              {isEn ? 'Lazy-proof · Tap 3 words' : 'Chế độ lười · Chạm 3 từ cái rẹt'}
-            </div>
-            <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              {isEn ? 'Zero stress · locks today’s streak' : 'Siêu nhàn · xong là bật lửa hôm nay'}
-            </div>
+          <div className="text-sm font-bold text-[#18181B] dark:text-white">
+            {isEn ? 'Tap 3 words' : 'Chạm nhanh 3 từ'}
           </div>
         </button>
 
@@ -227,7 +209,7 @@ export const HabitKickstartCard: React.FC<HabitKickstartCardProps> = ({
         <button
           type="button"
           onClick={() => onOpenLesson(activeLesson.id, { quickMode: true })}
-          className="text-left p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-[#00897B]/70 dark:hover:border-emerald-500/60 bg-white dark:bg-slate-900 transition-all flex flex-col justify-between gap-2.5"
+          className="text-left p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-[#00897B]/70 dark:hover:border-emerald-500/60 bg-white dark:bg-slate-900 transition-all flex flex-col justify-between gap-2"
         >
           <div className="flex items-center justify-between gap-2 w-full">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wide">
@@ -236,13 +218,8 @@ export const HabitKickstartCard: React.FC<HabitKickstartCardProps> = ({
             </span>
             <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
           </div>
-          <div>
-            <div className="text-sm font-bold text-[#18181B] dark:text-white">
-              {isEn ? `Quick sprint (${lessonCode})` : `Lướt nhanh ăn điểm (${lessonCode})`}
-            </div>
-            <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              {isEn ? 'Key words & patterns only' : 'Từ chốt + mẫu câu hay dùng nhất'}
-            </div>
+          <div className="text-sm font-bold text-[#18181B] dark:text-white">
+            {isEn ? `Quick lesson (${lessonCode})` : `Bài rút gọn (${lessonCode})`}
           </div>
         </button>
 
@@ -250,7 +227,7 @@ export const HabitKickstartCard: React.FC<HabitKickstartCardProps> = ({
         <button
           type="button"
           onClick={() => onOpenLesson(activeLesson.id)}
-          className="text-left p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-[#00897B]/70 dark:hover:border-emerald-500/60 bg-white dark:bg-slate-900 transition-all flex flex-col justify-between gap-2.5"
+          className="text-left p-4 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-[#00897B]/70 dark:hover:border-emerald-500/60 bg-white dark:bg-slate-900 transition-all flex flex-col justify-between gap-2"
         >
           <div className="flex items-center justify-between gap-2 w-full">
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wide">
@@ -259,13 +236,8 @@ export const HabitKickstartCard: React.FC<HabitKickstartCardProps> = ({
             </span>
             <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
           </div>
-          <div>
-            <div className="text-sm font-bold text-[#18181B] dark:text-white">
-              {isEn ? `Boss mode (${lessonCode})` : `Đang máu chiến · Full (${lessonCode})`}
-            </div>
-            <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              {isEn ? 'Audio, shadowing, drills & voice' : 'Nghe nhại, thực chiến & thu âm luôn'}
-            </div>
+          <div className="text-sm font-bold text-[#18181B] dark:text-white">
+            {isEn ? `Full lesson (${lessonCode})` : `Học đầy đủ (${lessonCode})`}
           </div>
         </button>
       </div>

@@ -13,6 +13,7 @@ import { LanguageMode } from '../types/curriculum';
 import { stopSpeaking } from '../utils/speech';
 import {
   evaluateSpeakingAudio,
+  isUnclearSpeechResult,
   SpeakingAiContext,
   SpeakingAiFeedback,
 } from '../utils/speakingAi';
@@ -24,6 +25,7 @@ export interface RecordedTake {
   durationSec: number;
   mode: 'mic' | 'timer';
   aiFeedback?: SpeakingAiFeedback;
+  unclearAttempts?: number;
 }
 
 interface InlineSpeakRecorderProps {
@@ -81,6 +83,7 @@ export const InlineSpeakRecorder: React.FC<InlineSpeakRecorderProps> = ({
   const [micNote, setMicNote] = useState<string | null>(null);
   const [isGrading, setIsGrading] = useState(false);
   const [gradeError, setGradeError] = useState<string | null>(null);
+  const [unclearAttempts, setUnclearAttempts] = useState<number>(0);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -119,6 +122,7 @@ export const InlineSpeakRecorder: React.FC<InlineSpeakRecorderProps> = ({
     setMicNote(null);
     setIsGrading(false);
     setGradeError(null);
+    setUnclearAttempts(0);
     return () => {
       stopResources();
     };
@@ -204,10 +208,38 @@ export const InlineSpeakRecorder: React.FC<InlineSpeakRecorderProps> = ({
 
         const dur = Math.max(1, elapsedRef.current);
         if (blob.size === 0) {
+          const nextUnclear = unclearAttempts + 1;
+          setUnclearAttempts(nextUnclear);
+          if (nextUnclear >= 2) {
+            // Gentle STT rule: after 1 retry, pass them through cleanly with a hint
+            onSaveTake(currentKey, {
+              url: null,
+              durationSec: dur,
+              mode: 'timer',
+              unclearAttempts: nextUnclear,
+              aiFeedback: {
+                heardNothing: true,
+                audioUnclear: true,
+                transcript: '',
+                overallScore: 0,
+                cefrEstimate: aiContext?.cefrLevel || 'A2',
+                pronunciationScore: 0,
+                fluencyScore: 0,
+                grammarVocabScore: 0,
+                strengthsVi: '',
+                strengthsEn: '',
+                corrections: [],
+                upgradedSampleEn: aiContext?.sampleHintEn || '',
+                nextTipVi: '',
+                nextTipEn: '',
+              },
+            });
+            return;
+          }
           setMicNote(
             languageMode === 'en'
-              ? 'Audio was too short to save. Try speaking for at least 2 seconds.'
-              : 'Đoạn thu hơi ngắn. Bạn thử nói trên 2 giây rồi bấm Dừng nhé.'
+              ? 'Mic didn’t catch clear sound yet — no error counted! Try speaking once more for at least 2 seconds.'
+              : 'Máy chưa bắt rõ âm thanh (không bị trừ điểm đâu!). Bạn thử nói lại 1 lần nữa trên 2 giây nhé.'
           );
           return;
         }
@@ -275,7 +307,14 @@ export const InlineSpeakRecorder: React.FC<InlineSpeakRecorderProps> = ({
         aiContext || { promptEn: 'Speak naturally on the lesson topic.' }
       );
       if (taskKeyRef.current === activeKey) {
-        onSaveTake(activeKey, { ...savedTake, aiFeedback: feedback });
+        const unclear = isUnclearSpeechResult(feedback);
+        const nextAttempts = unclear ? unclearAttempts + 1 : 0;
+        setUnclearAttempts(nextAttempts);
+        onSaveTake(activeKey, {
+          ...savedTake,
+          aiFeedback: feedback,
+          unclearAttempts: nextAttempts,
+        });
       }
     } catch (err) {
       if (taskKeyRef.current === activeKey) {
@@ -283,16 +322,40 @@ export const InlineSpeakRecorder: React.FC<InlineSpeakRecorderProps> = ({
         if (raw === 'AUDIO_TOO_LARGE') {
           setGradeError(
             languageMode === 'en'
-              ? 'Recording is too long for AI review (keep under ~90s).'
+              ? 'Recording is a bit long for AI review (keep under ~90s).'
               : 'Bản thu hơi dài để AI chấm (bạn thu dưới ~90 giây nhé).'
           );
         } else {
-          setGradeError(
-            raw ||
-              (languageMode === 'en'
-                ? 'Could not evaluate audio right now. Please try again.'
-                : 'Chưa thể chấm điểm lúc này. Bạn thử bấm lại nhé.')
-          );
+          const nextAttempts = unclearAttempts + 1;
+          setUnclearAttempts(nextAttempts);
+          if (nextAttempts >= 2) {
+            onSaveTake(activeKey, {
+              ...savedTake,
+              unclearAttempts: nextAttempts,
+              aiFeedback: {
+                heardNothing: false,
+                audioUnclear: true,
+                transcript: '',
+                overallScore: 0,
+                cefrEstimate: aiContext?.cefrLevel || 'A2',
+                pronunciationScore: 0,
+                fluencyScore: 0,
+                grammarVocabScore: 0,
+                strengthsVi: '',
+                strengthsEn: '',
+                corrections: [],
+                upgradedSampleEn: aiContext?.sampleHintEn || '',
+                nextTipVi: '',
+                nextTipEn: '',
+              },
+            });
+          } else {
+            setGradeError(
+              languageMode === 'en'
+                ? 'Voice check couldn’t catch that clearly (might be connection or noise) — no penalty! Tap once more to retry.'
+                : 'Hệ thống nhận giọng đang hơi chập chờn — không bị tính lỗi đâu! Bạn thử bấm chấm lại 1 lần nữa nhé.'
+            );
+          }
         }
       }
     } finally {
@@ -386,18 +449,18 @@ export const InlineSpeakRecorder: React.FC<InlineSpeakRecorderProps> = ({
               style={{ width: `${pct}%` }}
             />
           </div>
-          <p className="text-[11px] text-slate-600 dark:text-slate-300">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
             {reachedTarget
               ? languageMode === 'en'
-                ? 'Target reached! Finish your sentence naturally and tap Stop.'
-                : 'Đủ thời lượng rồi! Bạn nói hết câu tự nhiên rồi bấm Dừng nhé.'
+                ? 'Target reached — tap Stop when ready.'
+                : 'Đủ giờ rồi — bấm Dừng khi nói xong.'
               : activeMode === 'mic'
                 ? languageMode === 'en'
-                  ? 'Recording your voice… speak naturally as if talking to a real person.'
-                  : 'Đang thu giọng của bạn… cứ nói tự nhiên như đang trò chuyện thật.'
+                  ? 'Recording…'
+                  : 'Đang thu…'
                 : languageMode === 'en'
-                  ? 'Timer running… speak your answer aloud, then tap Stop.'
-                  : 'Đang đếm giờ… hãy nói to câu trả lời của bạn rồi bấm Dừng.'}
+                  ? 'Timer running…'
+                  : 'Đang đếm giờ…'}
           </p>
         </div>
       )}
@@ -418,11 +481,11 @@ export const InlineSpeakRecorder: React.FC<InlineSpeakRecorderProps> = ({
               <span>
                 {savedTake.url
                   ? languageMode === 'en'
-                    ? `Recorded (${savedTake.durationSec}s) — listen back & get AI feedback`
-                    : `Đã thu lượt nói (${savedTake.durationSec}s) — nghe lại hoặc bấm AI chấm & sửa`
+                    ? `Recorded (${savedTake.durationSec}s)`
+                    : `Đã thu (${savedTake.durationSec}s)`
                   : languageMode === 'en'
-                    ? `Spoken aloud (${savedTake.durationSec}s)`
-                    : `Đã hoàn thành lượt nói (${savedTake.durationSec}s)`}
+                    ? `Done (${savedTake.durationSec}s)`
+                    : `Đã nói (${savedTake.durationSec}s)`}
               </span>
             </span>
 
@@ -493,7 +556,7 @@ export const InlineSpeakRecorder: React.FC<InlineSpeakRecorderProps> = ({
           )}
 
           {gradeError && (
-            <p className="text-[11px] text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-lg px-3 py-1.5">
+            <p className="text-[11px] text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2 leading-relaxed">
               {gradeError}
             </p>
           )}
@@ -502,6 +565,9 @@ export const InlineSpeakRecorder: React.FC<InlineSpeakRecorderProps> = ({
             <SpeakingAiFeedbackCard
               feedback={savedTake.aiFeedback}
               languageMode={languageMode}
+              unclearAttemptCount={savedTake.unclearAttempts ?? unclearAttempts}
+              sampleHintEn={aiContext?.sampleHintEn}
+              onRetrySpeak={startMicRecording}
             />
           )}
         </div>

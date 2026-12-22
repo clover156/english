@@ -5,10 +5,11 @@ import {
   Volume2,
   Eye,
   EyeOff,
-  Users,
   Loader2,
   AlertCircle,
   SkipForward,
+  RotateCcw,
+  Sparkles,
 } from 'lucide-react';
 import { LanguageMode, RolePlayLine } from '../types/curriculum';
 import {
@@ -20,6 +21,8 @@ import {
   stopSpeaking,
 } from '../utils/speech';
 import { InteractiveText } from './InteractiveText';
+import { ConfettiBurst } from './ConfettiBurst';
+import { playMiniFanfare, playSoftTick } from '../utils/feedbackFx';
 
 interface RolePlayLabProps {
   scenario: { vi: string; en: string };
@@ -52,17 +55,22 @@ export const RolePlayLab: React.FC<RolePlayLabProps> = ({
   const [showScriptHints, setShowScriptHints] = useState(initialShowHints);
   const [fullModelUrl, setFullModelUrl] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [rolePlayFinished, setRolePlayFinished] = useState(false);
+  const [showConfetti, setShowConfetti] = useState(false);
 
   const cancelRef = useRef(false);
   const timerRef = useRef<number | null>(null);
+  const confettiTimerRef = useRef<number | null>(null);
   const advanceNextRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     setFullModelUrl(null);
     setErrorMsg(null);
+    setRolePlayFinished(false);
     setShowScriptHints(initialShowHints);
     return () => {
       stopSession();
+      if (confettiTimerRef.current) window.clearTimeout(confettiTimerRef.current);
     };
   }, [lessonId, initialShowHints]);
 
@@ -119,16 +127,25 @@ export const RolePlayLab: React.FC<RolePlayLabProps> = ({
     stopSession();
     setMode('roleplay');
     setErrorMsg(null);
+    setRolePlayFinished(false);
     cancelRef.current = false;
     setIsPlaying(true);
 
     const runLine = (idx: number) => {
       if (cancelRef.current || idx >= lines.length) {
+        const finishedNaturally = !cancelRef.current && idx >= lines.length && lines.length > 0;
         setIsPlaying(false);
         setIsLoadingAudio(false);
         setActiveIdx(null);
         setUserTimeLeft(0);
         setUserTimeTotal(0);
+        if (finishedNaturally) {
+          setRolePlayFinished(true);
+          playMiniFanfare();
+          setShowConfetti(true);
+          if (confettiTimerRef.current) window.clearTimeout(confettiTimerRef.current);
+          confettiTimerRef.current = window.setTimeout(() => setShowConfetti(false), 2300);
+        }
         return;
       }
 
@@ -202,16 +219,9 @@ export const RolePlayLab: React.FC<RolePlayLabProps> = ({
 
   return (
     <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-5">
+      <ConfettiBurst active={showConfetti} durationMs={2200} />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1 max-w-2xl">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#00897B] dark:text-emerald-400">
-            <Users className="w-3.5 h-3.5" />
-            <span>
-              {languageMode === 'en'
-                ? `Interactive Role-Play · with ${partnerName}`
-                : `Hội thoại 2 chiều · cùng ${partnerName}`}
-            </span>
-          </div>
           <h3 className="text-lg font-bold text-slate-900 dark:text-white">
             {topicTitle
               ? languageMode === 'en'
@@ -221,7 +231,7 @@ export const RolePlayLab: React.FC<RolePlayLabProps> = ({
                 ? `Role-Play with ${partnerName}`
                 : `Đóng vai cùng ${partnerName}`}
           </h3>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
             {languageMode === 'en' ? scenario.en : scenario.vi}
           </p>
         </div>
@@ -360,6 +370,33 @@ export const RolePlayLab: React.FC<RolePlayLabProps> = ({
           <div className="flex items-start gap-2 text-xs text-[#991B1B] dark:text-rose-300 bg-[#FEF2F2] dark:bg-rose-950/50 border border-[#FECACA] dark:border-rose-800 rounded-lg px-3 py-2">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{errorMsg}</span>
+          </div>
+        )}
+
+        {rolePlayFinished && !isPlaying && (
+          <div className="animate-pop-in flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#A7F3D0] dark:border-emerald-800 bg-[#F0FDF9] dark:bg-emerald-950/40 px-4 py-3">
+            <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#047857] dark:text-emerald-300">
+              <Sparkles className="w-4 h-4 shrink-0" />
+              <span>
+                {languageMode === 'en'
+                  ? 'Smooth role-play! Try once more with lines hidden?'
+                  : 'Đóng vai quá mượt! Thử ẩn lời thoại luyện lại 1 vòng nhé?'}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  playSoftTick();
+                  setShowScriptHints(false);
+                  startRolePlay();
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#00897B] hover:bg-[#00796B] rounded-lg whitespace-nowrap"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>{languageMode === 'en' ? 'No-Hints Round' : 'Thử không gợi ý'}</span>
+              </button>
+            </div>
           </div>
         )}
       </div>
