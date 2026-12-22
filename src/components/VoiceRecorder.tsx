@@ -354,11 +354,6 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
   return (
     <div className="bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
       <div className="space-y-1">
-        <div className="text-xs text-slate-500 dark:text-slate-400">
-          {languageMode === 'en'
-            ? 'Record, listen back & save today’s best take.'
-            : 'Thu âm, nghe lại và tự lưu bản thu cuối hôm nay.'}
-        </div>
         <p className="text-base font-semibold text-slate-900 dark:text-white">{promptEn}</p>
         {languageMode !== 'en' && <p className="text-sm text-slate-600 dark:text-slate-300">{promptVi}</p>}
       </div>

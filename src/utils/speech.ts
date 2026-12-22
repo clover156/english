@@ -207,7 +207,7 @@ async function getIdTokenOrNull(): Promise<string | null> {
 // Persistent browser cache (Cache Storage): each clip is downloaded once per
 // device and replays offline-fast across sessions, even after reloads.
 // ---------------------------------------------------------------------------
-const PERSISTENT_CACHE_NAME = 'escapeless-tts-v6';
+const PERSISTENT_CACHE_NAME = 'escapeless-tts-v7';
 const PERSISTENT_CACHE_MAX_ENTRIES = 800;
 let persistentPutsSinceTrim = 0;
 
@@ -407,14 +407,21 @@ export function stopSpeaking(): void {
   }
 }
 
-function getSingleAudioCacheKey(text: string, voiceName: NaturalVoiceId, pace: 'slow' | 'natural'): string {
-  return `single:${voiceName}:${pace}:${text.trim()}`;
+function getSingleAudioCacheKey(
+  text: string,
+  voiceName: NaturalVoiceId,
+  pace: 'slow' | 'natural',
+  oxfordVariant?: 1 | 2
+): string {
+  const vTag = oxfordVariant ? `:v${oxfordVariant}` : '';
+  return `single:${voiceName}:${pace}${vTag}:${text.trim()}`;
 }
 
 export async function fetchTtsAudioUrl(params: {
   text: string;
   voiceName?: NaturalVoiceId;
   pace?: 'slow' | 'natural';
+  oxfordVariant?: 1 | 2;
 }): Promise<string> {
   const voiceName = params.voiceName || getSelectedVoice();
   const pace = params.pace || 'natural';
@@ -422,12 +429,17 @@ export async function fetchTtsAudioUrl(params: {
   if (!cleanText) {
     throw new Error('Không có nội dung để đọc.');
   }
-  const key = getSingleAudioCacheKey(cleanText, voiceName, pace);
+  const key = getSingleAudioCacheKey(cleanText, voiceName, pace, params.oxfordVariant);
 
   return loadAudioUrl(
     key,
     '/api/tts',
-    { text: cleanText, voiceName, pace },
+    {
+      text: cleanText,
+      voiceName,
+      pace,
+      ...(params.oxfordVariant ? { oxfordVariant: params.oxfordVariant } : {}),
+    },
     'Không thể tạo giọng đọc lúc này.'
   );
 }
@@ -558,6 +570,7 @@ function playAudioUrl(
   myToken: number,
   resolvedVoice: NaturalVoiceId,
   options?: {
+    oxfordVariant?: 1 | 2;
     onStart?: () => void;
     onEnd?: () => void;
     onError?: (message: string) => void;
@@ -598,9 +611,10 @@ function playAudioUrl(
     options?.onError?.('Browser blocked audio playback. Tap Play again.');
   };
 
-  // Neural TTS already synthesizes natural slow speech natively at -15% when pace === 'slow'.
-  // Keep playbackRate at 1.0 whenever possible so audio stays 100% warm with zero metallic stretching.
-  const targetRate = rate < 0.8 ? 0.92 : rate >= 1.1 ? 1.12 : 1.0;
+  // Neural TTS already synthesizes natural slow speech natively at -15% when pace === 'slow',
+  // whereas explicit Oxford studio clips are recorded at 1.0x and need 0.78x playbackRate when slowed.
+  const targetRate =
+    rate < 0.8 ? (options?.oxfordVariant ? 0.78 : 0.92) : rate >= 1.1 ? 1.12 : 1.0;
   audio.muted = false;
   audio.volume = 1;
   audio.onended = () => {
@@ -675,6 +689,7 @@ export function speakText(
     rate?: number;
     speaker?: 'A' | 'B';
     voiceName?: NaturalVoiceId;
+    oxfordVariant?: 1 | 2;
     onLoading?: () => void;
     onStart?: () => void;
     onEnd?: () => void;
@@ -691,7 +706,8 @@ export function speakText(
   const pace: 'slow' | 'natural' = rate <= 0.88 ? 'slow' : 'natural';
   const primary = options?.voiceName || getSelectedVoice();
   const resolvedVoice = options?.speaker === 'B' ? getPartnerVoice(primary) : primary;
-  const cacheKey = getSingleAudioCacheKey(cleanText, resolvedVoice, pace);
+  const oxfordVariant = options?.oxfordVariant;
+  const cacheKey = getSingleAudioCacheKey(cleanText, resolvedVoice, pace, oxfordVariant);
 
   // Fast synchronous path: already cached in memory -> play immediately inside the tap gesture.
   const memoryUrl = blobUrlCache.get(cacheKey);
@@ -704,7 +720,7 @@ export function speakText(
   primeMobileAudio(myToken);
   options?.onLoading?.();
 
-  fetchTtsAudioUrl({ text: cleanText, voiceName: resolvedVoice, pace })
+  fetchTtsAudioUrl({ text: cleanText, voiceName: resolvedVoice, pace, oxfordVariant })
     .then((url) => {
       if (myToken !== playbackToken) return;
       playAudioUrl(url, cleanText, rate, myToken, resolvedVoice, options);

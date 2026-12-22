@@ -55,20 +55,34 @@ function escapeXmlForSsml(raw: string): string {
     .replace(/>/g, '&gt;');
 }
 
-async function tryOxfordWordMp3(text: string, accent: 'us' | 'gb'): Promise<Buffer | null> {
+const OXFORD_VARIANT_OVERRIDE: Record<string, 1 | 2> = {
+  record: 2,
+  survey: 2,
+};
+
+async function tryOxfordWordMp3(
+  text: string,
+  accent: 'us' | 'gb',
+  explicitVariant?: 1 | 2
+): Promise<Buffer | null> {
   if (!/^[a-zA-Z]{1,32}$/.test(text)) return null;
   const word = text.toLowerCase();
-  const suffix = accent === 'gb' ? '_gb_1.mp3' : '_us_1.mp3';
-  const url = `https://ssl.gstatic.com/dictionary/static/sounds/oxford/${word}--${suffix}`;
-  try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(2500) });
-    if (!res.ok) return null;
-    const arr = await res.arrayBuffer();
-    const buf = Buffer.from(arr);
-    return buf.length > 0 ? buf : null;
-  } catch {
-    return null;
+  const preferred = explicitVariant ?? OXFORD_VARIANT_OVERRIDE[word] ?? 1;
+  const candidates = preferred === 2 ? [2, 1] : [1];
+  for (const variant of candidates) {
+    const suffix = accent === 'gb' ? `_gb_${variant}.mp3` : `_us_${variant}.mp3`;
+    const url = `https://ssl.gstatic.com/dictionary/static/sounds/oxford/${word}--${suffix}`;
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(2500) });
+      if (!res.ok) continue;
+      const arr = await res.arrayBuffer();
+      const buf = Buffer.from(arr);
+      if (buf.length > 0) return buf;
+    } catch {
+      // try next candidate
+    }
   }
+  return null;
 }
 
 async function synthEdgeVoice(
@@ -111,11 +125,14 @@ async function synthEdgeVoice(
 async function synthesizeEdgeMp3(
   text: string,
   voiceName: string,
-  pace: 'slow' | 'natural'
+  pace: 'slow' | 'natural',
+  oxfordVariant?: 1 | 2
 ): Promise<Buffer> {
   const cfg = EDGE_VOICE_MAP[voiceName] || EDGE_VOICE_MAP.Kore;
-  if (pace === 'natural') {
-    const oxford = await tryOxfordWordMp3(text, cfg.accent);
+  const isOverriddenHeteronym =
+    /^[a-zA-Z]{1,32}$/.test(text) && Boolean(OXFORD_VARIANT_OVERRIDE[text.toLowerCase()]);
+  if (pace === 'natural' || isOverriddenHeteronym || oxfordVariant !== undefined) {
+    const oxford = await tryOxfordWordMp3(text, cfg.accent, oxfordVariant);
     if (oxford) return oxford;
   }
   for (const candidate of [cfg.primary, cfg.fallback, cfg.backup]) {
@@ -243,12 +260,14 @@ export default async (req: Request, context?: NetlifyContext): Promise<Response>
         ? body.voiceName
         : 'Kore';
     const pace = body?.pace === 'slow' ? 'slow' : 'natural';
+    const oxfordVariant: 1 | 2 | undefined =
+      body?.oxfordVariant === 1 || body?.oxfordVariant === 2 ? body.oxfordVariant : undefined;
 
     if (!rawText || rawText.length > 600) {
       return jsonError(400, 'BAD_INPUT', 'Text must be between 1 and 600 characters.');
     }
 
-    const mp3Buffer = await synthesizeEdgeMp3(rawText, voiceName, pace);
+    const mp3Buffer = await synthesizeEdgeMp3(rawText, voiceName, pace, oxfordVariant);
     return new Response(new Uint8Array(mp3Buffer), {
       status: 200,
       headers: {

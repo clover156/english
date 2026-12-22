@@ -65,6 +65,8 @@ service cloud.firestore {
           'currentLessonId',
           'recommendedWeek',
           'placementScore',
+          'lastStudiedAt',
+          'lastStudiedLessonId',
           'createdAt',
           'updatedAt'
         ])
@@ -101,6 +103,11 @@ service cloud.firestore {
           data.placementScore is int
           && data.placementScore >= 0
           && data.placementScore <= 12
+        ))
+        && (!('lastStudiedAt' in data) || data.lastStudiedAt is timestamp)
+        && (!('lastStudiedLessonId' in data) || (
+          data.lastStudiedLessonId is string
+          && isValidLessonId(data.lastStudiedLessonId)
         ))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -166,6 +173,51 @@ service cloud.firestore {
         && data.savedWords.size() <= 1000
         && data.badges is list
         && data.badges.size() <= 50
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    // Single per-learner daily study reminder & optional Web Push subscription.
+    function isValidReminderPreference(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'enabled',
+          'hour',
+          'pushEnabled',
+          'languageMode',
+          'endpoint',
+          'p256dh',
+          'auth',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'enabled',
+          'hour',
+          'pushEnabled',
+          'languageMode',
+          'endpoint',
+          'p256dh',
+          'auth',
+          'updatedAt'
+        ])
+        && data.userId is string
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.userId == userId
+        && data.enabled is bool
+        && data.hour is int
+        && data.hour >= 0
+        && data.hour <= 23
+        && data.pushEnabled is bool
+        && data.languageMode is string
+        && data.languageMode in ['bilingual', 'vi', 'en']
+        && data.endpoint is string
+        && data.endpoint.size() <= 1000
+        && data.p256dh is string
+        && data.p256dh.size() <= 200
+        && data.auth is string
+        && data.auth.size() <= 100
         && data.updatedAt is timestamp
         && data.updatedAt == request.time;
     }
@@ -318,7 +370,8 @@ service cloud.firestore {
         && isValidId(userId)
         && isValidUserProfile(incoming(), userId)
         && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time;
+        && incoming().updatedAt == request.time
+        && (!('lastStudiedAt' in incoming()) || incoming().lastStudiedAt == request.time);
 
       allow update: if (
         isVerifiedUser()
@@ -328,6 +381,7 @@ service cloud.firestore {
         && incoming().userId == existing().userId
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
+        && (!('lastStudiedAt' in incoming().diff(existing()).affectedKeys()) || incoming().lastStudiedAt == request.time)
         && (
           incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'preferredVoice', 'languageMode', 'updatedAt'])
           ||
@@ -335,11 +389,13 @@ service cloud.firestore {
           ||
           incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'updatedAt'])
           ||
-          incoming().diff(existing()).affectedKeys().hasOnly(['completedCount', 'currentLessonId', 'updatedAt'])
+          incoming().diff(existing()).affectedKeys().hasOnly(['completedCount', 'currentLessonId', 'lastStudiedAt', 'lastStudiedLessonId', 'updatedAt'])
           ||
-          incoming().diff(existing()).affectedKeys().hasOnly(['recommendedWeek', 'placementScore', 'currentLessonId', 'updatedAt'])
+          incoming().diff(existing()).affectedKeys().hasOnly(['lastStudiedAt', 'lastStudiedLessonId', 'updatedAt'])
           ||
-          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'preferredVoice', 'languageMode', 'completedCount', 'currentLessonId', 'recommendedWeek', 'placementScore', 'updatedAt'])
+          incoming().diff(existing()).affectedKeys().hasOnly(['recommendedWeek', 'placementScore', 'currentLessonId', 'lastStudiedAt', 'lastStudiedLessonId', 'updatedAt'])
+          ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'preferredVoice', 'languageMode', 'completedCount', 'currentLessonId', 'recommendedWeek', 'placementScore', 'lastStudiedAt', 'lastStudiedLessonId', 'updatedAt'])
         )
       ) || (
         isAdmin()
@@ -409,10 +465,11 @@ service cloud.firestore {
       // - recordings: single doc indexing daily voice recordings (1 read for admin)
       // - errorBank: single doc holding accumulated teacher/AI feedback (admin-written, owner-read)
       // - learningState: single doc holding study streak days, saved vocabulary, and earned badges
+      // - reminder: single doc holding daily reminder hour & optional Web Push subscription
       match /progress/{docId} {
         allow get: if (isOwner(userId) || isAdmin())
           && isValidId(userId)
-          && (docId == 'summary' || docId == 'recordings' || docId == 'errorBank' || docId == 'learningState');
+          && (docId == 'summary' || docId == 'recordings' || docId == 'errorBank' || docId == 'learningState' || docId == 'reminder');
 
         allow list: if false;
 
@@ -437,6 +494,10 @@ service cloud.firestore {
             ||
             (docId == 'learningState'
               && isValidLearningState(incoming(), userId)
+              && exists(/databases/$(database)/documents/users/$(userId)))
+            ||
+            (docId == 'reminder'
+              && isValidReminderPreference(incoming(), userId)
               && exists(/databases/$(database)/documents/users/$(userId)))
           )
         ) || (
@@ -470,6 +531,10 @@ service cloud.firestore {
             ||
             (docId == 'learningState'
               && isValidLearningState(incoming(), userId)
+              && incoming().userId == existing().userId)
+            ||
+            (docId == 'reminder'
+              && isValidReminderPreference(incoming(), userId)
               && incoming().userId == existing().userId)
           )
         ) || (

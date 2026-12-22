@@ -314,6 +314,12 @@ export async function syncOrCreateUserProgress(
       currentLessonId: initialLesson,
       ...(safeWeek !== null ? { recommendedWeek: safeWeek } : {}),
       ...(safeScore !== null ? { placementScore: safeScore } : {}),
+      ...(localIds.length > 0
+        ? {
+            lastStudiedAt: serverTimestamp(),
+            lastStudiedLessonId: sanitizeLessonId(localIds[localIds.length - 1]),
+          }
+        : {}),
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
@@ -510,6 +516,36 @@ export async function saveCurrentLessonCloud(uid: string, lessonId: string): Pro
   }
 }
 
+const lastStudySyncStamp = new Map<string, number>();
+const STUDY_ACTIVITY_THROTTLE_MS = 2 * 60 * 1000; // Max 1 write per 2 min per (uid, lessonId)
+
+/**
+ * Records the learner's latest actual study/practice activity timestamp and lesson ID
+ * on /users/{uid} (throttled client-side to keep Firestore write usage minimal).
+ */
+export async function recordLastStudyActivityCloud(
+  uid: string,
+  lessonId: string
+): Promise<void> {
+  const safeLessonId = sanitizeLessonId(lessonId);
+  const key = `${uid}:${safeLessonId}`;
+  const now = Date.now();
+  const prev = lastStudySyncStamp.get(key) ?? 0;
+  if (now - prev < STUDY_ACTIVITY_THROTTLE_MS) return;
+  lastStudySyncStamp.set(key, now);
+
+  try {
+    await updateDoc(doc(db, 'users', uid), {
+      lastStudiedAt: serverTimestamp(),
+      lastStudiedLessonId: safeLessonId,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    // Non-blocking: never interrupt study flow if rules or network briefly reject
+    console.warn('Could not record lastStudiedAt:', err);
+  }
+}
+
 /**
  * Persists a single lesson completion toggle (atomic arrayUnion / arrayRemove on
  * the summary document) together with the learner profile summary.
@@ -528,6 +564,17 @@ export async function saveLessonCompletionCloud(params: {
   const nextLessonId = sanitizeLessonId(params.nextLessonId);
   const summaryPath = `users/${uid}/progress/${PROGRESS_SUMMARY_DOC}`;
 
+  const profileUpdate: Record<string, unknown> = {
+    completedCount: clampCompletedCount(params.totalCompletedCount),
+    currentLessonId: nextLessonId,
+    updatedAt: serverTimestamp(),
+  };
+  if (params.completed) {
+    profileUpdate.lastStudiedAt = serverTimestamp();
+    profileUpdate.lastStudiedLessonId = lessonId;
+    lastStudySyncStamp.set(`${uid}:${lessonId}`, Date.now());
+  }
+
   try {
     const batch = writeBatch(db);
     batch.set(
@@ -539,14 +586,10 @@ export async function saveLessonCompletionCloud(params: {
       },
       { merge: true }
     );
-    batch.update(doc(db, 'users', uid), {
-      completedCount: clampCompletedCount(params.totalCompletedCount),
-      currentLessonId: nextLessonId,
-      updatedAt: serverTimestamp(),
-    });
+    batch.update(doc(db, 'users', uid), profileUpdate);
     await batch.commit();
   } catch (error) {
-    // Fallback if older deployed rules don't include /progress/summary yet
+    // Fallback if older deployed rules don't include /progress/summary or lastStudiedAt yet
     try {
       await updateDoc(doc(db, 'users', uid), {
         completedCount: clampCompletedCount(params.totalCompletedCount),
@@ -589,15 +632,27 @@ export async function savePlacementResultCloud(params: {
   currentLessonId: string;
 }): Promise<void> {
   const userPath = `users/${params.uid}`;
+  const safeLessonId = sanitizeLessonId(params.currentLessonId);
   try {
     await updateDoc(doc(db, 'users', params.uid), {
       recommendedWeek: Math.max(1, Math.min(596, Math.round(params.recommendedWeek))),
       placementScore: Math.max(0, Math.min(12, Math.round(params.placementScore))),
-      currentLessonId: sanitizeLessonId(params.currentLessonId),
+      currentLessonId: safeLessonId,
+      lastStudiedAt: serverTimestamp(),
+      lastStudiedLessonId: safeLessonId,
       updatedAt: serverTimestamp(),
     });
   } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, userPath);
+    try {
+      await updateDoc(doc(db, 'users', params.uid), {
+        recommendedWeek: Math.max(1, Math.min(596, Math.round(params.recommendedWeek))),
+        placementScore: Math.max(0, Math.min(12, Math.round(params.placementScore))),
+        currentLessonId: safeLessonId,
+        updatedAt: serverTimestamp(),
+      });
+    } catch {
+      handleFirestoreError(error, OperationType.UPDATE, userPath);
+    }
   }
 }
 
@@ -611,6 +666,8 @@ export interface AdminLearnerSummary {
   placementScore: number | null;
   languageMode: LanguageMode;
   preferredVoice: NaturalVoiceId;
+  lastStudiedAt: Date | null;
+  lastStudiedLessonId: string | null;
   createdAt: Date | null;
   updatedAt: Date | null;
 }
@@ -641,6 +698,11 @@ function toAdminLearner(docSnap: QueryDocumentSnapshot<DocumentData>): AdminLear
     placementScore: typeof d.placementScore === 'number' ? d.placementScore : null,
     languageMode: ALLOWED_LANGS.includes(d.languageMode) ? d.languageMode : 'bilingual',
     preferredVoice: ALLOWED_VOICES.includes(d.preferredVoice) ? d.preferredVoice : 'Kore',
+    lastStudiedAt: toSafeDate(d.lastStudiedAt),
+    lastStudiedLessonId:
+      typeof d.lastStudiedLessonId === 'string' && isValidLessonIdValue(d.lastStudiedLessonId)
+        ? d.lastStudiedLessonId
+        : null,
     createdAt: toSafeDate(d.createdAt),
     updatedAt: toSafeDate(d.updatedAt),
   };
@@ -883,7 +945,39 @@ export async function uploadDailyLessonRecording(params: {
     },
     { merge: true }
   );
-  await batch.commit();
+  batch.update(doc(db, 'users', params.uid), {
+    lastStudiedAt: serverTimestamp(),
+    lastStudiedLessonId: lessonId,
+    updatedAt: serverTimestamp(),
+  });
+  try {
+    await batch.commit();
+    lastStudySyncStamp.set(`${params.uid}:${lessonId}`, Date.now());
+  } catch {
+    // Fallback if older deployed rules don't include lastStudiedAt yet
+    const fallbackBatch = writeBatch(db);
+    fallbackBatch.set(doc(db, 'users', params.uid, 'recordings', recId), {
+      userId: params.uid,
+      lessonId,
+      day,
+      mimeType,
+      audioBase64,
+      durationSec: safeDuration,
+      updatedAt: serverTimestamp(),
+    });
+    fallbackBatch.set(
+      doc(db, 'users', params.uid, 'progress', 'recordings'),
+      {
+        userId: params.uid,
+        items: {
+          [recId]: item,
+        },
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+    await fallbackBatch.commit();
+  }
 
   return item;
 }
@@ -1920,4 +2014,71 @@ export async function updateLessonReviewStatusAdmin(params: {
   }
 }
 
+export interface CloudReminderPreference {
+  enabled: boolean;
+  hour: number;
+  pushEnabled: boolean;
+  languageMode: LanguageMode;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+}
 
+/**
+ * Persists the learner's daily reminder hour & optional Web Push subscription
+ * to /users/{uid}/progress/reminder so the scheduled push worker can notify them
+ * when they haven't studied yet today. Fails gracefully if rules are not yet deployed.
+ */
+export async function saveReminderPreferenceCloud(params: {
+  uid: string;
+  enabled: boolean;
+  hour: number;
+  pushEnabled: boolean;
+  languageMode: LanguageMode;
+  subscription?: { endpoint: string; p256dh: string; auth: string } | null;
+}): Promise<boolean> {
+  const safeHour = Math.max(0, Math.min(23, Math.floor(params.hour)));
+  const safeLang = sanitizeLanguage(params.languageMode);
+  const endpoint = (params.subscription?.endpoint || '').trim().slice(0, 1000);
+  const p256dh = (params.subscription?.p256dh || '').trim().slice(0, 200);
+  const authKey = (params.subscription?.auth || '').trim().slice(0, 100);
+
+  try {
+    await setDoc(doc(db, 'users', params.uid, 'progress', 'reminder'), {
+      userId: params.uid,
+      enabled: Boolean(params.enabled),
+      hour: safeHour,
+      pushEnabled: Boolean(params.pushEnabled && endpoint && p256dh && authKey),
+      languageMode: safeLang,
+      endpoint,
+      p256dh,
+      auth: authKey,
+      updatedAt: serverTimestamp(),
+    });
+    return true;
+  } catch {
+    // Non-blocking fallback when offline or before rules update is published
+    return false;
+  }
+}
+
+export async function fetchReminderPreferenceCloud(
+  uid: string
+): Promise<CloudReminderPreference | null> {
+  try {
+    const snap = await getDoc(doc(db, 'users', uid, 'progress', 'reminder'));
+    if (!snap.exists()) return null;
+    const d = snap.data();
+    return {
+      enabled: Boolean(d.enabled),
+      hour: typeof d.hour === 'number' ? Math.max(0, Math.min(23, Math.floor(d.hour))) : 20,
+      pushEnabled: Boolean(d.pushEnabled),
+      languageMode: ALLOWED_LANGS.includes(d.languageMode) ? d.languageMode : 'bilingual',
+      endpoint: typeof d.endpoint === 'string' ? d.endpoint : '',
+      p256dh: typeof d.p256dh === 'string' ? d.p256dh : '',
+      auth: typeof d.auth === 'string' ? d.auth : '',
+    };
+  } catch {
+    return null;
+  }
+}

@@ -10,6 +10,7 @@ interface ListeningQuizProps {
   items: ListeningQuizItem[];
   languageMode: LanguageMode;
   audioRate?: number;
+  onPracticeActivity?: () => void;
 }
 
 export const ListeningQuiz: React.FC<ListeningQuizProps> = ({
@@ -17,6 +18,7 @@ export const ListeningQuiz: React.FC<ListeningQuizProps> = ({
   items,
   languageMode,
   audioRate = 0.92,
+  onPracticeActivity,
 }) => {
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [checked, setChecked] = useState(false);
@@ -90,7 +92,10 @@ export const ListeningQuiz: React.FC<ListeningQuizProps> = ({
           {!checked ? (
             <button
               type="button"
-              onClick={() => setChecked(true)}
+              onClick={() => {
+                setChecked(true);
+                onPracticeActivity?.();
+              }}
               disabled={answeredCount === 0}
               className="px-4 py-2 text-xs font-semibold text-white bg-[#10A37F] hover:bg-[#0D8A6B] disabled:bg-slate-300 dark:disabled:bg-slate-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
             >

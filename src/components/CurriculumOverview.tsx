@@ -37,6 +37,10 @@ import { getWeekScene, SceneAsset } from '../utils/practiceBuilders';
 import { speakText } from '../utils/speech';
 import { VOCAB_POS_META, formatPosBadge, resolveVocabPos } from '../utils/vocabPos';
 import { InteractiveText } from './InteractiveText';
+import { HabitKickstartCard } from './HabitKickstartCard';
+import { WeekCalendarDay } from '../utils/streak';
+import { ReminderPreferences } from '../utils/reminders';
+import { MotivationVision } from '../data/motivationVisions';
 
 interface CurriculumOverviewProps {
   lessons: LessonDay[];
@@ -61,6 +65,18 @@ interface CurriculumOverviewProps {
   errorBankEntries?: ErrorBankEntry[];
   streak?: number;
   studiedToday?: boolean;
+  shieldAvailableThisWeek?: boolean;
+  shieldUsedForYesterday?: boolean;
+  weekCalendar?: WeekCalendarDay[];
+  personalGoal?: string;
+  onSavePersonalGoal?: (goal: string) => void;
+  reminderPrefs?: ReminderPreferences;
+  onOpenReminderModal?: () => void;
+  activeVision?: MotivationVision;
+  onOpenMotivationModal?: () => void;
+  onOpenStreakModal?: () => void;
+  autoExpandKickstart?: boolean;
+  onCompleteKickstart?: (lessonId: string) => void;
   onCompleteQuickReview?: () => void;
 }
 
@@ -92,6 +108,18 @@ export const CurriculumOverview: React.FC<CurriculumOverviewProps> = ({
   errorBankEntries = [],
   streak = 0,
   studiedToday = false,
+  shieldAvailableThisWeek = true,
+  shieldUsedForYesterday = false,
+  weekCalendar = [],
+  personalGoal = '',
+  onSavePersonalGoal,
+  reminderPrefs,
+  onOpenReminderModal,
+  activeVision,
+  onOpenMotivationModal,
+  onOpenStreakModal,
+  autoExpandKickstart = false,
+  onCompleteKickstart,
   onCompleteQuickReview,
 }) => {
   const publishedWeeks = useMemo(
@@ -329,10 +357,7 @@ export const CurriculumOverview: React.FC<CurriculumOverviewProps> = ({
 
   const firstName = user?.displayName?.split(' ')[0] || 'bạn';
   const totalPublishedLessons = TOTAL_PUBLISHED_LESSONS;
-  const completionPercent = Math.min(
-    100,
-    Math.round((completedIds.length / Math.max(1, totalPublishedLessons)) * 100)
-  );
+  const weeklyPercent = Math.min(100, Math.round((completedInActiveWeek / 7) * 100));
   const nextLessonCode = nextActiveLesson
     ? languageMode === 'en'
       ? `W${nextActiveLesson.weekNumber}·D${nextActiveLesson.dayNumber}`
@@ -359,8 +384,31 @@ export const CurriculumOverview: React.FC<CurriculumOverviewProps> = ({
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-10 sm:space-y-12">
-      {/* Hero Split: Clear Value Prop + Consolidated Progress Card */}
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-8 sm:space-y-10">
+      {/* Anti-Procrastination 60-Second Kickstart & Weekly Habit Strip */}
+      {nextActiveLesson && reminderPrefs && (
+        <HabitKickstartCard
+          languageMode={languageMode}
+          showIpa={showIpa}
+          activeLesson={nextActiveLesson}
+          streak={streak}
+          studiedToday={studiedToday}
+          shieldAvailableThisWeek={shieldAvailableThisWeek}
+          shieldUsedForYesterday={shieldUsedForYesterday}
+          weekCalendar={weekCalendar}
+          personalGoal={personalGoal}
+          onSavePersonalGoal={(g) => onSavePersonalGoal?.(g)}
+          reminderPrefs={reminderPrefs}
+          onOpenReminderModal={() => onOpenReminderModal?.()}
+          activeVision={activeVision}
+          onOpenMotivationModal={() => onOpenMotivationModal?.()}
+          onOpenLesson={onOpenLesson}
+          onCompleteKickstart={(id) => onCompleteKickstart?.(id)}
+          autoExpandKickstart={autoExpandKickstart}
+        />
+      )}
+
+      {/* Hero Split: Clear Value Prop + Weekly 7-Day Focus Progress Card */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
         <div className="lg:col-span-7 flex flex-col justify-between gap-7 py-1">
           <div className="space-y-4">
@@ -416,36 +464,48 @@ export const CurriculumOverview: React.FC<CurriculumOverviewProps> = ({
           </div>
         </div>
 
-        {/* Right Consolidated Progress Card */}
+        {/* Right Weekly Focus Progress Card (7-day target -> +14% per lesson) */}
         <div className="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-6 sm:p-7 flex flex-col justify-between gap-5">
           <div className="space-y-4">
             <div className="flex items-center justify-between text-xs">
               <span className="font-semibold tracking-[0.08em] uppercase text-slate-500 dark:text-slate-400">
-                {languageMode === 'en' ? 'Your Progress' : 'Tiến độ của bạn'}
+                {languageMode === 'en'
+                  ? `Week ${selectedWeek} Goal`
+                  : `Mục tiêu Tuần ${selectedWeek}`}
               </span>
               <span className="font-mono tabular-nums font-semibold text-[#0F766E] dark:text-emerald-400">
-                {completionPercent}%
+                {weeklyPercent}%
               </span>
             </div>
 
-            <div className="flex items-baseline gap-2">
-              <span className="text-4xl font-bold font-mono tabular-nums text-[#18181B] dark:text-white">
-                {completedIds.length}
-              </span>
-              <span className="text-sm text-slate-500 dark:text-slate-400 font-mono tabular-nums">
-                / {totalPublishedLessons.toLocaleString()}{' '}
-                {languageMode === 'en' ? 'lessons done' : 'bài đã xong'}
+            <div className="flex items-baseline justify-between gap-2">
+              <div className="flex items-baseline gap-2">
+                <span className="text-4xl font-bold font-mono tabular-nums text-[#18181B] dark:text-white">
+                  {completedInActiveWeek}
+                </span>
+                <span className="text-sm text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+                  / 7 {languageMode === 'en' ? 'days this week' : 'bài tuần này'}
+                </span>
+              </div>
+              <span className="text-xs text-slate-400 dark:text-slate-500 font-mono tabular-nums">
+                {languageMode === 'en'
+                  ? `Total: ${completedIds.length}`
+                  : `Tổng: ${completedIds.length}/${totalPublishedLessons.toLocaleString()}`}
               </span>
             </div>
 
-            <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div className="w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
               <div
                 className="h-full bg-[#00897B] rounded-full transition-all duration-300"
-                style={{ width: `${Math.max(completionPercent, completedIds.length > 0 ? 2 : 0)}%` }}
+                style={{ width: `${Math.max(weeklyPercent, completedInActiveWeek > 0 ? 14 : 0)}%` }}
               />
             </div>
 
-            <div className="bg-[#FFFBEB] dark:bg-amber-950/40 border border-[#FDE68A] dark:border-amber-800/80 rounded-xl px-4 py-3 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => onOpenStreakModal?.()}
+              className="w-full bg-[#FFFBEB] dark:bg-amber-950/40 border border-[#FDE68A] dark:border-amber-800/80 hover:border-amber-400 dark:hover:border-amber-600 rounded-xl px-4 py-3 flex items-center justify-between gap-3 transition-colors text-left"
+            >
               <div className="inline-flex items-center gap-2 text-sm font-semibold text-[#18181B] dark:text-amber-100">
                 <Flame className="w-4 h-4 text-[#D97706] fill-[#F59E0B]/20 shrink-0" />
                 <span className="tabular-nums">
@@ -458,10 +518,10 @@ export const CurriculumOverview: React.FC<CurriculumOverviewProps> = ({
                     ? 'Done today ✓'
                     : 'Đã giữ chuỗi ✓'
                   : languageMode === 'en'
-                    ? 'Start today!'
-                    : 'Bắt đầu hôm nay!'}
+                    ? '60s to lock in →'
+                    : 'Giữ chuỗi 60s →'}
               </span>
-            </div>
+            </button>
           </div>
 
           <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2.5">

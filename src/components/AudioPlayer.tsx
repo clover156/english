@@ -379,44 +379,31 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
       aria-label="Live Natural Audio Studio"
       className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-5 shadow-[0_1px_3px_rgba(15,23,42,0.03)]"
     >
-      {/* Header row: Title + Voice & Speed Controls */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
+      {/* Header row: Compact Metadata + Voice & Speed Controls */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-0.5">
           <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <span className="font-semibold text-[#00897B] dark:text-emerald-400">
-              {languageMode === 'en' ? 'Today’s Listening' : 'Bài nghe hôm nay'}
+            <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-200">
+              {lesson.audioScript.length} {languageMode === 'en' ? 'turns' : 'lượt'} · {totalWords}{' '}
+              {languageMode === 'en' ? 'words' : 'từ'} ({formattedDuration})
             </span>
             <span aria-hidden="true">·</span>
             <span>
               {hasTwoSpeakers
                 ? `${voice} & ${partnerVoice}`
                 : languageMode === 'en'
-                  ? `Voice (${voice})`
-                  : `Giọng đọc (${voice})`}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span className="font-mono tabular-nums">
-              {lesson.audioScript.length} {languageMode === 'en' ? 'turns' : 'lượt'} · {totalWords}{' '}
-              {languageMode === 'en' ? 'words' : 'từ'} ({formattedDuration})
+                  ? `Voice: ${voice}`
+                  : `Giọng: ${voice}`}
             </span>
           </div>
-          <h3 className="text-lg font-bold text-[#18181B] dark:text-white">
+          <p className="text-xs text-slate-500 dark:text-slate-400">
             {playbackMode === 'flow'
               ? languageMode === 'en'
-                ? 'Natural Listening Flow (Like Real Speech)'
-                : 'Nghe liền mạch tự nhiên như hội thoại thật'
+                ? 'Continuous natural dialogue — listen first without reading.'
+                : 'Nghe liền mạch tự nhiên — nghe trước, chưa nhìn chữ.'
               : languageMode === 'en'
-                ? 'Listen & Shadow Out Loud'
-                : 'Nghe mẫu & nói nhại theo nhịp'}
-          </h3>
-          <p className="text-sm text-slate-600 dark:text-slate-300">
-            {playbackMode === 'flow'
-              ? languageMode === 'en'
-                ? `Listen ${REQUIRED_LISTENS}x without text to unlock the script.`
-                : `Nghe trọn bài ${REQUIRED_LISTENS} lượt không nhìn chữ để mở lời thoại.`
-              : languageMode === 'en'
-                ? 'Press play and repeat aloud during each pause.'
-                : 'Bấm nghe rồi nói to theo từng khoảng nghỉ.'}
+                ? 'Repeat aloud during each pause.'
+                : 'Nói to nhại theo trong từng khoảng nghỉ.'}
           </p>
         </div>
 
@@ -517,24 +504,22 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
           )}
         </div>
 
-        {/* Clean 2-Listen Unlock Progress Readout */}
-        <div className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 font-mono tabular-nums">
+        {/* Single Crisp Unlock Progress Readout */}
+        <div className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 tabular-nums">
           {isTranscriptUnlocked ? (
             <>
               <CheckCircle2 className="w-3.5 h-3.5 text-[#00897B] dark:text-emerald-400" />
-              <span className="text-[#00897B] dark:text-emerald-400 font-sans font-semibold">
-                {languageMode === 'en'
-                  ? `Transcript unlocked (${completedListens}/${REQUIRED_LISTENS} listens)`
-                  : `Đã mở lời thoại (${Math.min(completedListens, REQUIRED_LISTENS)}/${REQUIRED_LISTENS} lượt)`}
+              <span className="text-[#00897B] dark:text-emerald-400 font-semibold">
+                {languageMode === 'en' ? 'Script unlocked' : 'Đã mở lời thoại'}
               </span>
             </>
           ) : (
             <>
               <Lock className="w-3.5 h-3.5 text-slate-400" />
-              <span className="font-sans">
+              <span>
                 {languageMode === 'en'
-                  ? `Full listens: ${completedListens}/${REQUIRED_LISTENS} to unlock text`
-                  : `Nghe trọn bài: ${completedListens}/${REQUIRED_LISTENS} lượt để mở lời thoại`}
+                  ? `${completedListens}/${REQUIRED_LISTENS} listens to unlock script`
+                  : `Nghe ${completedListens}/${REQUIRED_LISTENS} lượt để mở lời thoại`}
               </span>
             </>
           )}
@@ -749,21 +734,11 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
               </div>
             )}
           </div>
-        ) : (
-          <div className="text-xs text-slate-600 dark:text-slate-400">
-            {isTranscriptUnlocked
-              ? languageMode === 'en'
-                ? 'Script unlocked below — check any line or switch to Shadow mode.'
-                : 'Lời thoại đã mở bên dưới — đối chiếu từ hoặc chuyển sang Nghe & Nhại.'
-              : languageMode === 'en'
-                ? `Listen ${REQUIRED_LISTENS}x without text (${completedListens}/${REQUIRED_LISTENS} done) to unlock script.`
-                : `Nghe trọn bài ${REQUIRED_LISTENS} lượt (${completedListens}/${REQUIRED_LISTENS}) để mở lời thoại.`}
-          </div>
-        )}
+        ) : null}
       </div>
 
-      {/* Collapsible Interactive Transcript (Strictly Synced with 2-Listen Unlock) */}
-      <div className="border-t border-slate-200 dark:border-slate-800 pt-4">
+      {/* Collapsible Interactive Transcript */}
+      <div className="border-t border-slate-200 dark:border-slate-800 pt-3.5">
         <button
           type="button"
           onClick={() => setShowTranscript((v) => !v)}
@@ -773,11 +748,11 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
           <span>
             {isTranscriptUnlocked
               ? languageMode === 'en'
-                ? `Show Lesson Script (${lesson.audioScript.length} turns — tap any line to replay)`
-                : `Xem lời bài nghe (${lesson.audioScript.length} lượt — bấm vào từng câu để nghe lại)`
+                ? `Lesson Script (${lesson.audioScript.length} turns · tap any line)`
+                : `Lời bài nghe (${lesson.audioScript.length} lượt · bấm từng câu để nghe)`
               : languageMode === 'en'
-                ? `Line-by-Line Replay (${lesson.audioScript.length} turns · unlocks after ${REQUIRED_LISTENS} listens: ${completedListens}/${REQUIRED_LISTENS})`
-                : `Nghe từng câu (${lesson.audioScript.length} lượt · mở chữ sau ${REQUIRED_LISTENS} lượt: ${completedListens}/${REQUIRED_LISTENS})`}
+                ? `Line-by-Line Replay (${lesson.audioScript.length} turns)`
+                : `Nghe lại từng câu (${lesson.audioScript.length} lượt)`}
           </span>
         </button>
 

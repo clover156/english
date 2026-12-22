@@ -18,6 +18,7 @@ import {
   Bookmark,
   Coffee,
   Eye,
+  Flame,
   Heart,
   Layers,
   Loader2,
@@ -58,20 +59,37 @@ import { VocabNotebook } from './components/VocabNotebook';
 import { CheckpointExamModal } from './components/CheckpointExamModal';
 import { PwaInstallButton, OfflineIndicator } from './components/PwaInstallButton';
 import { DonateModal } from './components/DonateModal';
+import { StreakCelebrationModal } from './components/StreakCelebrationModal';
+import { StreakPopoverModal } from './components/StreakPopoverModal';
+import { DailyReminderModal } from './components/DailyReminderModal';
+import { MotivationSpotlightModal } from './components/MotivationSpotlightModal';
 import { WordLookupProvider } from './components/InteractiveText';
+import {
+  VisionPreference,
+  hasSeenMotivationPopupToday,
+  markMotivationPopupSeenToday,
+  readMotivationPopupEnabled,
+  readVisionPreference,
+  resolveTodayVision,
+  writeMotivationPopupEnabled,
+  writeVisionPreference,
+} from './data/motivationVisions';
 import { PlacementResult, evaluatePlacement } from './data/placementTest';
 import {
   ErrorBankEntry,
   auth,
   fetchLearnerErrorBank,
   fetchLearningStateCloud,
+  fetchReminderPreferenceCloud,
   googleProvider,
   isAdminUser,
   isInAppBrowser,
+  recordLastStudyActivityCloud,
   saveCurrentLessonCloud,
   saveLearningStateCloud,
   saveLessonCompletionCloud,
   savePlacementResultCloud,
+  saveReminderPreferenceCloud,
   saveUserPreferencesCloud,
   subscribeToUserCloudSync,
   syncOrCreateUserProgress,
@@ -93,7 +111,25 @@ import {
   writeSavedWords,
 } from './utils/learningState';
 import { getSelectedVoice, setSelectedVoice } from './utils/speech';
-import { getStreakStats, readStudyDays, recordStudyToday, writeStudyDays } from './utils/streak';
+import {
+  getStreakStats,
+  getWeekCalendarDays,
+  hasCelebratedToday,
+  markCelebratedToday,
+  maybeAutoProtectYesterday,
+  readPersonalGoal,
+  readShieldDates,
+  readStudyDays,
+  recordStudyToday,
+  writePersonalGoal,
+  writeStudyDays,
+} from './utils/streak';
+import {
+  ReminderPreferences,
+  SerializedPushSubscription,
+  readReminderPrefs,
+  writeReminderPrefs,
+} from './utils/reminders';
 import { resolveVocabPos } from './utils/vocabPos';
 
 type AppRoute = 'overview' | 'lesson' | 'cards' | 'vocab' | 'admin';
@@ -229,7 +265,72 @@ export default function App() {
   const [cloudStartWeek, setCloudStartWeek] = useState<number | null>(null);
   const [errorBankEntries, setErrorBankEntries] = useState<ErrorBankEntry[]>([]);
   const [studyDays, setStudyDays] = useState<string[]>(readStudyDays);
-  const { streak, studiedToday } = getStreakStats(studyDays);
+  const [shieldDates, setShieldDates] = useState<string[]>(readShieldDates);
+  const [personalGoal, setPersonalGoal] = useState<string>(readPersonalGoal);
+  const [reminderPrefs, setReminderPrefs] = useState<ReminderPreferences>(readReminderPrefs);
+  const [streakPopoverOpen, setStreakPopoverOpen] = useState(false);
+  const [streakCelebrationOpen, setStreakCelebrationOpen] = useState(false);
+  const [reminderModalOpen, setReminderModalOpen] = useState(false);
+  const [motivationModalOpen, setMotivationModalOpen] = useState(false);
+  const [visionPref, setVisionPref] = useState<VisionPreference>(readVisionPreference);
+  const [motivationPopupEnabled, setMotivationPopupEnabled] = useState<boolean>(
+    readMotivationPopupEnabled
+  );
+  const [autoExpandKickstart, setAutoExpandKickstart] = useState(false);
+
+  const activeVision = useMemo(() => resolveTodayVision(visionPref), [visionPref]);
+
+  // Show the editorial Vision Board inspiration pop-up once per day on first app open
+  // when the learner hasn't locked in today's study habit yet.
+  useEffect(() => {
+    if (!motivationPopupEnabled) return;
+    if (hasSeenMotivationPopupToday()) return;
+    const todayDone = getStreakStats(readStudyDays(), readShieldDates()).studiedToday;
+    if (todayDone) return;
+    const timer = window.setTimeout(() => {
+      markMotivationPopupSeenToday();
+      setMotivationModalOpen(true);
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [motivationPopupEnabled]);
+
+  // Auto-apply free 1x/week Streak Shield if yesterday was missed while an active streak existed
+  useEffect(() => {
+    const res = maybeAutoProtectYesterday(studyDays, shieldDates);
+    if (res.autoApplied) {
+      setShieldDates(res.shields);
+    }
+  }, [studyDays, shieldDates]);
+
+  const { streak, studiedToday, shieldUsedForYesterday, shieldAvailableThisWeek } = getStreakStats(
+    studyDays,
+    shieldDates
+  );
+  const weekCalendar = useMemo(
+    () => getWeekCalendarDays(studyDays, shieldDates),
+    [studyDays, shieldDates]
+  );
+
+  useEffect(() => {
+    if (!user || !user.emailVerified) return;
+    let active = true;
+    fetchReminderPreferenceCloud(user.uid).then((cloud) => {
+      if (!active || !cloud) return;
+      setReminderPrefs((prev) => {
+        const merged: ReminderPreferences = {
+          enabled: cloud.enabled || prev.enabled,
+          hour: cloud.hour,
+          pushEnabled: cloud.pushEnabled || prev.pushEnabled,
+          pushEndpoint: cloud.endpoint || prev.pushEndpoint,
+          updatedAt: Date.now(),
+        };
+        return writeReminderPrefs(merged);
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, [user]);
   const [stageVersion, setStageVersion] = useState(0);
   const [loadingStage, setLoadingStage] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
@@ -816,6 +917,52 @@ export default function App() {
     [syncLearningState]
   );
 
+  const handleSavePersonalGoal = useCallback((goal: string) => {
+    setPersonalGoal(writePersonalGoal(goal));
+  }, []);
+
+  const handleSaveReminderPrefs = useCallback(
+    async (next: ReminderPreferences, subscription?: SerializedPushSubscription | null) => {
+      const saved = writeReminderPrefs(next);
+      setReminderPrefs(saved);
+      if (user && user.emailVerified) {
+        await saveReminderPreferenceCloud({
+          uid: user.uid,
+          enabled: saved.enabled,
+          hour: saved.hour,
+          pushEnabled: saved.pushEnabled,
+          languageMode,
+          subscription: subscription === undefined ? null : subscription,
+        });
+      }
+    },
+    [user, languageMode]
+  );
+
+  const triggerDailyStudyWin = useCallback(
+    (lessonId?: string) => {
+      const wasStudiedToday = getStreakStats(latestStateRef.current.studyDays, shieldDates).studiedToday;
+      const nextDays = recordStudyToday();
+      setStudyDays(nextDays);
+      syncLearningState(nextDays, latestStateRef.current.savedWords, latestStateRef.current.earnedBadges);
+      if (user && user.emailVerified) {
+        void recordLastStudyActivityCloud(user.uid, lessonId || selectedLessonId);
+      }
+      if (!wasStudiedToday && !hasCelebratedToday()) {
+        markCelebratedToday();
+        setStreakCelebrationOpen(true);
+      }
+    },
+    [shieldDates, syncLearningState, user, selectedLessonId]
+  );
+
+  const handleStudyActivity = useCallback(
+    (lessonId: string) => {
+      triggerDailyStudyWin(lessonId);
+    },
+    [triggerDailyStudyWin]
+  );
+
   const handleReviewWord = useCallback(
     (wordId: string, rating: SrsRating) => {
       setSavedWords((prev) => {
@@ -823,8 +970,9 @@ export default function App() {
         syncLearningState(latestStateRef.current.studyDays, next, latestStateRef.current.earnedBadges);
         return next;
       });
+      handleStudyActivity(selectedLessonId);
     },
-    [syncLearningState]
+    [syncLearningState, handleStudyActivity, selectedLessonId]
   );
 
   const handleRemoveWord = useCallback(
@@ -847,8 +995,9 @@ export default function App() {
         syncLearningState(nextDays, latestStateRef.current.savedWords, next);
         return next;
       });
+      handleStudyActivity(selectedLessonId);
     },
-    [syncLearningState]
+    [syncLearningState, handleStudyActivity, selectedLessonId]
   );
 
   const toggleComplete = (id: string) => {
@@ -859,9 +1008,7 @@ export default function App() {
 
     setCompletedIds(nextCompleted);
     if (!alreadyDone) {
-      const nextDays = recordStudyToday();
-      setStudyDays(nextDays);
-      syncLearningState(nextDays, savedWords, earnedBadges);
+      triggerDailyStudyWin(id);
     }
 
     // Determine next lesson (same week or Day 1 of next week) to update learner's current milestone
@@ -1085,8 +1232,43 @@ export default function App() {
             )}
           </nav>
 
-          {/* Zone 3: Single Clean Primary Account Button */}
+          {/* Zone 3: Always-Visible Live Streak Counter + Account Button */}
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setStreakPopoverOpen(true)}
+              aria-label={
+                languageMode === 'en'
+                  ? `${streak}-day streak — view habit calendar`
+                  : `Chuỗi ${streak} ngày — mở lịch thói quen`
+              }
+              title={
+                languageMode === 'en'
+                  ? 'Daily streak & 7-day habit calendar'
+                  : 'Chuỗi ngày học & Lịch thói quen 7 ngày'
+              }
+              className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs font-bold rounded-xl border transition-colors whitespace-nowrap shrink-0 ${
+                studiedToday
+                  ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800 text-[#B45309] dark:text-amber-300 hover:border-amber-400'
+                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#00897B]'
+              }`}
+            >
+              <Flame
+                className={`w-4 h-4 shrink-0 ${
+                  studiedToday
+                    ? 'text-[#EA580C] fill-[#F59E0B]/35'
+                    : 'text-slate-400 dark:text-slate-500'
+                }`}
+              />
+              <span className="font-mono tabular-nums">{streak}</span>
+              {studiedToday && (
+                <span
+                  aria-hidden="true"
+                  className="w-1.5 h-1.5 rounded-full bg-[#00897B] shrink-0"
+                />
+              )}
+            </button>
+
             {user ? (
               <button
                 type="button"
@@ -1346,7 +1528,19 @@ export default function App() {
               errorBankEntries={errorBankEntries}
               streak={streak}
               studiedToday={studiedToday}
-              onCompleteQuickReview={() => setStudyDays(recordStudyToday())}
+              shieldAvailableThisWeek={shieldAvailableThisWeek}
+              shieldUsedForYesterday={shieldUsedForYesterday}
+              weekCalendar={weekCalendar}
+              personalGoal={personalGoal}
+              onSavePersonalGoal={handleSavePersonalGoal}
+              reminderPrefs={reminderPrefs}
+              onOpenReminderModal={() => setReminderModalOpen(true)}
+              activeVision={activeVision}
+              onOpenMotivationModal={() => setMotivationModalOpen(true)}
+              onOpenStreakModal={() => setStreakPopoverOpen(true)}
+              autoExpandKickstart={autoExpandKickstart}
+              onCompleteKickstart={(id) => triggerDailyStudyWin(id)}
+              onCompleteQuickReview={() => triggerDailyStudyWin(selectedLessonId)}
             />
           </>
         )}
@@ -1369,6 +1563,7 @@ export default function App() {
               isCompleted={completedIds.includes(activeLesson.id)}
               completedIds={completedIds}
               onToggleComplete={toggleComplete}
+              onStudyActivity={handleStudyActivity}
               onBackToOverview={() => {
                 setRoute('overview');
                 window.scrollTo({ top: 0, behavior: 'auto' });
@@ -1732,6 +1927,93 @@ export default function App() {
         isOpen={donateOpen}
         onClose={() => setDonateOpen(false)}
         languageMode={languageMode}
+      />
+
+      <StreakCelebrationModal
+        open={streakCelebrationOpen}
+        onClose={() => setStreakCelebrationOpen(false)}
+        languageMode={languageMode}
+        streak={streak}
+        weekCalendar={weekCalendar}
+        shieldUsedForYesterday={shieldUsedForYesterday}
+        onOpenReminders={() => setReminderModalOpen(true)}
+        reminderEnabled={reminderPrefs.enabled}
+      />
+
+      <StreakPopoverModal
+        open={streakPopoverOpen}
+        onClose={() => setStreakPopoverOpen(false)}
+        languageMode={languageMode}
+        streak={streak}
+        studiedToday={studiedToday}
+        shieldAvailableThisWeek={shieldAvailableThisWeek}
+        shieldUsedForYesterday={shieldUsedForYesterday}
+        weekCalendar={weekCalendar}
+        lessonsDoneThisWeek={(() => {
+          const parsed = parseLessonId(selectedLessonId);
+          const wk = parsed?.weekNumber ?? 1;
+          let count = 0;
+          for (let d = 1; d <= 7; d += 1) {
+            if (completedIds.includes(getLessonId(wk, d))) count += 1;
+          }
+          return count;
+        })()}
+        savedWordCount={savedWords.length}
+        personalGoal={personalGoal}
+        onSavePersonalGoal={handleSavePersonalGoal}
+        reminderPrefs={reminderPrefs}
+        onOpenReminders={() => setReminderModalOpen(true)}
+        onStartQuickWin={() => {
+          setAutoExpandKickstart(true);
+          setRoute('overview');
+          window.requestAnimationFrame(() => {
+            document
+              .getElementById('habit-kickstart')
+              ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+        }}
+      />
+
+      <DailyReminderModal
+        open={reminderModalOpen}
+        onClose={() => setReminderModalOpen(false)}
+        languageMode={languageMode}
+        streak={streak}
+        personalGoal={personalGoal}
+        prefs={reminderPrefs}
+        isSignedIn={Boolean(user)}
+        onSavePrefs={handleSaveReminderPrefs}
+      />
+
+      <MotivationSpotlightModal
+        open={motivationModalOpen}
+        onClose={() => {
+          markMotivationPopupSeenToday();
+          setMotivationModalOpen(false);
+        }}
+        languageMode={languageMode}
+        streak={streak}
+        studiedToday={studiedToday}
+        visionPref={visionPref}
+        onChangeVisionPref={(pref) => setVisionPref(writeVisionPreference(pref))}
+        onApplyVisionGoal={handleSavePersonalGoal}
+        popupEnabled={motivationPopupEnabled}
+        onTogglePopupEnabled={(enabled) =>
+          setMotivationPopupEnabled(writeMotivationPopupEnabled(enabled))
+        }
+        onStartNow={() => {
+          if (studiedToday) {
+            openLesson(selectedLessonId);
+          } else {
+            setAutoExpandKickstart(true);
+            setRoute('overview');
+            window.requestAnimationFrame(() => {
+              document
+                .getElementById('habit-kickstart')
+                ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+          }
+        }}
       />
 
       <OfflineIndicator languageMode={languageMode} />

@@ -12,8 +12,10 @@ import {
   BookMarked,
   Zap,
   Bookmark,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Clock,
   Check,
   Eye,
@@ -44,6 +46,7 @@ import { ProsodyGuide } from './ProsodyGuide';
 import { InteractiveText } from './InteractiveText';
 import { LessonFeedbackCard } from './LessonFeedbackCard';
 import { AdaptivePracticeLab } from './AdaptivePracticeLab';
+import { PronunciationFocusCard } from './PronunciationFocusCard';
 import { getLessonDifficultyProfile } from '../utils/levelProfile';
 import { VOCAB_POS_META, formatPosBadge, resolveVocabPos } from '../utils/vocabPos';
 
@@ -55,6 +58,7 @@ interface LessonViewProps {
   isCompleted: boolean;
   completedIds: string[];
   onToggleComplete: (id: string) => void;
+  onStudyActivity?: (lessonId: string) => void;
   onBackToOverview: () => void;
   prevLesson: LessonDay | null;
   nextLesson: LessonDay | null;
@@ -78,6 +82,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
   isCompleted,
   completedIds,
   onToggleComplete,
+  onStudyActivity,
   onBackToOverview,
   prevLesson,
   nextLesson,
@@ -93,6 +98,8 @@ export const LessonView: React.FC<LessonViewProps> = ({
   learnerEmail,
 }) => {
   const [quickMode, setQuickMode] = useState(initialQuickMode);
+  const [showStudyPlan, setShowStudyPlan] = useState(false);
+  const [showPracticeSteps, setShowPracticeSteps] = useState(false);
   const [revealedViWords, setRevealedViWords] = useState<Record<string, boolean>>({});
   const [expandedPosWord, setExpandedPosWord] = useState<string | null>(null);
   const nextUnlocked = nextLesson ? isLessonUnlocked(nextLesson) : false;
@@ -110,6 +117,8 @@ export const LessonView: React.FC<LessonViewProps> = ({
   useEffect(() => {
     setRevealedViWords({});
     setExpandedPosWord(null);
+    setShowStudyPlan(false);
+    setShowPracticeSteps(false);
   }, [lesson.id]);
 
   // Gently prefetch core vocabulary words so tapping any word plays immediately.
@@ -314,104 +323,48 @@ export const LessonView: React.FC<LessonViewProps> = ({
       {/* Topic & Activity Illustration Banner */}
       <LessonIllustration lesson={lesson} languageMode={languageMode} />
 
-      {/* Clean Lesson Heading & Intro */}
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-          <span className="font-semibold text-[#00897B] dark:text-emerald-400">{lesson.level}</span>
-          <span aria-hidden="true">·</span>
-          <span className="font-mono tabular-nums">
-            {languageMode === 'en'
-              ? `Week ${lesson.weekNumber} · Day ${lesson.dayNumber}`
-              : `Tuần ${lesson.weekNumber} · Ngày ${lesson.dayNumber}`}
-          </span>
-          <span aria-hidden="true">·</span>
-          <span className="font-mono tabular-nums">
-            {lesson.durationMinutes} {languageMode === 'en' ? 'min' : 'phút'}
-          </span>
-          <span aria-hidden="true">·</span>
-          <span className="font-medium text-slate-600 dark:text-slate-300">
-            {languageMode === 'en' ? profile.phaseLabel.en : profile.phaseLabel.vi}
-          </span>
-          {isCompleted && (
-            <>
-              <span aria-hidden="true">·</span>
-              <span className="font-medium text-[#00897B] dark:text-emerald-400">
-                {languageMode === 'en' ? 'Completed' : 'Đã hoàn thành'}
-              </span>
-            </>
+      {/* Unified Lean Goal & Collapsible Study Plan Card */}
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#00796B] dark:text-emerald-400">
+            <span className="w-6 h-6 rounded-lg bg-[#E0F2F1] dark:bg-emerald-950/70 text-[#00897B] dark:text-emerald-400 inline-flex items-center justify-center shrink-0">
+              <Target className="w-3.5 h-3.5" />
+            </span>
+            <span>{languageMode === 'en' ? 'Today’s Goal' : 'Mục tiêu hôm nay'}</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowStudyPlan((prev) => !prev)}
+            aria-expanded={showStudyPlan}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700 rounded-lg transition-colors"
+          >
+            <Clock className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+            <span>
+              {languageMode === 'en'
+                ? `Study Plan (${lesson.durationMinutes}m)`
+                : `Phân bổ (${lesson.durationMinutes}p)`}
+            </span>
+            {showStudyPlan ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          </button>
+        </div>
+
+        <div className="space-y-1">
+          <p className="text-base font-semibold text-[#18181B] dark:text-white leading-relaxed">
+            {languageMode === 'en' ? lesson.goal.en : lesson.goal.vi}
+          </p>
+          {languageMode === 'bilingual' && (
+            <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">{lesson.goal.en}</p>
           )}
+          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            {languageMode === 'en' ? lesson.intro.en : lesson.intro.vi}
+          </p>
         </div>
 
-        <h1 className="text-3xl sm:text-4xl font-bold text-[#18181B] dark:text-white leading-tight">
-          {languageMode === 'en' ? lesson.title.en : lesson.title.vi}
-        </h1>
-
-        {languageMode === 'bilingual' && (
-          <p className="text-lg text-slate-500 dark:text-slate-400 font-medium">{lesson.title.en}</p>
-        )}
-
-        <p className="text-base text-slate-600 dark:text-slate-300 leading-relaxed max-w-3xl">
-          {languageMode === 'en' ? lesson.intro.en : lesson.intro.vi}
-        </p>
-        {languageMode === 'bilingual' && (
-          <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed max-w-3xl">{lesson.intro.en}</p>
-        )}
-      </div>
-
-      {/* Goal & Daily Time Plan */}
-      <section className="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch">
-        <div className="md:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 flex flex-col justify-between gap-4">
-          <div className="space-y-2.5">
-            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#00796B] dark:text-emerald-400">
-              <span className="w-6 h-6 rounded-lg bg-[#E0F2F1] dark:bg-emerald-950/70 text-[#00897B] dark:text-emerald-400 inline-flex items-center justify-center shrink-0">
-                <Target className="w-3.5 h-3.5" />
-              </span>
-              <span>{languageMode === 'en' ? 'Today’s Goal' : 'Mục tiêu hôm nay'}</span>
-            </div>
-            <p className="text-base font-semibold text-[#18181B] dark:text-white leading-relaxed">
-              {languageMode === 'en' ? lesson.goal.en : lesson.goal.vi}
-            </p>
-            {languageMode === 'bilingual' && (
-              <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">{lesson.goal.en}</p>
-            )}
-          </div>
-
-          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={onOpenCards}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#00897B] dark:text-emerald-400 hover:underline whitespace-nowrap"
-            >
-              <ImageIcon className="w-3.5 h-3.5" />
-              <span>
-                {languageMode === 'en' ? 'Open Study Cards' : 'Xem thẻ tóm tắt bài này'}
-              </span>
-            </button>
-
-            {isCompleted && (
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#00897B] dark:text-emerald-400">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>{languageMode === 'en' ? 'Completed' : 'Đã xong bài này'}</span>
-              </span>
-            )}
-          </div>
-        </div>
-
-        <div className="md:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-3">
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-            <span className="inline-flex items-center gap-2 font-bold uppercase tracking-wider text-sky-700 dark:text-sky-400">
-              <span className="w-6 h-6 rounded-lg bg-sky-50 dark:bg-sky-950/70 text-sky-600 dark:text-sky-400 inline-flex items-center justify-center shrink-0">
-                <Clock className="w-3.5 h-3.5" />
-              </span>
-              <span>{languageMode === 'en' ? 'Study Plan' : 'Phân bổ thời gian'}</span>
-            </span>
-            <span className="font-mono tabular-nums font-bold text-[#18181B] dark:text-white">
-              {lesson.durationMinutes} {languageMode === 'en' ? 'min' : 'phút'}
-            </span>
-          </div>
-          <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+        {showStudyPlan && (
+          <ul className="pt-2.5 border-t border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
             {lesson.schedule.map((step, i) => (
-              <li key={i} className="py-2 flex items-baseline justify-between gap-3 text-sm">
+              <li key={i} className="py-1.5 flex items-baseline justify-between gap-3 text-xs sm:text-sm">
                 <span className="text-slate-700 dark:text-slate-300">
                   {languageMode === 'en' ? step.task.en : step.task.vi}
                 </span>
@@ -421,7 +374,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
               </li>
             ))}
           </ul>
-        </div>
+        )}
       </section>
 
       {/* Lesson-specific Coach Feedback (from Error Bank) */}
@@ -659,13 +612,22 @@ export const LessonView: React.FC<LessonViewProps> = ({
 
       {/* 03. Sentence Patterns */}
       <section className="space-y-4">
-        <div className="flex items-center gap-3">
-          <span className="w-10 h-10 rounded-xl bg-[#E0F2F1] dark:bg-emerald-950/70 text-[#00897B] dark:text-emerald-400 inline-flex items-center justify-center shrink-0">
+        <div className="flex items-start gap-3">
+          <span className="w-10 h-10 rounded-xl bg-[#E0F2F1] dark:bg-emerald-950/70 text-[#00897B] dark:text-emerald-400 inline-flex items-center justify-center shrink-0 mt-0.5">
             <MessageSquareQuote className="w-5 h-5" />
           </span>
-          <h2 className="text-xl sm:text-2xl font-bold text-[#18181B] dark:text-white">
-            03. {languageMode === 'en' ? 'Sentence Patterns' : 'Mẫu câu giao tiếp'}
-          </h2>
+          <div className="space-y-0.5">
+            <h2 className="text-xl sm:text-2xl font-bold text-[#18181B] dark:text-white leading-snug">
+              03. {languageMode === 'en' ? 'Sentence Patterns' : 'Mẫu câu giao tiếp'}
+            </h2>
+            {showIpa && (
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {languageMode === 'en'
+                  ? 'Bold = stressed words · ↘ fall / ↗ rise at the end.'
+                  : 'Chữ đậm = nhấn mạnh · ↘ hạ giọng / ↗ lên giọng ở cuối câu.'}
+              </p>
+            )}
+          </div>
         </div>
 
         <div className="space-y-4">
@@ -754,80 +716,54 @@ export const LessonView: React.FC<LessonViewProps> = ({
 
         <div className="space-y-4">
           {lesson.pronunciation.map((tip, idx) => (
-            <div key={`${tip.target}-${idx}`} className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-baseline gap-3">
-                  <span className="text-xl font-bold text-[#18181B] dark:text-white">{tip.target}</span>
-                  {showIpa && (
-                    <span className="text-sm font-mono text-[#0D8A6B] dark:text-emerald-400">
-                      {tip.ipa}
-                    </span>
-                  )}
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {tip.practiceWords.map((w) => (
-                    <button
-                      key={w}
-                      type="button"
-                      onClick={() => speakText(w, { rate: 1.0, speaker: 'A' })}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-[#ECFDF5] hover:text-[#0D8A6B] rounded-lg transition-colors whitespace-nowrap"
-                    >
-                      <Volume2 className="w-3 h-3" />
-                      <span>{w}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-[#FFFBEB] dark:bg-amber-950/40 border border-[#FDE68A] dark:border-amber-800/80 rounded-xl p-4 space-y-1">
-                  <div className="text-xs font-semibold text-[#B45309] dark:text-amber-300">
-                    {languageMode === 'en' ? 'Common Mistake' : 'Lỗi người Việt hay gặp'}
-                  </div>
-                  <p className="text-sm text-slate-800 dark:text-slate-200 leading-relaxed">
-                    {languageMode === 'en' ? tip.commonMistake.en : tip.commonMistake.vi}
-                  </p>
-                </div>
-                <div className="bg-[#ECFDF5] dark:bg-emerald-950/40 border border-[#A7F3D0] dark:border-emerald-800/80 rounded-xl p-4 space-y-1">
-                  <div className="text-xs font-semibold text-[#047857] dark:text-emerald-300">
-                    {languageMode === 'en' ? 'How to Fix It' : 'Cách sửa nhanh'}
-                  </div>
-                  <p className="text-sm text-slate-800 dark:text-slate-200 leading-relaxed">
-                    {languageMode === 'en' ? tip.howToFix.en : tip.howToFix.vi}
-                  </p>
-                </div>
-              </div>
-            </div>
+            <PronunciationFocusCard
+              key={`${lesson.id}-${tip.target}-${idx}`}
+              tip={tip}
+              lessonVocab={lesson.vocab}
+              languageMode={languageMode}
+              showIpa={showIpa}
+            />
           ))}
         </div>
       </section>
 
-      {/* 05. Guided Practice Steps BEFORE Interactive Listening & Speaking Lab (always in logical order) */}
-      <section className="space-y-5">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4">
-          <div className="flex items-start gap-3">
-            <span className="w-10 h-10 rounded-xl bg-emerald-100/90 dark:bg-emerald-950/70 text-[#00897B] dark:text-emerald-400 inline-flex items-center justify-center shrink-0 mt-0.5">
+      {/* 05. Interactive Listening & Speaking Practice (with collapsible checklist) */}
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="w-10 h-10 rounded-xl bg-emerald-100/90 dark:bg-emerald-950/70 text-[#00897B] dark:text-emerald-400 inline-flex items-center justify-center shrink-0">
               <ListChecks className="w-5 h-5" />
             </span>
-            <div className="space-y-0.5">
-              <div className="text-xs font-semibold text-[#00897B] dark:text-emerald-400">
-                {languageMode === 'en'
-                  ? 'Guided Practice · Follow in order'
-                  : 'Hướng dẫn thực hành · Làm lần lượt từ trên xuống dưới'}
-              </div>
-              <h2 className="text-xl sm:text-2xl font-bold text-[#18181B] dark:text-white">
-                05. {languageMode === 'en' ? "Today's Practice Flow" : 'Thực hành Nghe – Nói hôm nay'}
-              </h2>
-            </div>
+            <h2 className="text-xl sm:text-2xl font-bold text-[#18181B] dark:text-white">
+              05. {languageMode === 'en' ? 'Interactive Practice' : 'Thực hành Nghe – Nói'}
+            </h2>
           </div>
 
-          <ol className="space-y-2.5">
+          {lesson.dailyMission.steps.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowPracticeSteps((prev) => !prev)}
+              aria-expanded={showPracticeSteps}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors"
+            >
+              <span>
+                {languageMode === 'en'
+                  ? `Checklist (${lesson.dailyMission.steps.length})`
+                  : `Gợi ý luyện tập (${lesson.dailyMission.steps.length})`}
+              </span>
+              {showPracticeSteps ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            </button>
+          )}
+        </div>
+
+        {showPracticeSteps && (
+          <ol className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-2">
             {lesson.dailyMission.steps.map((step, idx) => (
               <li
                 key={idx}
-                className="flex items-start gap-3 text-sm text-slate-700 dark:text-slate-300 leading-relaxed"
+                className="flex items-start gap-2.5 text-sm text-slate-700 dark:text-slate-300 leading-relaxed"
               >
-                <span className="font-mono tabular-nums font-semibold text-[#0D8A6B] dark:text-emerald-400 mt-0.5">
+                <span className="font-mono tabular-nums font-semibold text-[#0D8A6B] dark:text-emerald-400 text-xs mt-0.5">
                   0{idx + 1}.
                 </span>
                 <div className="space-y-0.5">
@@ -839,13 +775,14 @@ export const LessonView: React.FC<LessonViewProps> = ({
               </li>
             ))}
           </ol>
-        </div>
+        )}
 
         {/* Interactive Level-Matched Listening & Speaking Lab (with live Speak/Record controls) */}
         <AdaptivePracticeLab
           lesson={lesson}
           profile={profile}
           languageMode={languageMode}
+          onPracticeActivity={() => onStudyActivity?.(lesson.id)}
         />
 
         {lesson.listeningQuiz && (
@@ -854,6 +791,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
             items={lesson.listeningQuiz.items}
             languageMode={languageMode}
             audioRate={profile.defaultAudioSpeed}
+            onPracticeActivity={() => onStudyActivity?.(lesson.id)}
           />
         )}
 
@@ -884,21 +822,21 @@ export const LessonView: React.FC<LessonViewProps> = ({
       </section>
 
       {/* 06. Final Speaking Take & Cloud Save */}
-      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-5">
-        <div className="flex items-start gap-3">
-          <span className="w-10 h-10 rounded-xl bg-rose-100/90 dark:bg-rose-950/70 text-rose-600 dark:text-rose-400 inline-flex items-center justify-center shrink-0 mt-0.5">
-            <Mic className="w-5 h-5" />
-          </span>
-          <div className="space-y-0.5">
-            <div className="text-xs font-semibold text-rose-600 dark:text-rose-400">
-              {languageMode === 'en'
-                ? `Final Speaking Take · Target ~${profile.soloSpeakingSec}s · Saved to account`
-                : `Bài nói tổng kết · Mục tiêu ~${profile.soloSpeakingSec} giây · Lưu lên tài khoản`}
-            </div>
+      <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-3">
+            <span className="w-10 h-10 rounded-xl bg-rose-100/90 dark:bg-rose-950/70 text-rose-600 dark:text-rose-400 inline-flex items-center justify-center shrink-0">
+              <Mic className="w-5 h-5" />
+            </span>
             <h2 className="text-xl sm:text-2xl font-bold text-[#18181B] dark:text-white">
-              06. {languageMode === 'en' ? 'Record & Save Today’s Take' : 'Thu âm bài nói tổng kết'}
+              06. {languageMode === 'en' ? 'Record Today’s Take' : 'Thu âm bài nói tổng kết'}
             </h2>
           </div>
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+            {languageMode === 'en'
+              ? `~${profile.soloSpeakingSec}s · Auto-saved`
+              : `~${profile.soloSpeakingSec} giây · Tự lưu`}
+          </span>
         </div>
 
         <VoiceRecorder
@@ -1060,27 +998,24 @@ export const LessonView: React.FC<LessonViewProps> = ({
         )}
       </nav>
 
-      {/* Bright, Clean 1-on-1 Live Coaching Invitation */}
-      <aside className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="space-y-1 max-w-xl">
-          <div className="text-xs font-semibold text-[#00897B] dark:text-emerald-400">
-            {languageMode === 'en' ? 'Flexible 1-on-1 Coaching' : 'Kèm 1-on-1 linh hoạt'}
-          </div>
-          <h3 className="text-base sm:text-lg font-bold text-[#18181B] dark:text-white">
+      {/* Compact 1-on-1 Live Coaching Strip */}
+      <aside className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-4 sm:px-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div className="space-y-0.5 min-w-0">
+          <h3 className="text-sm sm:text-base font-bold text-[#18181B] dark:text-white">
             {languageMode === 'en'
-              ? 'Live pronunciation & speaking practice'
-              : 'Sửa phát âm & tập nói trực tiếp cùng Admin'}
+              ? '1-on-1 Live Coaching · 60 min/week'
+              : 'Kèm 1-on-1 trực tiếp · 60 phút/tuần'}
           </h3>
-          <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
             {languageMode === 'en'
-              ? 'Study daily on the app, and book one 60-minute weekly session to refine pronunciation, ending sounds, and real conversation.'
-              : 'Tự học hằng ngày trên app, đặt lịch 1 buổi 60 phút mỗi tuần để chỉnh khẩu hình, âm cuối và phản xạ hội thoại.'}
+              ? 'Refine pronunciation, ending sounds, and real conversation with Admin.'
+              : 'Chỉnh khẩu hình, âm cuối và luyện phản xạ hội thoại thực tế cùng Admin.'}
           </p>
         </div>
         <button
           type="button"
           onClick={onOpenCoaching}
-          className="px-5 py-2.5 text-sm font-semibold text-[#00796B] dark:text-emerald-300 bg-[#F0FDFA] dark:bg-emerald-950/50 hover:bg-[#CCFBF1] dark:hover:bg-emerald-900/60 border border-[#99F6E4] dark:border-emerald-800 rounded-xl transition-colors whitespace-nowrap shrink-0"
+          className="px-4 py-2 text-xs sm:text-sm font-semibold text-[#00796B] dark:text-emerald-300 bg-[#F0FDFA] dark:bg-emerald-950/50 hover:bg-[#CCFBF1] dark:hover:bg-emerald-900/60 border border-[#99F6E4] dark:border-emerald-800 rounded-xl transition-colors whitespace-nowrap shrink-0"
         >
           {languageMode === 'en' ? 'Book 1-on-1' : 'Đăng ký kèm 1-on-1'}
         </button>

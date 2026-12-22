@@ -11,6 +11,9 @@
 8. Legacy `/users/{userId}/lessonProgress/*` is kept readable only for one-time migration into the summary document.
 9. `/api/tts` and `/api/tts/dialogue` require a verified Firebase ID token (`Authorization: Bearer …`) and are rate limited per user (per minute + daily generation cap) and per IP.
 
+10. Optional `lastStudiedAt` and `lastStudiedLessonId` on `/users/{userId}` track actual study/practice completion; `lastStudiedAt` must equal `request.time` whenever written, and `lastStudiedLessonId` must satisfy `isValidLessonId`.
+11. `/users/{userId}/progress/reminder` stores the learner's daily study reminder hour (0–23) and optional Web Push subscription (`endpoint`, `p256dh`, `auth`): owner-only create/update, requires parent `/users/{userId}` document, immutable `userId`, and `updatedAt == request.time`.
+
 ## Dirty Dozen Payloads (Must All Return PERMISSION_DENIED)
 1. Unauthenticated `get` or `list` on `/users`.
 2. Non-admin learner attempting `list` on `/users` to scrape other learners' emails.
@@ -19,9 +22,9 @@
 5. Learner writing a fake `email: "someoneelse@gmail.com"` that does not match `request.auth.token.email`.
 6. Shadow field injection (`isAdmin: true` or `role: "admin"`) on `/users/uid123` create or update.
 7. Client attempting to create `/admins/uid123` to self-escalate to admin.
-8. Client-spoofed `createdAt` timestamp (not `request.time`) on create.
+8. Client-spoofed `createdAt` or `lastStudiedAt` timestamp (not `request.time`) on create or update.
 9. Mutating immutable `userId` or `createdAt` on `/users/uid123` update.
-10. Oversized `displayName` (> 100 chars) or invalid `preferredVoice` (`"HackerVoice"`).
+10. Oversized `displayName` (> 100 chars), invalid `preferredVoice` (`"HackerVoice"`), or malformed `lastStudiedLessonId`.
 11. Creating `/users/uid123/lessonProgress/a0-w1-d1` when parent `/users/uid123` does not exist (orphaned subcollection write).
 12. Non-admin learner attempting `list` on `/users/otherUser/lessonProgress`.
 13. Learner writing `/users/otherUser/progress/summary`, or writing `/users/uid123/progress/other` (doc ID ≠ `summary`).

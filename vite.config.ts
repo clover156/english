@@ -12,7 +12,7 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['favicon.png', 'icon.svg', 'apple-touch-icon.png', 'og-cover.jpg'],
+        includeAssets: ['favicon.png', 'icon.svg', 'apple-touch-icon.png', 'og-cover.jpg', 'push-sw.js'],
         manifest: {
           id: '/',
           name: 'Escapeless English — Tiếng Anh từ con số 0',
@@ -46,6 +46,7 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
+          importScripts: ['/push-sw.js'],
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           globIgnores: ['**/assets/aistudio/**', '**/assets/stage*.js'],
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,

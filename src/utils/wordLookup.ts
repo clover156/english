@@ -1,5 +1,21 @@
 import { VocabItem, VocabPos } from '../types/curriculum';
+import { getCachedAllLessons } from '../data/curriculum';
 import { VOCAB_POS_META, resolveVocabPos } from './vocabPos';
+import { CORE_IPA_LEXICON } from './coreIpaLexicon';
+import {
+  getMorphologicalPlans,
+  resolveMorphologicalIpa,
+} from './ipaMorphology';
+import {
+  HeteronymVariant,
+  getHeteronymPronunciations,
+} from './heteronyms';
+
+export interface WordSense {
+  pos: string;
+  meaningVi?: string;
+  meaningEn?: string;
+}
 
 export interface WordLookupEntry {
   word: string;
@@ -8,7 +24,32 @@ export interface WordLookupEntry {
   posCode?: VocabPos;
   meaningVi?: string;
   meaningEn?: string;
+  senses?: WordSense[];
   source: 'lesson' | 'builtin' | 'api';
+  ipaDerived?: boolean;
+  pronunciations?: HeteronymVariant[];
+}
+
+export function mapStringPosToVocabPos(rawPos?: string): VocabPos | null {
+  if (!rawPos) return null;
+  const p = rawPos.trim().toLowerCase();
+  if (p === 'n' || p === 'noun' || p === 'proper noun') return 'n';
+  if (p === 'n-phr' || p === 'noun phrase') return 'n-phr';
+  if (p === 'v' || p === 'verb' || p === 'auxiliary verb') return 'v';
+  if (p === 'phr-v' || p === 'verb phrase' || p === 'phrasal verb') return 'phr-v';
+  if (p === 'adj' || p === 'adjective') return 'adj';
+  if (p === 'adj-phr' || p === 'adj phrase') return 'adj-phr';
+  if (p === 'adv' || p === 'adverb') return 'adv';
+  if (p === 'prep' || p === 'preposition') return 'prep';
+  if (p === 'conj' || p === 'conjunction') return 'conj';
+  if (p === 'pron' || p === 'pronoun') return 'pron';
+  if (p === 'det' || p === 'determiner' || p === 'article') return 'det';
+  if (p === 'modal' || p === 'modal verb') return 'modal';
+  if (p === 'excl' || p === 'exclamation' || p === 'interjection') return 'excl';
+  if (p === 'num' || p === 'number') return 'num';
+  if (p === 'idiom') return 'idiom';
+  if (p === 'phrase') return 'phrase';
+  return null;
 }
 
 interface CompactBuiltInEntry {
@@ -16,10 +57,11 @@ interface CompactBuiltInEntry {
   pos?: string;
   vi: string;
   en: string;
+  senses?: WordSense[];
 }
 
-const STORAGE_CACHE_KEY = 'escapeless-word-lookup-cache-v3';
-const MAX_CACHE_ENTRIES = 450;
+const STORAGE_CACHE_KEY = 'escapeless-word-lookup-cache-v7';
+const MAX_CACHE_ENTRIES = 500;
 
 function sanitizeGloss(raw?: string): string | undefined {
   if (!raw) return undefined;
@@ -55,10 +97,17 @@ const BUILTIN_DICT: Record<string, CompactBuiltInEntry> = {
   "they've": { ipa: '/ðeɪv/', pos: 'contraction', vi: 'họ đã', en: 'they have' },
   "i'll": { ipa: '/aɪl/', pos: 'contraction', vi: 'tôi sẽ', en: 'I will' },
   "you'll": { ipa: '/juːl/', pos: 'contraction', vi: 'bạn sẽ', en: 'you will' },
+  "he'll": { ipa: '/hiːl/', pos: 'contraction', vi: 'anh ấy sẽ', en: 'he will' },
+  "she'll": { ipa: '/ʃiːl/', pos: 'contraction', vi: 'cô ấy sẽ', en: 'she will' },
+  "it'll": { ipa: '/ˈɪt.əl/', pos: 'contraction', vi: 'nó sẽ', en: 'it will' },
   "we'll": { ipa: '/wiːl/', pos: 'contraction', vi: 'chúng ta sẽ', en: 'we will' },
   "they'll": { ipa: '/ðeɪl/', pos: 'contraction', vi: 'họ sẽ', en: 'they will' },
   "i'd": { ipa: '/aɪd/', pos: 'contraction', vi: 'tôi muốn / tôi sẽ', en: 'I would / I had' },
   "you'd": { ipa: '/juːd/', pos: 'contraction', vi: 'bạn sẽ / nên', en: 'you would / you had' },
+  "he'd": { ipa: '/hiːd/', pos: 'contraction', vi: 'anh ấy sẽ / đã', en: 'he would / he had' },
+  "she'd": { ipa: '/ʃiːd/', pos: 'contraction', vi: 'cô ấy sẽ / đã', en: 'she would / she had' },
+  "we'd": { ipa: '/wiːd/', pos: 'contraction', vi: 'chúng tôi muốn / đã', en: 'we would / we had' },
+  "they'd": { ipa: '/ðeɪd/', pos: 'contraction', vi: 'họ sẽ / đã', en: 'they would / they had' },
   "don't": { ipa: '/doʊnt/', pos: 'contraction', vi: 'không (đừng)', en: 'do not' },
   "doesn't": { ipa: '/ˈdʌz.ənt/', pos: 'contraction', vi: 'không', en: 'does not' },
   "didn't": { ipa: '/ˈdɪd.ənt/', pos: 'contraction', vi: 'đã không', en: 'did not' },
@@ -70,9 +119,11 @@ const BUILTIN_DICT: Record<string, CompactBuiltInEntry> = {
   "weren't": { ipa: '/wɜːrnt/', pos: 'contraction', vi: 'đã không', en: 'were not' },
   "haven't": { ipa: '/ˈhæv.ənt/', pos: 'contraction', vi: 'chưa', en: 'have not' },
   "hasn't": { ipa: '/ˈhæz.ənt/', pos: 'contraction', vi: 'chưa', en: 'has not' },
+  "hadn't": { ipa: '/ˈhæd.ənt/', pos: 'contraction', vi: 'đã chưa', en: 'had not' },
   "wouldn't": { ipa: '/ˈwʊd.ənt/', pos: 'contraction', vi: 'sẽ không', en: 'would not' },
   "shouldn't": { ipa: '/ˈʃʊd.ənt/', pos: 'contraction', vi: 'không nên', en: 'should not' },
   "couldn't": { ipa: '/ˈkʊd.ənt/', pos: 'contraction', vi: 'không thể', en: 'could not' },
+  "mustn't": { ipa: '/ˈmʌs.ənt/', pos: 'contraction', vi: 'không được phép', en: 'must not' },
   "that's": { ipa: '/ðæts/', pos: 'contraction', vi: 'đó là', en: 'that is' },
   "there's": { ipa: '/ðerz/', pos: 'contraction', vi: 'có', en: 'there is' },
   "here's": { ipa: '/hɪrz/', pos: 'contraction', vi: 'đây là', en: 'here is' },
@@ -339,6 +390,21 @@ const BUILTIN_DICT: Record<string, CompactBuiltInEntry> = {
   stress: { ipa: '/stres/', pos: 'noun/verb', vi: 'trọng âm / nhấn mạnh / căng thẳng', en: 'extra emphasis placed on a syllable or word' },
   rhythm: { ipa: '/ˈrɪð.əm/', pos: 'noun', vi: 'nhịp điệu', en: 'the regular flow and beat of natural speech' },
   intonation: { ipa: '/ˌɪn.təˈneɪ.ʃən/', pos: 'noun', vi: 'ngữ điệu (lên xuống giọng)', en: 'the rise and fall of the voice when speaking' },
+  vowel: { ipa: '/ˈvaʊ.əl/', pos: 'noun', vi: 'nguyên âm', en: 'a speech sound made with an open vocal tract (a, e, i, o, u)' },
+  consonant: { ipa: '/ˈkɑːn.sə.nənt/', pos: 'noun', vi: 'phụ âm', en: 'a speech sound made by blocking airflow with the lips, teeth, or tongue' },
+  syllable: { ipa: '/ˈsɪl.ə.bəl/', pos: 'noun', vi: 'âm tiết', en: 'a single beat or unit of pronunciation in a word' },
+  close: { ipa: '/kloʊz/', pos: 'verb', vi: 'đóng lại / khép lại', en: 'to shut or bring together (such as lips or a door)' },
+  closed: { ipa: '/kloʊzd/', pos: 'adjective/verb', vi: 'đã đóng / khép kín', en: 'shut or brought together; not open' },
+  using: { ipa: '/ˈjuː.zɪŋ/', pos: 'verb', vi: 'đang dùng / sử dụng', en: 'employing something for a purpose' },
+  glide: { ipa: '/ɡlaɪd/', pos: 'verb/noun', vi: 'lướt nhẹ / trượt êm (âm)', en: 'to move smoothly and continuously from one sound to the next' },
+  release: { ipa: '/rɪˈliːs/', pos: 'verb/noun', vi: 'thả ra / bật nhẹ (hơi thở)', en: 'to let air or sound flow out freely' },
+  flatten: { ipa: '/ˈflæt.ən/', pos: 'verb', vi: 'làm phẳng / đọc bẹt (nguyên âm)', en: 'to make flat, or pronounce a diphthong as a single flat sound' },
+  flattening: { ipa: '/ˈflæt.ən.ɪŋ/', pos: 'verb', vi: 'làm bẹt / đọc phẳng (âm)', en: 'making a curved or gliding vowel sound flat' },
+  breath: { ipa: '/breθ/', pos: 'noun', vi: 'hơi thở / luồng hơi', en: 'air taken into or let out of the lungs when speaking' },
+  lips: { ipa: '/lɪps/', pos: 'noun', vi: 'đôi môi', en: 'the two soft edges around the mouth used to shape sounds' },
+  smoothly: { ipa: '/ˈsmuːð.li/', pos: 'adverb', vi: 'một cách mượt mà / trôi chảy', en: 'in an even, natural flow without stopping or jerking' },
+  gently: { ipa: '/ˈdʒent.li/', pos: 'adverb', vi: 'nhẹ nhàng / êm ái', en: 'in a soft, light, relaxed way' },
+  rounded: { ipa: '/ˈraʊn.dɪd/', pos: 'adjective', vi: 'tròn môi / bo tròn', en: 'shaped into a circle, especially the lips for sounds like /oʊ/ or /uː/' },
   pace: { ipa: '/peɪs/', pos: 'noun', vi: 'tốc độ / nhịp độ', en: 'the speed at which someone speaks or moves' },
   slow: { ipa: '/sloʊ/', pos: 'adjective', vi: 'chậm', en: 'moving or speaking at a low speed' },
   fast: { ipa: '/fæst/', pos: 'adjective/adverb', vi: 'nhanh', en: 'moving or speaking at high speed' },
@@ -386,6 +452,527 @@ const BUILTIN_DICT: Record<string, CompactBuiltInEntry> = {
   burnout: { ipa: '/ˈbɜːrn.aʊt/', pos: 'noun', vi: 'sự kiệt sức / quá tải tinh thần', en: 'exhaustion caused by prolonged stress or overwork' },
   workflow: { ipa: '/ˈwɜːrk.floʊ/', pos: 'noun', vi: 'quy trình làm việc', en: 'the sequence of steps to complete a task' },
   podcast: { ipa: '/ˈpɑːd.kæst/', pos: 'noun', vi: 'chương trình âm thanh (podcast)', en: 'a digital audio series you can listen to anytime' },
+
+  // High-frequency multi-sense words (overrides obscure/archaic Wiktionary senses & exposes clear per-POS meanings)
+  hometown: { ipa: '/ˈhoʊm.taʊn/', pos: 'noun', vi: 'quê hương / thành phố quê nhà', en: 'the town or city where you were born or grew up' },
+  fluently: { ipa: '/ˈfluː.ənt.li/', pos: 'adverb', vi: 'trôi chảy / lưu loát', en: 'smoothly, easily, and naturally in speech' },
+  current: {
+    ipa: '/ˈkɜːr.ənt/',
+    pos: 'adjective/noun',
+    vi: 'hiện tại / hiện hành · dòng chảy / dòng điện',
+    en: 'happening or existing now; a flow of water, air, or electricity',
+    senses: [
+      { pos: 'adjective', meaningVi: 'hiện tại / hiện nay / đang dùng', meaningEn: 'happening, existing, or being used now' },
+      { pos: 'noun', meaningVi: 'dòng chảy (nước, gió) / dòng điện', meaningEn: 'a continuous flow of water, air, or electricity' },
+    ],
+  },
+  clean: {
+    ipa: '/kliːn/',
+    pos: 'adjective/verb',
+    vi: 'sạch sẽ / rõ ràng · làm sạch / lau chùi',
+    en: 'free from dirt or crisp and clear; to remove dirt',
+    senses: [
+      { pos: 'adjective', meaningVi: 'sạch sẽ / gọn gàng / rõ ràng, mượt (âm)', meaningEn: 'free from dirt; clear, sharp, and smooth' },
+      { pos: 'verb', meaningVi: 'làm sạch / lau chùi / dọn dẹp', meaningEn: 'to remove dirt or make tidy' },
+    ],
+  },
+  break: {
+    ipa: '/breɪk/',
+    pos: 'verb/noun',
+    vi: 'làm vỡ / phá vỡ · giờ nghỉ giải lao',
+    en: 'to separate into pieces or interrupt; a short rest',
+    senses: [
+      { pos: 'verb', meaningVi: 'làm vỡ / phá vỡ / cắt ngang / phá tan (sự ngại ngùng)', meaningEn: 'to separate into pieces, interrupt, or ease tension' },
+      { pos: 'noun', meaningVi: 'giờ nghỉ giải lao / chỗ gãy, chỗ nứt', meaningEn: 'a short pause for rest, or a crack/gap' },
+    ],
+  },
+  breaking: {
+    ipa: '/ˈbreɪ.kɪŋ/',
+    pos: 'verb/adjective',
+    vi: 'đang phá vỡ / làm vỡ · (tin) nóng hổi',
+    en: 'separating or starting a conversation ("breaking the ice"); very recent news',
+    senses: [
+      { pos: 'verb', meaningVi: 'đang làm vỡ / đang phá vỡ (như breaking the ice: bắt chuyện)', meaningEn: 'separating, interrupting, or easing tension ("breaking the ice")' },
+      { pos: 'adjective', meaningVi: '(tin tức) nóng hổi / mới nhất', meaningEn: 'newly received and currently developing (of news)' },
+    ],
+  },
+  broke: {
+    ipa: '/broʊk/',
+    pos: 'verb/adjective',
+    vi: 'đã làm vỡ · hết tiền (túng thiếu)',
+    en: 'past tense of break; having no money',
+    senses: [
+      { pos: 'verb', meaningVi: 'đã làm vỡ / đã phá vỡ (quá khứ của break)', meaningEn: 'past tense of break' },
+      { pos: 'adjective', meaningVi: 'hết tiền / rỗng túi', meaningEn: 'having completely run out of money' },
+    ],
+  },
+  broken: {
+    ipa: '/ˈbroʊ.kən/',
+    pos: 'adjective/verb',
+    vi: 'bị vỡ / bị hỏng / không trôi chảy',
+    en: 'damaged, cracked, or no longer working',
+    senses: [
+      { pos: 'adjective', meaningVi: 'bị vỡ / bị hỏng / (tiếng Anh) bập bẹ, không trôi chảy', meaningEn: 'damaged, out of order, or not spoken fluently' },
+      { pos: 'verb', meaningVi: 'phân từ II của break (đã bị vỡ/phá vỡ)', meaningEn: 'past participle of break' },
+    ],
+  },
+  ice: { ipa: '/aɪs/', pos: 'noun', vi: 'nước đá / băng (break the ice: phá vỡ sự ngại ngùng)', en: 'frozen water; used in "break the ice" to ease tension' },
+  set: {
+    ipa: '/set/',
+    pos: 'verb/noun',
+    vi: 'đặt / thiết lập · bộ (đồ vật)',
+    en: 'to place, arrange, or adjust; a group of matching things',
+    senses: [
+      { pos: 'verb', meaningVi: 'đặt / thiết lập / cài đặt / ấn định', meaningEn: 'to place, arrange, or adjust a device or goal' },
+      { pos: 'noun', meaningVi: 'bộ (đồ vật) / tập hợp / bối cảnh', meaningEn: 'a group of matching things that belong together' },
+    ],
+  },
+  run: {
+    ipa: '/rʌn/',
+    pos: 'verb/noun',
+    vi: 'chạy / vận hành / điều hành · lượt chạy',
+    en: 'to move fast on foot, or operate/manage; a period of running',
+    senses: [
+      { pos: 'verb', meaningVi: 'chạy / vận hành / điều hành (công ty, chương trình)', meaningEn: 'to move fast on foot, or to operate/manage' },
+      { pos: 'noun', meaningVi: 'cuộc chạy bộ / lượt chạy / chuỗi liên tiếp', meaningEn: 'an act of running, or a continuous sequence' },
+    ],
+  },
+  cut: {
+    ipa: '/kʌt/',
+    pos: 'verb/noun',
+    vi: 'cắt / cắt giảm · vết cắt / sự cắt giảm',
+    en: 'to divide with a blade or reduce; a wound or reduction',
+    senses: [
+      { pos: 'verb', meaningVi: 'cắt / chặt / cắt giảm (chi phí, thời gian)', meaningEn: 'to divide with a blade, or to reduce an amount' },
+      { pos: 'noun', meaningVi: 'vết cắt / sự cắt giảm / kiểu cắt tóc', meaningEn: 'an opening made by a sharp edge, or a reduction' },
+    ],
+  },
+  hit: {
+    ipa: '/hɪt/',
+    pos: 'verb/noun',
+    vi: 'đánh / trúng / đạt tới · bản hit',
+    en: 'to strike with force or reach a target; a big success',
+    senses: [
+      { pos: 'verb', meaningVi: 'đánh / va trúng / đạt tới (mục tiêu)', meaningEn: 'to strike with force or reach a target' },
+      { pos: 'noun', meaningVi: 'cú đánh / bài hát hoặc phim ăn khách (bản hit)', meaningEn: 'a blow, or a very popular song, movie, or product' },
+    ],
+  },
+  drop: {
+    ipa: '/drɑːp/',
+    pos: 'verb/noun',
+    vi: 'làm rơi / bỏ sót (âm) / giảm · giọt',
+    en: 'to let fall, omit a sound, or decrease; a tiny amount of liquid',
+    senses: [
+      { pos: 'verb', meaningVi: 'làm rơi / bỏ sót (âm cuối) / giảm xuống', meaningEn: 'to let fall, omit a sound, or decrease' },
+      { pos: 'noun', meaningVi: 'giọt (nước) / sự sụt giảm', meaningEn: 'a small rounded bead of liquid, or a sudden fall' },
+    ],
+  },
+  draw: {
+    ipa: '/drɔː/',
+    pos: 'verb/noun',
+    vi: 'vẽ / thu hút / rút ra · trận hòa',
+    en: 'to make a picture, attract attention, or pull out; a tied score',
+    senses: [
+      { pos: 'verb', meaningVi: 'vẽ / thu hút (sự chú ý) / rút ra', meaningEn: 'to make a picture, attract attention, or pull out' },
+      { pos: 'noun', meaningVi: 'trận hòa / lượt rút thăm', meaningEn: 'a game ending in an equal score, or a raffle' },
+    ],
+  },
+  bear: {
+    ipa: '/ber/',
+    pos: 'verb/noun',
+    vi: 'chịu đựng / mang theo · con gấu',
+    en: 'to endure or carry; a large furry animal',
+    senses: [
+      { pos: 'verb', meaningVi: 'chịu đựng / mang theo / ghi nhớ (bear in mind)', meaningEn: 'to endure, support, or carry' },
+      { pos: 'noun', meaningVi: 'con gấu', meaningEn: 'a large heavy furry mammal' },
+    ],
+  },
+  duck: {
+    ipa: '/dʌk/',
+    pos: 'noun/verb',
+    vi: 'con vịt · cúi né nhanh',
+    en: 'a water bird; to lower your head quickly',
+    senses: [
+      { pos: 'noun', meaningVi: 'con vịt', meaningEn: 'a common water bird with a flat bill' },
+      { pos: 'verb', meaningVi: 'cúi nhanh xuống / né tránh', meaningEn: 'to lower your head or body quickly to avoid something' },
+    ],
+  },
+  stick: {
+    ipa: '/stɪk/',
+    pos: 'verb/noun',
+    vi: 'dán / bám sát / kiên trì · cái que',
+    en: 'to attach or stay committed; a thin piece of wood',
+    senses: [
+      { pos: 'verb', meaningVi: 'dán / dính / bám sát, kiên trì (stick to)', meaningEn: 'to attach firmly, or stay committed to a plan' },
+      { pos: 'noun', meaningVi: 'cái que / cành cây nhỏ / thanh', meaningEn: 'a thin piece of wood or long narrow object' },
+    ],
+  },
+  pitch: {
+    ipa: '/pɪtʃ/',
+    pos: 'noun/verb',
+    vi: 'cao độ giọng nói / bài chào hàng · ném / thuyết trình ngắn',
+    en: 'voice highness/lowness or a persuasive presentation; to throw or propose',
+    senses: [
+      { pos: 'noun', meaningVi: 'cao độ giọng nói / bài thuyết trình ngắn (chào ý tưởng)', meaningEn: 'the highness or lowness of voice; a short persuasive presentation' },
+      { pos: 'verb', meaningVi: 'trình bày thuyết phục / ném bóng / dựng (lều)', meaningEn: 'to propose an idea persuasively, or throw a ball' },
+    ],
+  },
+  land: {
+    ipa: '/lænd/',
+    pos: 'noun/verb',
+    vi: 'đất liền / vùng đất · hạ cánh / giành được',
+    en: 'ground or territory; to touch down or win a job/deal',
+    senses: [
+      { pos: 'noun', meaningVi: 'đất liền / mảnh đất / vùng đất', meaningEn: 'the solid surface of the earth, or an area of ground' },
+      { pos: 'verb', meaningVi: 'hạ cánh / giành được (công việc, hợp đồng)', meaningEn: 'to arrive on the ground, or succeed in getting a job/deal' },
+    ],
+  },
+  book: {
+    ipa: '/bʊk/',
+    pos: 'noun/verb',
+    vi: 'cuốn sách · đặt chỗ trước',
+    en: 'a written work; to reserve a ticket, table, or room',
+    senses: [
+      { pos: 'noun', meaningVi: 'cuốn sách / quyển sổ', meaningEn: 'a written or printed work of pages bound together' },
+      { pos: 'verb', meaningVi: 'đặt chỗ trước (vé, bàn, phòng khách sạn)', meaningEn: 'to reserve a ticket, table, seat, or room in advance' },
+    ],
+  },
+  park: {
+    ipa: '/pɑːrk/',
+    pos: 'noun/verb',
+    vi: 'công viên · đỗ xe',
+    en: 'a public green area; to stop and leave a vehicle',
+    senses: [
+      { pos: 'noun', meaningVi: 'công viên / khu vui chơi', meaningEn: 'a public green space for walking and relaxing' },
+      { pos: 'verb', meaningVi: 'đỗ xe / đậu xe', meaningEn: 'to bring a vehicle to a stop and leave it temporarily' },
+    ],
+  },
+  pass: {
+    ipa: '/pæs/',
+    pos: 'verb/noun',
+    vi: 'đi qua / vượt qua / chuyền · thẻ ra vào',
+    en: 'to move past, succeed in a test, or hand over; an entry permit',
+    senses: [
+      { pos: 'verb', meaningVi: 'đi qua / vượt qua (kỳ thi) / chuyền cho ai', meaningEn: 'to move past, succeed in an exam, or hand something over' },
+      { pos: 'noun', meaningVi: 'thẻ ra vào / giấy thông hành / đường chuyền', meaningEn: 'a ticket or permit granting entry, or a throw to a teammate' },
+    ],
+  },
+  pick: {
+    ipa: '/pɪk/',
+    pos: 'verb/noun',
+    vi: 'chọn / nhặt / đón · sự lựa chọn',
+    en: 'to choose, gather, or collect; a top choice',
+    senses: [
+      { pos: 'verb', meaningVi: 'chọn / nhặt / hái / đón (pick up)', meaningEn: 'to choose, gather, or collect' },
+      { pos: 'noun', meaningVi: 'sự lựa chọn / món được chọn hàng đầu', meaningEn: 'a choice or selection' },
+    ],
+  },
+  stand: {
+    ipa: '/stænd/',
+    pos: 'verb/noun',
+    vi: 'đứng / chịu đựng · quầy hàng / lập trường',
+    en: 'to be upright or tolerate; a booth or position',
+    senses: [
+      { pos: 'verb', meaningVi: 'đứng / chịu đựng (can\'t stand) / đại diện cho', meaningEn: 'to be upright on your feet, or to tolerate' },
+      { pos: 'noun', meaningVi: 'quầy hàng / giá đỡ / lập trường', meaningEn: 'a small stall/booth, a rack, or a firm opinion' },
+    ],
+  },
+  train: {
+    ipa: '/treɪn/',
+    pos: 'noun/verb',
+    vi: 'tàu hỏa · đào tạo / rèn luyện',
+    en: 'a rail vehicle; to teach or practice a skill',
+    senses: [
+      { pos: 'noun', meaningVi: 'tàu hỏa / xe lửa', meaningEn: 'a series of connected railroad cars pulled by an engine' },
+      { pos: 'verb', meaningVi: 'đào tạo / huấn luyện / rèn luyện kỹ năng', meaningEn: 'to teach or practice regularly to build a skill' },
+    ],
+  },
+  watch: {
+    ipa: '/wɑːtʃ/',
+    pos: 'verb/noun',
+    vi: 'xem / theo dõi · đồng hồ đeo tay',
+    en: 'to look at attentively; a small timepiece worn on the wrist',
+    senses: [
+      { pos: 'verb', meaningVi: 'xem / theo dõi / trông chừng', meaningEn: 'to look at or observe attentively over time' },
+      { pos: 'noun', meaningVi: 'đồng hồ đeo tay', meaningEn: 'a small timepiece worn on the wrist' },
+    ],
+  },
+  face: {
+    ipa: '/feɪs/',
+    pos: 'noun/verb',
+    vi: 'khuôn mặt · đối mặt với',
+    en: 'the front of the head; to deal with a difficult situation',
+    senses: [
+      { pos: 'noun', meaningVi: 'khuôn mặt / bề mặt', meaningEn: 'the front part of the head, or the surface of an object' },
+      { pos: 'verb', meaningVi: 'đối mặt với / hướng mặt về phía', meaningEn: 'to confront a challenge, or look toward a direction' },
+    ],
+  },
+  mind: {
+    ipa: '/maɪnd/',
+    pos: 'noun/verb',
+    vi: 'tâm trí / đầu óc · phiền lòng / ngại',
+    en: 'the brain and thoughts; to feel bothered or object to',
+    senses: [
+      { pos: 'noun', meaningVi: 'tâm trí / đầu óc / suy nghĩ', meaningEn: 'the element of a person that thinks, feels, and remembers' },
+      { pos: 'verb', meaningVi: 'phiền lòng / ngại / để ý (Do you mind…?)', meaningEn: 'to feel bothered, object to, or pay careful attention to' },
+    ],
+  },
+  miss: { ipa: '/mɪs/', pos: 'verb', vi: 'nhớ (ai đó) / bỏ lỡ / trượt', en: 'to feel sad without someone, or fail to catch/hit/attend' },
+  order: {
+    ipa: '/ˈɔːr.dər/',
+    pos: 'noun/verb',
+    vi: 'thứ tự / đơn hàng · gọi món / đặt hàng',
+    en: 'arrangement in sequence or a purchase; to request food or goods',
+    senses: [
+      { pos: 'noun', meaningVi: 'thứ tự / trình tự / đơn đặt hàng / mệnh lệnh', meaningEn: 'an arrangement in sequence, a purchase request, or a command' },
+      { pos: 'verb', meaningVi: 'gọi món / đặt hàng / ra lệnh', meaningEn: 'to request food, drinks, or goods; to command' },
+    ],
+  },
+  place: {
+    ipa: '/pleɪs/',
+    pos: 'noun/verb',
+    vi: 'nơi chốn / địa điểm · đặt để',
+    en: 'a particular area or location; to put somewhere',
+    senses: [
+      { pos: 'noun', meaningVi: 'nơi chốn / địa điểm / vị trí', meaningEn: 'a particular location, spot, or position' },
+      { pos: 'verb', meaningVi: 'đặt / để vào vị trí', meaningEn: 'to put something carefully in a specific spot' },
+    ],
+  },
+  point: {
+    ipa: '/pɔɪnt/',
+    pos: 'noun/verb',
+    vi: 'điểm / ý chính · chỉ tay / hướng tới',
+    en: 'a key idea, score, or spot; to direct attention with a finger',
+    senses: [
+      { pos: 'noun', meaningVi: 'điểm số / ý chính / luận điểm / thời điểm', meaningEn: 'a key idea, score unit, or specific moment/spot' },
+      { pos: 'verb', meaningVi: 'chỉ tay / chỉ ra / hướng về phía', meaningEn: 'to direct attention toward something with a finger or remark' },
+    ],
+  },
+  light: {
+    ipa: '/laɪt/',
+    pos: 'noun/adjective',
+    vi: 'ánh sáng / đèn · nhẹ nhàng / nhạt',
+    en: 'brightness or a lamp; not heavy or intense',
+    senses: [
+      { pos: 'noun', meaningVi: 'ánh sáng / bóng đèn / đèn giao thông', meaningEn: 'brightness from the sun or a lamp' },
+      { pos: 'adjective', meaningVi: 'nhẹ / nhẹ nhàng / (màu) sáng, nhạt', meaningEn: 'not heavy, gentle, or pale in color' },
+    ],
+  },
+  ring: {
+    ipa: '/rɪŋ/',
+    pos: 'noun/verb',
+    vi: 'chiếc nhẫn / vòng tròn · reo chuông / gọi điện',
+    en: 'a circular band; to make a bell or phone sound',
+    senses: [
+      { pos: 'noun', meaningVi: 'chiếc nhẫn / vòng tròn / tiếng chuông', meaningEn: 'a circular band worn on a finger, or a bell sound' },
+      { pos: 'verb', meaningVi: 'reo chuông / gọi điện thoại', meaningEn: 'to make a bell or phone sound, or call someone' },
+    ],
+  },
+  spring: {
+    ipa: '/sprɪŋ/',
+    pos: 'noun/verb',
+    vi: 'mùa xuân / lò xo / suối · bật nhảy',
+    en: 'the season after winter or a coiled wire; to jump up quickly',
+    senses: [
+      { pos: 'noun', meaningVi: 'mùa xuân / lò xo / dòng suối tự nhiên', meaningEn: 'the season after winter; a metal coil; a natural water source' },
+      { pos: 'verb', meaningVi: 'bật nhảy / nảy lên nhanh', meaningEn: 'to move or jump suddenly upward or forward' },
+    ],
+  },
+  match: {
+    ipa: '/mætʃ/',
+    pos: 'verb/noun',
+    vi: 'khớp / phù hợp · trận đấu / que diêm',
+    en: 'to go well together or pair up; a sports game or wooden stick for fire',
+    senses: [
+      { pos: 'verb', meaningVi: 'khớp / phù hợp / ghép cặp tương ứng', meaningEn: 'to go well together, correspond, or pair up' },
+      { pos: 'noun', meaningVi: 'trận đấu thể thao / que diêm / cặp tương xứng', meaningEn: 'a sports contest, a small stick for lighting fire, or a good pair' },
+    ],
+  },
+  change: {
+    ipa: '/tʃeɪndʒ/',
+    pos: 'verb/noun',
+    vi: 'thay đổi / đổi · sự thay đổi / tiền lẻ',
+    en: 'to become or make different; a difference or coins returned after paying',
+    senses: [
+      { pos: 'verb', meaningVi: 'thay đổi / biến đổi / đổi (quần áo, tiền)', meaningEn: 'to make or become different, or replace with another' },
+      { pos: 'noun', meaningVi: 'sự thay đổi / tiền lẻ (tiền thối lại)', meaningEn: 'an alteration, or small coins returned after paying' },
+    ],
+  },
+  charge: {
+    ipa: '/tʃɑːrdʒ/',
+    pos: 'verb/noun',
+    vi: 'tính phí / sạc pin · phí dịch vụ / trách nhiệm',
+    en: 'to ask for payment or fill a battery; a fee or responsibility',
+    senses: [
+      { pos: 'verb', meaningVi: 'tính phí / sạc pin / cáo buộc', meaningEn: 'to ask for payment, power up a battery, or accuse formally' },
+      { pos: 'noun', meaningVi: 'khoản phí / sự phụ trách (in charge of)', meaningEn: 'a price/fee, or responsibility for someone/something' },
+    ],
+  },
+  fine: {
+    ipa: '/faɪn/',
+    pos: 'adjective/noun',
+    vi: 'ổn / tốt / đẹp · tiền phạt',
+    en: 'satisfactory, healthy, or of high quality; a penalty fee',
+    senses: [
+      { pos: 'adjective', meaningVi: 'ổn / khỏe / tốt đẹp / mịn, tinh tế', meaningEn: 'satisfactory, healthy, or of high quality' },
+      { pos: 'noun', meaningVi: 'tiền phạt (vi phạm giao thông, trễ hạn)', meaningEn: 'a sum of money paid as a penalty' },
+    ],
+  },
+  fair: {
+    ipa: '/fer/',
+    pos: 'adjective/noun',
+    vi: 'công bằng / khá ổn · hội chợ',
+    en: 'just and reasonable; a public exhibition or event',
+    senses: [
+      { pos: 'adjective', meaningVi: 'công bằng / hợp lý / khá tốt', meaningEn: 'just, reasonable, and treating people equally' },
+      { pos: 'noun', meaningVi: 'hội chợ / triển lãm (hội chợ việc làm, sách)', meaningEn: 'a public gathering, market, or exhibition' },
+    ],
+  },
+  kind: {
+    ipa: '/kaɪnd/',
+    pos: 'adjective/noun',
+    vi: 'tử tế / tốt bụng · loại / kiểu',
+    en: 'friendly and generous; a type or category',
+    senses: [
+      { pos: 'adjective', meaningVi: 'tử tế / tốt bụng / thân thiện', meaningEn: 'friendly, caring, and generous' },
+      { pos: 'noun', meaningVi: 'loại / kiểu / hạng (what kind of…)', meaningEn: 'a type, sort, or category of things' },
+    ],
+  },
+  mean: {
+    ipa: '/miːn/',
+    pos: 'verb/adjective',
+    vi: 'có nghĩa là / có ý định · xấu tính / keo kiệt',
+    en: 'to signify or intend; unkind or stingy',
+    senses: [
+      { pos: 'verb', meaningVi: 'có nghĩa là / có ý định / muốn nói', meaningEn: 'to signify, intend, or express an idea' },
+      { pos: 'adjective', meaningVi: 'xấu tính / ích kỷ / keo kiệt', meaningEn: 'unkind, unfair, or unwilling to share' },
+    ],
+  },
+  left: {
+    ipa: '/left/',
+    pos: 'adjective/verb',
+    vi: 'bên trái · đã rời đi / còn lại',
+    en: 'the side opposite right; past tense of leave; remaining',
+    senses: [
+      { pos: 'adjective', meaningVi: 'bên trái / còn sót lại', meaningEn: 'on the side opposite right; remaining' },
+      { pos: 'verb', meaningVi: 'đã rời đi / đã để lại (quá khứ của leave)', meaningEn: 'past tense and past participle of leave' },
+    ],
+  },
+  back: {
+    ipa: '/bæk/',
+    pos: 'adverb/noun',
+    vi: 'quay lại / phía sau · cái lưng / mặt sau',
+    en: 'returning to a previous place/state; the rear side or spine',
+    senses: [
+      { pos: 'adverb', meaningVi: 'quay lại / trở lại / ngược về sau', meaningEn: 'returning to an earlier place, time, or state' },
+      { pos: 'noun', meaningVi: 'cái lưng / phía sau / mặt sau', meaningEn: 'the rear part of the body or an object' },
+    ],
+  },
+  hand: {
+    ipa: '/hænd/',
+    pos: 'noun/verb',
+    vi: 'bàn tay · đưa tận tay / nộp',
+    en: 'the end part of the arm; to pass something to someone',
+    senses: [
+      { pos: 'noun', meaningVi: 'bàn tay / sự giúp đỡ (give a hand) / kim đồng hồ', meaningEn: 'the end part of the arm; assistance' },
+      { pos: 'verb', meaningVi: 'đưa tận tay / trao / nộp (hand in)', meaningEn: 'to pass or give something directly to someone' },
+    ],
+  },
+  head: {
+    ipa: '/hed/',
+    pos: 'noun/verb',
+    vi: 'cái đầu / người đứng đầu · đi về hướng',
+    en: 'the top part of the body or a leader; to move toward a place',
+    senses: [
+      { pos: 'noun', meaningVi: 'cái đầu / trưởng nhóm, người đứng đầu', meaningEn: 'the upper part of the body; the leader of a group' },
+      { pos: 'verb', meaningVi: 'đi về hướng / dẫn đầu', meaningEn: 'to move in a particular direction, or lead' },
+    ],
+  },
+  line: { ipa: '/laɪn/', pos: 'noun', vi: 'dòng chữ / đường thẳng / hàng xếp / lời thoại', en: 'a row of text, a mark, a queue, or a spoken sentence' },
+  matter: {
+    ipa: '/ˈmæt.ər/',
+    pos: 'noun/verb',
+    vi: 'vấn đề / chuyện · quan trọng / có ý nghĩa',
+    en: 'a subject or issue; to be important',
+    senses: [
+      { pos: 'noun', meaningVi: 'vấn đề / chuyện (What\'s the matter?) / vật chất', meaningEn: 'an issue, situation, or physical substance' },
+      { pos: 'verb', meaningVi: 'quan trọng / đáng kể (It doesn\'t matter)', meaningEn: 'to be important or make a difference' },
+    ],
+  },
+  part: { ipa: '/pɑːrt/', pos: 'noun', vi: 'phần / bộ phận / vai trò', en: 'a piece, section, or role within a whole' },
+  play: {
+    ipa: '/pleɪ/',
+    pos: 'verb/noun',
+    vi: 'chơi / phát (âm thanh) / đóng vai · vở kịch',
+    en: 'to take part in a game, start audio, or perform; a stage drama',
+    senses: [
+      { pos: 'verb', meaningVi: 'chơi (thể thao, nhạc cụ) / phát âm thanh / đóng vai', meaningEn: 'to take part in a game, start audio, or perform' },
+      { pos: 'noun', meaningVi: 'vở kịch / trò chơi / lượt chơi', meaningEn: 'a dramatic work performed on stage, or playful activity' },
+    ],
+  },
+  rest: {
+    ipa: '/rest/',
+    pos: 'verb/noun',
+    vi: 'nghỉ ngơi · phần còn lại / giờ nghỉ',
+    en: 'to relax and recover; the remaining part or a break',
+    senses: [
+      { pos: 'verb', meaningVi: 'nghỉ ngơi / thư giãn / tựa lên', meaningEn: 'to pause work and recover energy' },
+      { pos: 'noun', meaningVi: 'phần còn lại (the rest of…) / giấc nghỉ', meaningEn: 'the remaining part, or a period of relaxation' },
+    ],
+  },
+  room: { ipa: '/ruːm/', pos: 'noun', vi: 'căn phòng / khoảng trống (chỗ)', en: 'an enclosed space in a building, or available space' },
+  sense: {
+    ipa: '/sens/',
+    pos: 'noun/verb',
+    vi: 'cảm giác / giác quan / ý nghĩa · cảm nhận được',
+    en: 'a feeling, faculty, or logical meaning; to perceive intuitively',
+    senses: [
+      { pos: 'noun', meaningVi: 'cảm giác / giác quan / ý nghĩa hợp lý (make sense)', meaningEn: 'a feeling, faculty, or practical meaning' },
+      { pos: 'verb', meaningVi: 'cảm nhận / nhận thấy (một cách trực giác)', meaningEn: 'to become aware of something intuitively' },
+    ],
+  },
+  show: {
+    ipa: '/ʃoʊ/',
+    pos: 'verb/noun',
+    vi: 'cho xem / thể hiện · chương trình / buổi diễn',
+    en: 'to display or demonstrate; a performance or broadcast',
+    senses: [
+      { pos: 'verb', meaningVi: 'cho xem / chỉ ra / thể hiện', meaningEn: 'to display, demonstrate, or make visible' },
+      { pos: 'noun', meaningVi: 'chương trình (TV) / buổi biểu diễn / triển lãm', meaningEn: 'a broadcast program, stage performance, or exhibition' },
+    ],
+  },
+  sign: {
+    ipa: '/saɪn/',
+    pos: 'noun/verb',
+    vi: 'biển báo / dấu hiệu · ký tên',
+    en: 'a notice or indicator; to write your signature',
+    senses: [
+      { pos: 'noun', meaningVi: 'biển báo / dấu hiệu / ký hiệu', meaningEn: 'a public notice, symbol, or indication' },
+      { pos: 'verb', meaningVi: 'ký tên / đăng ký (sign up, sign in)', meaningEn: 'to write your signature or register officially' },
+    ],
+  },
+  space: { ipa: '/speɪs/', pos: 'noun', vi: 'không gian / khoảng trống / vũ trụ', en: 'an open area, gap, or outer space' },
+  state: {
+    ipa: '/steɪt/',
+    pos: 'verb/noun',
+    vi: 'nêu rõ / trình bày · trạng thái / bang',
+    en: 'to express clearly in words; a condition or political region',
+    senses: [
+      { pos: 'verb', meaningVi: 'nêu rõ / trình bày / phát biểu chính thức', meaningEn: 'to express or declare clearly in speech or writing' },
+      { pos: 'noun', meaningVi: 'trạng thái / tình trạng / bang, tiểu bang, quốc gia', meaningEn: 'the condition someone/something is in; a nation or region' },
+    ],
+  },
+  turn: {
+    ipa: '/tɜːrn/',
+    pos: 'verb/noun',
+    vi: 'rẽ / xoay / biến thành · lượt (đến lượt)',
+    en: 'to change direction or state; your opportunity in sequence',
+    senses: [
+      { pos: 'verb', meaningVi: 'rẽ / quay / xoay / biến thành', meaningEn: 'to move in a new direction, rotate, or change state' },
+      { pos: 'noun', meaningVi: 'lượt (your turn) / khúc cua', meaningEn: 'your opportunity in sequence, or a bend in a road' },
+    ],
+  },
+  way: { ipa: '/weɪ/', pos: 'noun', vi: 'cách thức / con đường / lối đi', en: 'a method of doing something, or a path/direction' },
 };
 
 const memoryCache = new Map<string, WordLookupEntry>();
@@ -401,7 +988,7 @@ function hydrateCacheFromStorage() {
     const parsed = JSON.parse(raw) as Record<string, WordLookupEntry>;
     if (!parsed || typeof parsed !== 'object') return;
     for (const [k, v] of Object.entries(parsed)) {
-      if (v && typeof v.word === 'string') {
+      if (v && typeof v.word === 'string' && typeof v.ipa === 'string' && v.ipa.trim().length > 0) {
         memoryCache.set(k, v);
       }
     }
@@ -413,7 +1000,9 @@ function hydrateCacheFromStorage() {
 function persistCacheToStorage() {
   if (typeof window === 'undefined') return;
   try {
-    const entries = Array.from(memoryCache.entries()).slice(-MAX_CACHE_ENTRIES);
+    const entries = Array.from(memoryCache.entries())
+      .filter(([, v]) => Boolean(v.ipa && v.ipa.trim()))
+      .slice(-MAX_CACHE_ENTRIES);
     const obj: Record<string, WordLookupEntry> = {};
     for (const [k, v] of entries) {
       obj[k] = v;
@@ -422,6 +1011,35 @@ function persistCacheToStorage() {
   } catch {
     // ignore quota errors
   }
+}
+
+// Lazy curriculum-wide vocab index built from currently loaded stage chunks.
+// Automatically refreshes when additional stages are dynamically loaded.
+let curriculumIndexLessonCount = -1;
+const curriculumVocabIndex = new Map<string, WordLookupEntry>();
+
+function getCurriculumVocabIndex(): Map<string, WordLookupEntry> {
+  const lessons = getCachedAllLessons();
+  if (lessons.length === curriculumIndexLessonCount) {
+    return curriculumVocabIndex;
+  }
+  curriculumIndexLessonCount = lessons.length;
+  for (const lesson of lessons) {
+    for (const item of lesson.vocab || []) {
+      const key = normalizeLookupKey(item.word);
+      if (!key || !item.ipa || curriculumVocabIndex.has(key)) continue;
+      const posCode = resolveVocabPos(item);
+      curriculumVocabIndex.set(key, {
+        word: item.word,
+        ipa: item.ipa,
+        posCode,
+        partOfSpeech: VOCAB_POS_META[posCode].labelEn,
+        meaningVi: item.meaningVi || '',
+        source: 'lesson',
+      });
+    }
+  }
+  return curriculumVocabIndex;
 }
 
 export function normalizeLookupKey(raw: string): string {
@@ -434,41 +1052,7 @@ export function normalizeLookupKey(raw: string): string {
 }
 
 export function getLemmaCandidates(word: string): string[] {
-  const candidates: string[] = [];
-  if (word.includes(' ') || word.length < 3) return candidates;
-  if (word.endsWith("'s") && word.length > 3) {
-    candidates.push(word.slice(0, -2));
-  }
-  if (word.endsWith('ies') && word.length > 4) {
-    candidates.push(`${word.slice(0, -3)}y`);
-  }
-  if (word.endsWith('ied') && word.length > 4) {
-    candidates.push(`${word.slice(0, -3)}y`);
-  }
-  if (word.endsWith('ing') && word.length > 5) {
-    const stem = word.slice(0, -3);
-    candidates.push(stem);
-    candidates.push(`${stem}e`);
-    if (stem.length >= 2 && stem[stem.length - 1] === stem[stem.length - 2]) {
-      candidates.push(stem.slice(0, -1));
-    }
-  }
-  if (word.endsWith('ed') && word.length > 4) {
-    const stem = word.slice(0, -2);
-    candidates.push(stem);
-    candidates.push(`${stem}e`);
-    if (stem.length >= 2 && stem[stem.length - 1] === stem[stem.length - 2]) {
-      candidates.push(stem.slice(0, -1));
-    }
-  }
-  if (word.endsWith('es') && word.length > 4) {
-    candidates.push(word.slice(0, -2));
-    candidates.push(word.slice(0, -1));
-  }
-  if (word.endsWith('s') && !word.endsWith('ss') && word.length > 3) {
-    candidates.push(word.slice(0, -1));
-  }
-  return Array.from(new Set(candidates));
+  return getMorphologicalPlans(word, 8).map((p) => p.root);
 }
 
 export function buildLessonVocabMap(vocab: VocabItem[]): Map<string, WordLookupEntry> {
@@ -489,6 +1073,61 @@ export function buildLessonVocabMap(vocab: VocabItem[]): Map<string, WordLookupE
   return map;
 }
 
+const PURE_INFLECTION_SUFFIXES = new Set(['s', 'ed', 'ing']);
+
+interface BaseLookupMeta {
+  entry?: WordLookupEntry;
+}
+
+function makeBaseLookup(
+  lessonMap?: Map<string, WordLookupEntry>
+): (candidate: string) => { ipa: string; meta?: BaseLookupMeta } | null {
+  const currIndex = getCurriculumVocabIndex();
+  return (candidate: string) => {
+    const fromLesson = lessonMap?.get(candidate);
+    if (fromLesson?.ipa) {
+      return { ipa: fromLesson.ipa, meta: { entry: fromLesson } };
+    }
+    const fromBuiltIn = BUILTIN_DICT[candidate];
+    if (fromBuiltIn?.ipa) {
+      return {
+        ipa: fromBuiltIn.ipa,
+        meta: {
+          entry: {
+            word: candidate,
+            ipa: fromBuiltIn.ipa,
+            partOfSpeech: fromBuiltIn.pos,
+            posCode: mapStringPosToVocabPos(fromBuiltIn.pos) || undefined,
+            meaningVi: fromBuiltIn.vi,
+            meaningEn: fromBuiltIn.en,
+            senses: fromBuiltIn.senses,
+            source: 'builtin',
+          },
+        },
+      };
+    }
+    const fromCurr = currIndex.get(candidate);
+    if (fromCurr?.ipa) {
+      return { ipa: fromCurr.ipa, meta: { entry: fromCurr } };
+    }
+    const fromCore = CORE_IPA_LEXICON[candidate];
+    if (fromCore) {
+      return { ipa: fromCore };
+    }
+    return null;
+  };
+}
+
+function withHeteronyms(key: string, entry: WordLookupEntry): WordLookupEntry {
+  const pronunciations = getHeteronymPronunciations(key);
+  if (!pronunciations || pronunciations.length < 2) return entry;
+  return {
+    ...entry,
+    ipa: pronunciations[0].ipa,
+    pronunciations,
+  };
+}
+
 export function lookupWordInstant(
   rawWord: string,
   lessonMap?: Map<string, WordLookupEntry>
@@ -497,44 +1136,92 @@ export function lookupWordInstant(
   const key = normalizeLookupKey(rawWord);
   if (!key) return null;
 
-  // 1. Active lesson vocabulary (exact match or lemma match)
+  // 1. Exact active lesson vocabulary
   if (lessonMap) {
     const exactLesson = lessonMap.get(key);
-    if (exactLesson) return exactLesson;
-    for (const lemma of getLemmaCandidates(key)) {
-      const lemmaLesson = lessonMap.get(lemma);
-      if (lemmaLesson) return { ...lemmaLesson, word: rawWord.trim() };
-    }
+    if (exactLesson && exactLesson.ipa) return withHeteronyms(key, exactLesson);
   }
 
-  // 2. Cached API lookup
+  // 2. Cached API lookup (only trust cached entries that actually have an IPA)
   const cached = memoryCache.get(key);
-  if (cached) return cached;
+  if (cached && cached.ipa) return withHeteronyms(key, cached);
 
-  // 3. Built-in high-frequency English dictionary
+  // 3. Exact built-in dictionary entry
   const builtin = BUILTIN_DICT[key];
   if (builtin) {
-    return {
+    return withHeteronyms(key, {
       word: key,
       ipa: builtin.ipa,
       partOfSpeech: builtin.pos,
+      posCode: mapStringPosToVocabPos(builtin.pos) || undefined,
       meaningVi: builtin.vi,
       meaningEn: builtin.en,
+      senses: builtin.senses,
       source: 'builtin',
+    });
+  }
+
+  // 4. Exact curriculum-wide vocab entry (from any loaded stage)
+  const currIndex = getCurriculumVocabIndex();
+  const exactCurr = currIndex.get(key);
+  if (exactCurr && exactCurr.ipa) {
+    return withHeteronyms(key, { ...exactCurr, word: rawWord.trim() });
+  }
+
+  // 5. Verified heteronym entry (guarantees 2 pronunciations + meanings even if not in BUILTIN_DICT)
+  const heteronyms = getHeteronymPronunciations(key);
+  if (heteronyms && heteronyms.length >= 2) {
+    return {
+      word: key,
+      ipa: heteronyms[0].ipa,
+      partOfSpeech: heteronyms.map((h) => h.pos).join(' / '),
+      meaningVi: heteronyms[0].vi,
+      meaningEn: heteronyms[0].en,
+      source: 'builtin',
+      pronunciations: heteronyms,
     };
   }
-  for (const lemma of getLemmaCandidates(key)) {
-    const lemmaBuilt = BUILTIN_DICT[lemma];
-    if (lemmaBuilt) {
+
+  // 6. Morphological & phonological resolution across lesson vocab + built-in +
+  //    curriculum vocab + curated core lexicon (handles -s/-es/-ies/'s, -ed/-ied,
+  //    -ing, -er/-est, prefixes, derivational suffixes, chained affixes, & hyphens)
+  const baseLookup = makeBaseLookup(lessonMap);
+  const morph = resolveMorphologicalIpa<BaseLookupMeta>(key, baseLookup);
+  if (morph && morph.ipa) {
+    const baseEntry = morph.baseMeta?.entry;
+    const isPureInflection =
+      morph.steps.length > 0 &&
+      morph.steps.every((s) => s.kind === 'suffix' && PURE_INFLECTION_SUFFIXES.has(s.suffix));
+
+    // Inherit base meanings only for exact hits or pure inflections (-s, -ed, -ing);
+    // for derivational prefixes/suffixes (un-, dis-, re-, -less, -ly, etc.) keep our
+    // accurate IPA immediately and let lookupWordAsync fetch the exact derived meaning.
+    if (baseEntry && (morph.steps.length === 0 || isPureInflection)) {
+      const isVerbStep = morph.steps.some(
+        (s) => s.kind === 'suffix' && (s.suffix === 'ing' || s.suffix === 'ed')
+      );
+      const verbSense = isVerbStep
+        ? baseEntry.senses?.find((s) => s.pos === 'verb')
+        : undefined;
       return {
         word: key,
-        ipa: lemmaBuilt.ipa,
-        partOfSpeech: lemmaBuilt.pos,
-        meaningVi: lemmaBuilt.vi,
-        meaningEn: lemmaBuilt.en,
-        source: 'builtin',
+        ipa: morph.ipa,
+        posCode: isVerbStep ? 'v' : baseEntry.posCode,
+        partOfSpeech: isVerbStep ? 'verb' : baseEntry.partOfSpeech,
+        meaningVi: verbSense?.meaningVi || baseEntry.meaningVi,
+        meaningEn: verbSense?.meaningEn || baseEntry.meaningEn,
+        senses: isVerbStep && verbSense ? [verbSense] : baseEntry.senses,
+        source: baseEntry.source,
+        ipaDerived: !morph.exact,
       };
     }
+
+    return {
+      word: key,
+      ipa: morph.ipa,
+      source: 'builtin',
+      ipaDerived: !morph.exact,
+    };
   }
 
   return null;
@@ -545,8 +1232,7 @@ export async function lookupWordAsync(
   lessonMap?: Map<string, WordLookupEntry>
 ): Promise<WordLookupEntry | null> {
   const instant = lookupWordInstant(rawWord, lessonMap);
-  // If lesson entry lacks English gloss, enrich via API in background only when needed;
-  // if we already have ipa + meaningEn + meaningVi, return immediately.
+  // If we already have exact/verified IPA + both VI and EN glosses, return immediately.
   if (instant && instant.ipa && instant.meaningVi && instant.meaningEn) {
     return instant;
   }
@@ -564,22 +1250,56 @@ export async function lookupWordAsync(
       const data = (await resp.json()) as {
         word?: string;
         ipa?: string;
+        ipaExact?: boolean;
         partOfSpeech?: string;
         meaningEn?: string;
         meaningVi?: string;
+        senses?: WordSense[];
       };
 
-      const merged: WordLookupEntry = {
+      // Prefer exact curated IPA from our instant engine; if our instant IPA was
+      // rule-derived and the API returned an exact dictionary IPA for this exact word,
+      // prefer the dictionary's exact IPA. Always fall back to whichever is non-empty.
+      const resolvedIpa =
+        instant?.ipa && !instant.ipaDerived
+          ? instant.ipa
+          : data.ipa && data.ipaExact
+            ? data.ipa
+            : instant?.ipa || data.ipa || '';
+
+      const cleanedApiSenses = Array.isArray(data.senses)
+        ? data.senses
+            .map((s) => ({
+              pos: s.pos,
+              meaningVi: sanitizeGloss(s.meaningVi),
+              meaningEn: sanitizeGloss(s.meaningEn),
+            }))
+            .filter((s) => s.pos && (s.meaningVi || s.meaningEn))
+        : undefined;
+
+      const resolvedPos = instant?.partOfSpeech || data.partOfSpeech || cleanedApiSenses?.[0]?.pos;
+      const resolvedPosCode =
+        instant?.posCode || mapStringPosToVocabPos(resolvedPos) || undefined;
+
+      const merged: WordLookupEntry = withHeteronyms(key, {
         word: instant?.word || data.word || key,
-        ipa: instant?.ipa || data.ipa || '',
-        posCode: instant?.posCode,
-        partOfSpeech: instant?.partOfSpeech || data.partOfSpeech || undefined,
+        ipa: resolvedIpa,
+        posCode: resolvedPosCode,
+        partOfSpeech: resolvedPos || undefined,
         meaningVi: sanitizeGloss(instant?.meaningVi || data.meaningVi),
         meaningEn: sanitizeGloss(data.meaningEn || instant?.meaningEn),
+        senses:
+          instant?.senses && instant.senses.length > 0
+            ? instant.senses
+            : cleanedApiSenses && cleanedApiSenses.length > 0
+              ? cleanedApiSenses
+              : undefined,
         source: instant?.source || 'api',
-      };
+      });
 
-      if (merged.ipa || merged.meaningVi || merged.meaningEn) {
+      // Only persist entries that have a valid IPA so transient API timeouts never
+      // leave a word permanently missing IPA in localStorage.
+      if (merged.ipa) {
         memoryCache.set(key, merged);
         persistCacheToStorage();
       }
@@ -594,3 +1314,4 @@ export async function lookupWordAsync(
   inFlight.set(key, promise);
   return promise;
 }
+

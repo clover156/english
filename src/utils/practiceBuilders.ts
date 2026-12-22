@@ -39,7 +39,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/hello.jpg',
     labelEn: 'Meeting Someone New',
     labelVi: 'Gặp gỡ & làm quen',
-    keywords: ['hello', 'nice to meet', 'introduce', 'introduction', 'greet', 'greeting', 'welcome', 'stranger', 'first time', 'small talk', 'handshake', 'làm quen', 'chào hỏi', 'giới thiệu'],
+    keywords: ['hello', 'nice to meet', 'introduce', 'introduction', 'greet', 'greeting', 'stranger', 'first time', 'first day here', 'small talk', 'handshake', 'làm quen', 'chào hỏi', 'giới thiệu'],
     contrastKey: 'cafe',
   },
   {
@@ -47,15 +47,15 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/cafe.jpg',
     labelEn: 'Coffee Shop & Catching Up',
     labelVi: 'Quán cà phê & trò chuyện',
-    keywords: ['coffee', 'iced coffee', 'latte', 'cappuccino', 'espresso', 'tea', 'milk tea', 'cafe', 'café', 'coffee shop', 'barista', 'pastry', 'croissant', 'catch up', 'cup of coffee', 'cup of tea', 'smoothie', 'cà phê', 'trò chuyện', 'hẹn bạn'],
+    keywords: ['coffee', 'iced coffee', 'latte', 'cappuccino', 'espresso', 'tea', 'milk tea', 'cafe', 'cafes', 'café', 'cafés', 'coffee shop', 'barista', 'pastry', 'pastries', 'croissant', 'catch up', 'cup of coffee', 'cup of tea', 'smoothie', 'cà phê', 'trò chuyện', 'hẹn bạn'],
     contrastKey: 'office',
   },
   {
     key: 'food',
-    src: '/assets/lessons/food.jpg',
+    src: '/assets/lessons/food.jpg?v=2',
     labelEn: 'Dining Out & Ordering Meals',
     labelVi: 'Nhà hàng & ăn uống',
-    keywords: ['food', 'eat', 'lunch', 'dinner', 'breakfast', 'menu', 'order', 'restaurant', 'cook', 'cooked', 'cooking', 'meal', 'taste', 'dish', 'reservation', 'allergic', 'recipe', 'soup', 'salad', 'noodles', 'rice', 'pizza', 'burger', 'chicken', 'waiter', 'hungry', 'delicious', 'bakery', 'bread', 'cake', 'ăn uống', 'nhà hàng', 'đặt bàn', 'món ăn'],
+    keywords: ['food', 'eat', 'lunch', 'dinner', 'breakfast', 'menu', 'ready to order', 'order some', 'order food', 'restaurant', 'cook', 'cooked', 'cooking', 'meal', 'meals', 'taste', 'tasty', 'dish', 'reservation', 'allergic', 'recipe', 'soup', 'salad', 'noodles', 'rice', 'pizza', 'burger', 'chicken', 'waiter', 'hungry', 'delicious', 'bakery', 'bread', 'cake', 'chef', 'grilled', 'table for', 'ăn uống', 'nhà hàng', 'đặt bàn', 'món ăn'],
     contrastKey: 'cafe',
   },
   {
@@ -63,7 +63,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/routine.jpg',
     labelEn: 'Daily Routine & Schedule',
     labelVi: 'Nhịp sinh hoạt hằng ngày',
-    keywords: ['morning', 'wake up', 'woke up', 'brush my teeth', 'routine', 'schedule', 'habit', 'daily life', 'daily routine', 'commute', 'alarm', 'time management', 'every morning', 'đời sống', 'hằng ngày', 'sinh hoạt', 'lịch trình'],
+    keywords: ['every morning', 'in the morning', 'morning routine', 'wake up', 'woke up', 'get up', 'brush my teeth', 'routine', 'daily schedule', 'weekly schedule', 'habit', 'daily life', 'daily routine', 'commute', 'alarm', 'time management', 'đời sống', 'hằng ngày', 'sinh hoạt', 'lịch trình'],
     contrastKey: 'hobbies',
   },
   {
@@ -71,7 +71,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/shopping.jpg',
     labelEn: 'Shopping & Store',
     labelVi: 'Mua sắm & cửa hàng',
-    keywords: ['buy', 'bought', 'shopping', 'shop', 'price', 'discount', 'store', 'market', 'size', 'receipt', 'refund', 'groceries', 'supermarket', 'clothes', 'jacket', 'shirt', 'shoes', 'dress', 'mall', 'cashier', 'fitting room', 'gift', 'sale', 'checkout', 'mua sắm', 'giá cả', 'siêu thị'],
+    keywords: ['buy', 'bought', 'shopping', 'shop', 'price', 'discount', 'percent off', 'return policy', 'store', 'supermarket', 'night market', 'flea market', 'grocery', 'groceries', 'size', 'receipt', 'refund', 'clothes', 'jacket', 'shirt', 'shoes', 'dress', 'mall', 'cashier', 'fitting room', 'gift', 'on sale', 'checkout', 'mua sắm', 'giá cả', 'siêu thị'],
     contrastKey: 'finance',
   },
   {
@@ -79,7 +79,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/finance.jpg',
     labelEn: 'Budgeting & Personal Finance',
     labelVi: 'Tài chính & quản lý ngân sách',
-    keywords: ['budget', 'salary', 'bank', 'banking', 'savings', 'invest', 'investment', 'invoice', 'tax', 'expense', 'cost', 'cash', 'credit card', 'spend', 'money', 'bill', 'utility', 'compensation', 'economy', 'ngân sách', 'tài chính', 'tiết kiệm', 'lương', 'hóa đơn'],
+    keywords: ['budget', 'salary', 'bank', 'banking', 'savings', 'save money', 'invest', 'investment', 'invoice', 'tax', 'expense', 'expenses', 'cash', 'credit card', 'money', 'bill', 'utility', 'compensation', 'economy', 'financial', 'ngân sách', 'tài chính', 'tiết kiệm', 'lương', 'hóa đơn'],
     contrastKey: 'shopping',
   },
   {
@@ -87,7 +87,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/airport.jpg',
     labelEn: 'Airport & International Travel',
     labelVi: 'Sân bay & chuyến bay',
-    keywords: ['airport', 'flight', 'boarding', 'boarding pass', 'gate', 'passport', 'luggage', 'suitcase', 'check-in', 'baggage', 'airline', 'customs', 'departure', 'arrival', 'rebook', 'connecting flight', 'airplane', 'plane', 'sân bay', 'chuyến bay', 'hành lý', 'hộ chiếu'],
+    keywords: ['airport', 'flight', 'boarding', 'boarding pass', 'airport gate', 'gate', 'passport', 'luggage', 'suitcase', 'check-in', 'baggage', 'airline', 'customs', 'departure', 'arrival', 'rebook', 'connecting flight', 'airplane', 'plane', 'sân bay', 'chuyến bay', 'hành lý', 'hộ chiếu'],
     contrastKey: 'directions',
   },
   {
@@ -95,7 +95,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/directions.jpg',
     labelEn: 'City Streets & Getting Around',
     labelVi: 'Đi lại & khám phá phố phường',
-    keywords: ['street', 'bus', 'train', 'hotel', 'map', 'turn left', 'turn right', 'directions', 'station', 'travel', 'trip', 'traffic', 'route', 'subway', 'metro', 'sightseeing', 'taxi', 'bicycle', 'crosswalk', 'bridge', 'museum', 'downtown', 'district', 'avenue', 'du lịch', 'đi lại', 'chỉ đường', 'khách sạn'],
+    keywords: ['street', 'bus', 'train', 'hotel', 'map', 'turn left', 'turn right', 'how do i get to', 'directions', 'station', 'travel', 'trip', 'traffic', 'route', 'subway', 'metro', 'sightseeing', 'taxi', 'bicycle', 'crosswalk', 'the bridge', 'museum', 'downtown', 'district', 'avenue', 'du lịch', 'đi lại', 'chỉ đường', 'khách sạn'],
     contrastKey: 'airport',
   },
   {
@@ -103,7 +103,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/health.jpg',
     labelEn: 'Health & Clinic Visit',
     labelVi: 'Sức khỏe & khám bệnh',
-    keywords: ['doctor', 'clinic', 'hospital', 'dentist', 'nurse', 'health', 'healthy', 'sick', 'fever', 'headache', 'cough', 'sore throat', 'medicine', 'pharmacy', 'symptom', 'checkup', 'exercise', 'stress', 'mental health', 'vitamin', 'prescription', 'sức khỏe', 'bác sĩ', 'khám bệnh', 'thuốc'],
+    keywords: ['doctor', 'clinic', 'hospital', 'dentist', 'nurse', 'health', 'healthy', 'sick', 'fever', 'headache', 'cough', 'sore throat', 'medicine', 'pharmacy', 'symptom', 'symptoms', 'checkup', 'exercise', 'mental health', 'vitamin', 'prescription', 'sức khỏe', 'bác sĩ', 'khám bệnh', 'thuốc'],
     contrastKey: 'routine',
   },
   {
@@ -111,7 +111,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/past.jpg',
     labelEn: 'Past Stories & Reflections',
     labelVi: 'Kỷ niệm & trải nghiệm đã qua',
-    keywords: ['memory', 'memories', 'childhood', 'photo album', 'old photos', 'nostalgia', 'years ago', 'used to', 'history', 'remember when', 'looking back', 'kỷ niệm', 'quá khứ', 'hồi nhỏ'],
+    keywords: ['memory', 'memories', 'childhood', 'photo album', 'photo albums', 'old photos', 'nostalgia', 'nostalgic', 'years ago', 'used to', 'history', 'remember when', 'looking back', 'kỷ niệm', 'quá khứ', 'hồi nhỏ'],
     contrastKey: 'milestone',
   },
   {
@@ -119,7 +119,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/office.jpg',
     labelEn: 'Office Desk & Computer Work',
     labelVi: 'Bàn làm việc & công sở',
-    keywords: ['office', 'laptop', 'computer', 'email', 'deadline', 'project', 'task', 'report', 'client', 'remote work', 'desk', 'document', 'draft', 'policy', 'memo', 'proposal', 'async', 'workplace', 'coworker', 'colleague', 'worked', 'working', 'overtime', 'báo cáo', 'văn phòng', 'công sở'],
+    keywords: ['office', 'laptop', 'computer', 'email', 'emails', 'deadline', 'project', 'task', 'report', 'client', 'remote work', 'desk', 'document', 'draft', 'memo', 'proposal', 'async', 'workplace', 'coworker', 'colleague', 'overtime', 'spreadsheet', 'spreadsheets', 'báo cáo', 'văn phòng', 'công sở'],
     contrastKey: 'meeting',
   },
   {
@@ -127,7 +127,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/phone.jpg',
     labelEn: 'Phone & Video Calls',
     labelVi: 'Gọi điện & trao đổi từ xa',
-    keywords: ['phone call', 'call', 'called', 'calling', 'phone', 'message', 'texted', 'zoom', 'video call', 'voicemail', 'signal', 'mute', 'ring', 'hotline', 'gọi điện', 'tin nhắn'],
+    keywords: ['phone call', 'call you', 'call back', 'called', 'calling', 'phone', 'message', 'texted', 'zoom', 'video call', 'video calls', 'voicemail', 'phone signal', 'lost signal', 'mute', 'ring', 'hotline', 'gọi điện', 'tin nhắn'],
     contrastKey: 'meeting',
   },
   {
@@ -135,7 +135,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/meeting.jpg',
     labelEn: 'Meeting Room & Team Talk',
     labelVi: 'Phòng họp & thảo luận nhóm',
-    keywords: ['meeting', 'team', 'agenda', 'discuss', 'discussion', 'agree', 'disagree', 'opinion', 'stakeholder', 'align', 'decision', 'assumption', 'blind spot', 'feedback', 'sync', 'negotiate', 'debate', 'consensus', 'cuộc họp', 'thảo luận', 'tranh luận'],
+    keywords: ['meeting', 'meetings', 'agenda', 'discuss', 'discussion', 'stakeholder', 'stakeholders', 'align', 'blind spot', 'sync', 'negotiate', 'debate', 'consensus', 'team meeting', 'group discussion', 'cuộc họp', 'thảo luận', 'tranh luận'],
     contrastKey: 'office',
   },
   {
@@ -143,15 +143,15 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/interview.jpg',
     labelEn: 'Job Interview & Career Talk',
     labelVi: 'Phỏng vấn & phát triển sự nghiệp',
-    keywords: ['interview', 'resume', 'cv', 'hire', 'hiring', 'candidate', 'recruiter', 'career', 'promotion', 'job', 'apply', 'strength', 'weakness', 'leadership', 'phỏng vấn', 'xin việc', 'sự nghiệp', 'thăng tiến'],
+    keywords: ['interview', 'resume', 'cv', 'hire', 'hiring', 'candidate', 'recruiter', 'career', 'promotion', 'job interview', 'job offer', 'apply for', 'applied for', 'phỏng vấn', 'xin việc', 'sự nghiệp', 'thăng tiến'],
     contrastKey: 'meeting',
   },
   {
     key: 'fix',
-    src: '/assets/lessons/fix.jpg',
+    src: '/assets/lessons/fix.jpg?v=2',
     labelEn: 'Handling an Unexpected Issue',
     labelVi: 'Xử lý sự cố phát sinh',
-    keywords: ['problem', 'issue', 'fix', 'bug', 'broken', 'delay', 'delayed', 'mistake', 'error', 'risk', 'solution', 'complaint', 'apologize', 'repair', 'urgent', 'backup', 'bottleneck', 'emergency', 'emergencies', 'unexpected', 'troubleshoot', 'sự cố', 'khẩn cấp', 'phàn nàn', 'bất ngờ'],
+    keywords: ['small problem', 'a problem', 'the problem', 'technical issue', 'issue', 'fix', 'bug', 'broken', 'printer', 'delay', 'delayed', 'mistake', 'error', 'solution', 'complaint', 'apologize', 'repair', 'urgent', 'backup', 'bottleneck', 'emergency', 'emergencies', 'unexpected', 'troubleshoot', 'sự cố', 'khẩn cấp', 'phàn nàn', 'bất ngờ'],
     contrastKey: 'directions',
   },
   {
@@ -167,15 +167,15 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/home.jpg',
     labelEn: 'Home & Living Space',
     labelVi: 'Nhà cửa & không gian sống',
-    keywords: ['home', 'at home', 'stay home', 'stayed home', 'house', 'apartment', 'studio', 'flat', 'room', 'rent', 'neighbor', 'neighborhood', 'furniture', 'sofa', 'couch', 'bed', 'bedroom', 'living room', 'kitchen', 'balcony', 'lamp', 'curtain', 'paintings', 'watched tv', 'housing', 'nhà cửa', 'căn hộ', 'chỗ ở'],
+    keywords: ['home', 'at home', 'stay home', 'stayed home', 'house', 'apartment', 'studio', 'rent', 'neighbor', 'neighborhood', 'furniture', 'sofa', 'couch', 'bed', 'bedroom', 'living room', 'kitchen', 'balcony', 'lamp', 'curtain', 'paintings', 'watched tv', 'housing', 'nhà cửa', 'căn hộ', 'chỗ ở'],
     contrastKey: 'directions',
   },
   {
     key: 'skills',
-    src: '/assets/lessons/skills.jpg',
+    src: '/assets/lessons/skills.jpg?v=2',
     labelEn: 'Learning, Study & Research',
     labelVi: 'Học tập, nghiên cứu & kỹ năng',
-    keywords: ['learn', 'study', 'studying', 'skill', 'course', 'practice', 'book', 'read', 'reading', 'research', 'training', 'mentor', 'academic', 'evidence', 'university', 'exam', 'class', 'teacher', 'student', 'homework', 'library', 'notebook', 'english', 'học thuật', 'học tập', 'kỹ năng', 'nghiên cứu'],
+    keywords: ['learn', 'learning', 'study', 'studying', 'skill', 'skills', 'course', 'book', 'books', 'reading books', 'research', 'training', 'mentor', 'academic', 'university', 'exam', 'class', 'teacher', 'student', 'homework', 'library', 'notebook', 'textbook', 'study english', 'learn english', 'học thuật', 'học tập', 'kỹ năng', 'nghiên cứu'],
     contrastKey: 'interview',
   },
   {
@@ -183,7 +183,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/hobbies.jpg',
     labelEn: 'Free Time & Weekend Park',
     labelVi: 'Thư giãn & sở thích cuối tuần',
-    keywords: ['hobby', 'hobbies', 'music', 'movie', 'cinema', 'sport', 'gym', 'weekend', 'relax', 'art', 'photo', 'game', 'guitar', 'park', 'picnic', 'jogging', 'swimming', 'soccer', 'yoga', 'concert', 'garden', 'beach', 'sở thích', 'giải trí', 'cuối tuần'],
+    keywords: ['hobby', 'hobbies', 'free time', 'music', 'movie', 'cinema', 'sport', 'gym', 'weekend', 'weekends', 'relax', 'art', 'guitar', 'park', 'picnic', 'jogging', 'swimming', 'soccer', 'yoga', 'concert', 'garden', 'beach', 'sở thích', 'giải trí', 'cuối tuần'],
     contrastKey: 'routine',
   },
   {
@@ -191,7 +191,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/live.jpg',
     labelEn: 'Speaking & Presenting Live',
     labelVi: 'Trình bày & thuyết trình trước nhóm',
-    keywords: ['present', 'presentation', 'pitch', 'audience', 'stage', 'slide', 'storytelling', 'demo', 'podcast', 'media', 'publish', 'creator', 'public speaking', 'keynote', 'thuyết trình', 'trình bày'],
+    keywords: ['presentation', 'pitch', 'audience', 'stage', 'slide', 'slides', 'storytelling', 'demo', 'podcast', 'public speaking', 'keynote', 'thuyết trình', 'trình bày'],
     contrastKey: 'phone',
   },
   {
@@ -199,15 +199,15 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/weather.jpg',
     labelEn: 'Weather & Outdoor Plans',
     labelVi: 'Thời tiết & hoạt động ngoài trời',
-    keywords: ['weather', 'rain', 'raining', 'sunny', 'cold', 'hot', 'wind', 'windy', 'snow', 'cloudy', 'humid', 'forecast', 'season', 'climate', 'environment', 'outdoor', 'umbrella', 'storm', 'nature', 'thời tiết', 'khí hậu', 'môi trường'],
+    keywords: ['weather', 'rain', 'raining', 'rainy', 'pouring', 'sunny', 'cold weather', 'hot weather', 'freezing', 'windy', 'snow', 'snowing', 'cloudy', 'humid', 'forecast', 'season', 'climate', 'environment', 'outdoor', 'umbrella', 'storm', 'nature', 'thời tiết', 'khí hậu', 'môi trường'],
     contrastKey: 'hobbies',
   },
   {
     key: 'milestone',
-    src: '/assets/lessons/milestone.jpg',
+    src: '/assets/lessons/milestone.jpg?v=2',
     labelEn: 'Goals & Future Plans',
     labelVi: 'Mục tiêu & kế hoạch',
-    keywords: ['goal', 'goals', 'plan', 'future', 'milestone', 'progress', 'achieve', 'success', 'vision', 'strategy', 'long-term', 'growth', 'priority', 'mục tiêu', 'kế hoạch', 'chiến lược'],
+    keywords: ['goal', 'goals', 'study plan', 'action plan', 'future plan', 'future plans', 'milestone', 'milestones', 'roadmap', 'progress', 'achieve', 'vision', 'strategy', 'long-term goal', 'career goal', 'mục tiêu', 'kế hoạch', 'chiến lược'],
     contrastKey: 'past',
   },
 ];
@@ -1487,7 +1487,7 @@ const CURATED_L1_SCENE_CLIPS: Record<SceneAsset['key'], { simple: string; natura
   },
   health: {
     simple: 'I have a fever and a headache, so I am visiting the doctor at the clinic.',
-    natural: 'The doctor checked my symptoms at the clinic and told me to take this medicine after meals.',
+    natural: 'The doctor checked my symptoms at the clinic and prescribed medicine to take twice a day.',
   },
   past: {
     simple: 'Look at these old photos from my childhood; they bring back warm memories.',
@@ -1502,20 +1502,20 @@ const CURATED_L1_SCENE_CLIPS: Record<SceneAsset['key'], { simple: string; natura
     natural: 'Sorry, your voice is breaking up on this video call — let me ring your phone directly.',
   },
   meeting: {
-    simple: 'Our team is having a meeting to share ideas and make a decision.',
-    natural: 'Let us walk through the meeting agenda together so all stakeholders align on the decision.',
+    simple: 'Our team is having a meeting to discuss the agenda and align on next steps.',
+    natural: 'Let us walk through the meeting agenda together so all stakeholders reach consensus.',
   },
   interview: {
-    simple: 'Thank you for coming to the job interview today; please tell me about your experience.',
-    natural: 'The recruiter reviewed my resume carefully and asked about my biggest career strength.',
+    simple: 'Thank you for coming to the job interview today; please tell me about your resume.',
+    natural: 'The recruiter reviewed my resume carefully and asked about my career goals.',
   },
   fix: {
     simple: 'We have a small problem with the broken printer, so let us fix it quickly.',
-    natural: 'An unexpected technical issue delayed the delivery, so we activated our backup solution.',
+    natural: 'An unexpected technical issue jammed the office printer, so we followed the troubleshooting guide.',
   },
   family: {
-    simple: 'On Sunday, I had a warm dinner with my parents, sister, and brother.',
-    natural: 'My whole family gathered for my grandmother’s birthday dinner and shared lots of laughs.',
+    simple: 'On Sunday, I visited my parents, sister, and brother for a warm family gathering.',
+    natural: 'My whole family gathered for my grandmother’s birthday celebration and shared lots of laughs.',
   },
   home: {
     simple: 'My apartment has a bright living room, a comfortable sofa, and a sunny balcony.',
@@ -1523,11 +1523,11 @@ const CURATED_L1_SCENE_CLIPS: Record<SceneAsset['key'], { simple: string; natura
   },
   skills: {
     simple: 'I study English at the library and write new words in my notebook.',
-    natural: 'I signed up for an online course and spend an hour studying research notes every evening.',
+    natural: 'I signed up for an online course and spend an hour studying research notes at the library.',
   },
   hobbies: {
     simple: 'On the weekend, I like to relax in the park and listen to music.',
-    natural: 'Whenever the weather is nice, I spend my free time jogging in the park or playing guitar.',
+    natural: 'On warm weekends, I spend my free time playing guitar or relaxing on a picnic blanket in the park.',
   },
   live: {
     simple: 'She is standing on stage to give a short presentation to the audience.',
@@ -1535,11 +1535,11 @@ const CURATED_L1_SCENE_CLIPS: Record<SceneAsset['key'], { simple: string; natura
   },
   weather: {
     simple: 'It is raining heavily outside today, so please remember to take an umbrella.',
-    natural: 'The weather forecast predicts a sudden storm this afternoon, so we should move our outdoor plans.',
+    natural: 'The weather forecast predicts a sudden storm this afternoon, so bring an umbrella outdoors.',
   },
   milestone: {
     simple: 'My main goal this year is to follow my study plan and track my progress.',
-    natural: 'Setting clear quarterly milestones helps us measure our long-term growth and stay on strategy.',
+    natural: 'Setting clear yearly milestones helps us track our long-term progress and stay on strategy.',
   },
 };
 
@@ -1584,18 +1584,19 @@ export function buildPhotoListening(lesson: LessonDay): PhotoListeningItem[] {
     }
   }
 
-  // PASS 1: Strictly analyze every clip on its OWN words (zero title fallback, zero unrelated scenes)
+  // PASS 1: Strictly analyze every clip on its OWN words (zero title fallback, zero unrelated/tied scenes)
   const analyzed: AnalyzedL1Candidate[] = uniqueSources.map((s) => {
     const factKind = detectFactVisualKind(s.text);
     const ranked = rankScenesForText(s.text, '');
     const matched = ranked.filter((r) => r.score >= 2);
     const matchedKeys = new Set<SceneAsset['key']>(matched.map((m) => m.scene.key));
+    const isTied = matched.length > 1 && matched[0].score === matched[1].score;
     return {
       text: s.text,
       speaker: s.speaker,
       factKind,
-      topScene: matched[0]?.scene ?? null,
-      topScore: matched[0]?.score ?? 0,
+      topScene: !isTied ? (matched[0]?.scene ?? null) : null,
+      topScore: !isTied ? (matched[0]?.score ?? 0) : 0,
       matchedSceneKeys: matchedKeys,
     };
   });
@@ -2122,8 +2123,8 @@ const DOMAIN_PACKS: Record<SceneAsset['key'], DomainSpeakingPack> = {
     s3ScenarioEn: 'A new teammate is joining next Monday. You and Linh want to plan a simple welcome activity so everyone feels comfortable.',
     s3ScenarioVi: 'Thứ Hai tới có thành viên mới vào nhóm. Bạn và Linh cùng chọn một hoạt động chào đón nhẹ nhàng để mọi người dễ làm quen.',
     s3Options: [
-      { id: 'a', titleEn: 'Morning coffee chat', titleVi: 'Uống cà phê sáng 20 phút', proEn: 'Relaxed, low pressure', conEn: 'Short if people have early calls', sceneSrc: '/assets/lessons/food.jpg' },
-      { id: 'b', titleEn: 'Casual team lunch', titleVi: 'Ăn trưa thân mật cùng nhóm', proEn: 'Plenty of time to talk', conEn: 'Harder to match diets & schedules', sceneSrc: '/assets/lessons/family.jpg' },
+      { id: 'a', titleEn: 'Morning coffee chat', titleVi: 'Uống cà phê sáng 20 phút', proEn: 'Relaxed, low pressure', conEn: 'Short if people have early calls', sceneSrc: '/assets/lessons/cafe.jpg' },
+      { id: 'b', titleEn: 'Casual team lunch', titleVi: 'Ăn trưa thân mật cùng nhóm', proEn: 'Plenty of time to talk', conEn: 'Harder to match diets & schedules', sceneSrc: '/assets/lessons/food.jpg?v=2' },
       { id: 'c', titleEn: 'Quick 1-on-1 buddy intro', titleVi: 'Ghép 1 người hướng dẫn 1–1', proEn: 'Very practical on day one', conEn: 'Only meets one person at first', sceneSrc: '/assets/lessons/hello.jpg' },
     ],
     s3Turns: [
@@ -2154,9 +2155,9 @@ const DOMAIN_PACKS: Record<SceneAsset['key'], DomainSpeakingPack> = {
     s3ScenarioEn: 'You and Linh are choosing where to meet for dinner with two visiting friends tonight. Compare the 3 options and pick one.',
     s3ScenarioVi: 'Tối nay bạn và Linh hẹn ăn tối với hai người bạn ở xa mới tới. Cùng cân nhắc 3 lựa chọn dưới đây rồi chốt 1 chỗ nhé.',
     s3Options: [
-      { id: 'a', titleEn: 'Local street-food spot', titleVi: 'Quán đặc sản địa phương', proEn: 'Authentic flavors, affordable', conEn: 'Can be noisy and crowded', sceneSrc: '/assets/lessons/food.jpg' },
-      { id: 'b', titleEn: 'Quiet neighborhood bistro', titleVi: 'Quán nhỏ yên tĩnh dễ trò chuyện', proEn: 'Easy to talk for hours', conEn: 'Higher bill per person', sceneSrc: '/assets/lessons/home.jpg' },
-      { id: 'c', titleEn: 'Cook & host at home', titleVi: 'Mua đồ về nhà tự nấu', proEn: 'Warm, relaxed, no rush', conEn: 'Needs prep and cleanup', sceneSrc: '/assets/lessons/shopping.jpg' },
+      { id: 'a', titleEn: 'Local street-food spot', titleVi: 'Quán đặc sản địa phương', proEn: 'Authentic flavors, affordable', conEn: 'Can be noisy and crowded', sceneSrc: '/assets/lessons/food.jpg?v=2' },
+      { id: 'b', titleEn: 'Quiet neighborhood bistro', titleVi: 'Quán nhỏ yên tĩnh dễ trò chuyện', proEn: 'Easy to talk for hours', conEn: 'Higher bill per person', sceneSrc: '/assets/lessons/cafe.jpg' },
+      { id: 'c', titleEn: 'Cook & host at home', titleVi: 'Mua đồ về nhà tự nấu', proEn: 'Warm, relaxed, no rush', conEn: 'Needs prep and cleanup', sceneSrc: '/assets/lessons/family.jpg' },
     ],
     s3Turns: [
       { partnerAudioEn: 'Our friends get in at six. Out of these three dinner ideas, which one sounds best to you?', partnerVi: 'Sáu giờ hai bạn tới nơi rồi. Trong 3 chỗ ăn tối này bạn thấy chỗ nào hợp nhất?', yourGoalEn: 'Recommend one option and give a clear reason.', yourGoalVi: 'Chọn 1 phương án và nêu lý do rõ ràng.', frameEn: 'I’d go for … because …' },
@@ -2220,7 +2221,7 @@ const DOMAIN_PACKS: Record<SceneAsset['key'], DomainSpeakingPack> = {
     s3Options: [
       { id: 'a', titleEn: 'Reliable mid-range gear', titleVi: 'Dòng tầm trung bền, dễ thay thế', proEn: 'Fits budget cleanly, solid warranty', conEn: 'Average noise cancellation', sceneSrc: '/assets/lessons/shopping.jpg' },
       { id: 'b', titleEn: 'Flagship premium model', titleVi: 'Dòng cao cấp dùng lâu dài', proEn: 'Great audio & comfort all day', conEn: 'Uses up almost the whole budget', sceneSrc: '/assets/lessons/office.jpg' },
-      { id: 'c', titleEn: 'Certified refurbished batch', titleVi: 'Hàng tân trang có bảo hành hãng', proEn: 'Saves 30–40% for higher specs', conEn: 'Limited stock and shorter return window', sceneSrc: '/assets/lessons/fix.jpg' },
+      { id: 'c', titleEn: 'Certified refurbished batch', titleVi: 'Hàng tân trang có bảo hành hãng', proEn: 'Saves 30–40% for higher specs', conEn: 'Limited stock and shorter return window', sceneSrc: '/assets/lessons/fix.jpg?v=2' },
     ],
     s3Turns: [
       { partnerAudioEn: 'We’ve got a tight budget for the new call gear this quarter. Which option makes the most sense to you?', partnerVi: 'Quý này ngân sách mua thiết bị họp hơi chặt. Trong 3 phương án này bạn thấy chọn kiểu nào hợp lý nhất?', yourGoalEn: 'Pick one option and justify it with cost vs. durability.', yourGoalVi: 'Chọn 1 phương án và giải thích theo độ bền và chi phí.', frameEn: 'I’d lean toward … because in the long run …' },
@@ -2250,8 +2251,8 @@ const DOMAIN_PACKS: Record<SceneAsset['key'], DomainSpeakingPack> = {
     s3ScenarioEn: 'You and Linh are heading out on a weekend trip, and your flight just got delayed by four hours. Weigh the 3 backup plans and decide what to do.',
     s3ScenarioVi: 'Bạn và Linh đang chuẩn bị cho chuyến đi cuối tuần thì chuyến bay bất ngờ báo trễ 4 tiếng. Cùng cân nhắc 3 phương án dự phòng và chốt hướng xử lý.',
     s3Options: [
-      { id: 'a', titleEn: 'Wait & keep the flight', titleVi: 'Chờ bay đúng chuyến đã đặt', proEn: 'No extra ticket cost, still fastest', conEn: 'Could delay further into late night', sceneSrc: '/assets/lessons/directions.jpg' },
-      { id: 'b', titleEn: 'Switch to evening train', titleVi: 'Đổi sang đi tàu/xe ngay tối nay', proEn: 'Predictable departure, scenic ride', conEn: 'Longer travel time, refund hassle', sceneSrc: '/assets/lessons/past.jpg' },
+      { id: 'a', titleEn: 'Wait & keep the flight', titleVi: 'Chờ bay đúng chuyến đã đặt', proEn: 'No extra ticket cost, still fastest', conEn: 'Could delay further into late night', sceneSrc: '/assets/lessons/airport.jpg' },
+      { id: 'b', titleEn: 'Switch to evening train', titleVi: 'Đổi sang đi tàu/xe ngay tối nay', proEn: 'Predictable departure, scenic ride', conEn: 'Longer travel time, refund hassle', sceneSrc: '/assets/lessons/directions.jpg' },
       { id: 'c', titleEn: 'Rest nearby & go early', titleVi: 'Nghỉ đêm nay, sáng mai đi chuyến sớm', proEn: 'Arrive fresh instead of exhausted', conEn: 'Loses half a day at destination', sceneSrc: '/assets/lessons/home.jpg' },
     ],
     s3Turns: [
@@ -2284,7 +2285,7 @@ const DOMAIN_PACKS: Record<SceneAsset['key'], DomainSpeakingPack> = {
     s3Options: [
       { id: 'a', titleEn: '2-hour morning focus block', titleVi: 'Chặn 2 tiếng sáng làm tập trung', proEn: 'Protects deep work from chat pings', conEn: 'Slower replies to quick questions', sceneSrc: '/assets/lessons/office.jpg' },
       { id: 'b', titleEn: 'Short daily 10-min sync', titleVi: 'Check-in nhanh 10 phút đầu ngày', proEn: 'Catches blockers immediately', conEn: 'Needs strict timekeeping', sceneSrc: '/assets/lessons/meeting.jpg' },
-      { id: 'c', titleEn: 'Trim non-essential scope', titleVi: 'Cắt bớt hạng mục phụ sang tuần sau', proEn: 'Protects core quality on time', conEn: 'Requires quick client/manager sign-off', sceneSrc: '/assets/lessons/milestone.jpg' },
+      { id: 'c', titleEn: 'Trim non-essential scope', titleVi: 'Cắt bớt hạng mục phụ sang tuần sau', proEn: 'Protects core quality on time', conEn: 'Requires quick client/manager sign-off', sceneSrc: '/assets/lessons/milestone.jpg?v=2' },
     ],
     s3Turns: [
       { partnerAudioEn: 'Friday is coming up fast and the task list is still packed. Which of these three moves would you prioritize first?', partnerVi: 'Thứ Sáu sát rồi mà danh sách việc vẫn dày quá. Trong 3 hướng này bạn ưu tiên làm cách nào trước?', yourGoalEn: 'Pick one option and explain why it protects quality and timing.', yourGoalVi: 'Chọn 1 hướng làm và giải thích vì sao giúp giữ đúng tiến độ lẫn chất lượng.', frameEn: 'I’d start with … because right now our biggest risk is …' },
@@ -2316,7 +2317,7 @@ const DOMAIN_PACKS: Record<SceneAsset['key'], DomainSpeakingPack> = {
     s3Options: [
       { id: 'a', titleEn: '15-min focused alignment call', titleVi: 'Họp nhanh 15 phút chốt điểm nghẽn', proEn: 'Clears misunderstanding face-to-face', conEn: 'Can drift if there’s no clear agenda', sceneSrc: '/assets/lessons/meeting.jpg' },
       { id: 'b', titleEn: '1-page pros/cons memo first', titleVi: 'Gửi bảng so sánh 1 trang trước', proEn: 'Gives quiet thinkers time to weigh in', conEn: 'Tone can feel cold in writing', sceneSrc: '/assets/lessons/office.jpg' },
-      { id: 'c', titleEn: 'Run a 1-week pilot test', titleVi: 'Chạy thử 1 tuần trên phạm vi nhỏ', proEn: 'Real data settles opinions quickly', conEn: 'Takes a bit of setup up front', sceneSrc: '/assets/lessons/fix.jpg' },
+      { id: 'c', titleEn: 'Run a 1-week pilot test', titleVi: 'Chạy thử 1 tuần trên phạm vi nhỏ', proEn: 'Real data settles opinions quickly', conEn: 'Takes a bit of setup up front', sceneSrc: '/assets/lessons/fix.jpg?v=2' },
     ],
     s3Turns: [
       { partnerAudioEn: 'Both teams have fair concerns, and we need a call by tomorrow. Which of these three options gives us the cleanest path forward?', partnerVi: 'Hai bên đều có lý lẽ riêng mà ngày mai phải chốt rồi. Trong 3 hướng này bạn thấy cách nào gỡ nút thắt gọn nhất?', yourGoalEn: 'Choose one approach and explain how it surfaces real trade-offs.', yourGoalVi: 'Chọn 1 hướng đi và giải thích vì sao giúp nhìn rõ vấn đề hơn.', frameEn: 'I’d lean toward … because it lets us …' },
@@ -2379,7 +2380,7 @@ const DOMAIN_PACKS: Record<SceneAsset['key'], DomainSpeakingPack> = {
     s3ScenarioVi: 'Chỉ còn 1 tiếng nữa là tới buổi trình bày quan trọng nhưng file chính bị lỗi và âm thanh chập chờn. Cùng Minh chọn phương án ứng phó an toàn nhất.',
     s3Options: [
       { id: 'a', titleEn: 'Switch to clean backup slides', titleVi: 'Chuyển sang bản dự phòng đơn giản', proEn: 'Guaranteed to run smoothly on time', conEn: 'Skips live interactive demo', sceneSrc: '/assets/lessons/live.jpg' },
-      { id: 'b', titleEn: 'Call IT for a 20-min fix', titleVi: 'Nhờ kỹ thuật xử lý gấp trong 20 phút', proEn: 'Keeps full demo if fixed fast', conEn: 'Risky if the bug runs deeper', sceneSrc: '/assets/lessons/fix.jpg' },
+      { id: 'b', titleEn: 'Call IT for a 20-min fix', titleVi: 'Nhờ kỹ thuật xử lý gấp trong 20 phút', proEn: 'Keeps full demo if fixed fast', conEn: 'Risky if the bug runs deeper', sceneSrc: '/assets/lessons/fix.jpg?v=2' },
       { id: 'c', titleEn: 'Push start time by 15 mins', titleVi: 'Xin lùi giờ bắt đầu 15 phút', proEn: 'Buys breathing room to test audio', conEn: 'Inconvenient for busy guests', sceneSrc: '/assets/lessons/phone.jpg' },
     ],
     s3Turns: [
@@ -2443,8 +2444,8 @@ const DOMAIN_PACKS: Record<SceneAsset['key'], DomainSpeakingPack> = {
     s3ScenarioVi: 'Chủ nhật này là sinh nhật một người bạn thân nhưng lịch mọi người khá lệch nhau. Cùng Linh cân nhắc 3 cách tổ chức gọn ấm áp nhé.',
     s3Options: [
       { id: 'a', titleEn: 'Cozy dinner at home', titleVi: 'Bữa tối ấm cúng tại nhà', proEn: 'Personal, relaxed, easy to chat', conEn: 'Needs cooking & tidying up', sceneSrc: '/assets/lessons/family.jpg' },
-      { id: 'b', titleEn: 'Sunday morning brunch', titleVi: 'Ăn sáng muộn & cà phê Chủ nhật', proEn: 'Fits busy evening schedules', conEn: 'Early for night owls', sceneSrc: '/assets/lessons/food.jpg' },
-      { id: 'c', titleEn: 'Afternoon park picnic', titleVi: 'Picnic nhẹ buổi chiều ngoài trời', proEn: 'Casual, people can drop in anytime', conEn: 'Depends on the weather', sceneSrc: '/assets/lessons/weather.jpg' },
+      { id: 'b', titleEn: 'Sunday morning brunch', titleVi: 'Ăn sáng muộn & cà phê Chủ nhật', proEn: 'Fits busy evening schedules', conEn: 'Early for night owls', sceneSrc: '/assets/lessons/food.jpg?v=2' },
+      { id: 'c', titleEn: 'Afternoon park picnic', titleVi: 'Picnic nhẹ buổi chiều ngoài trời', proEn: 'Casual, people can drop in anytime', conEn: 'Depends on the weather', sceneSrc: '/assets/lessons/hobbies.jpg' },
     ],
     s3Turns: [
       { partnerAudioEn: 'Sunday is coming up and half the group is busy in the evening. Which celebration idea fits everyone best?', partnerVi: 'Chủ nhật tới rồi mà nửa nhóm lại bận buổi tối. Trong 3 gợi ý này bạn thấy cách nào hợp với mọi người nhất?', yourGoalEn: 'Suggest one option and explain why it fits the group.', yourGoalVi: 'Chọn 1 phương án và nêu lý do phù hợp với cả nhóm.', frameEn: 'I’d pick … because everyone can …' },
@@ -2475,7 +2476,7 @@ const DOMAIN_PACKS: Record<SceneAsset['key'], DomainSpeakingPack> = {
     s3ScenarioVi: 'Bạn và Minh muốn nâng cấp một kỹ năng chuyên môn trong 3 tháng tới song song với lịch làm việc. Cùng cân nhắc 3 cách học thực tế dưới đây để chọn 1 hướng.',
     s3Options: [
       { id: 'a', titleEn: 'Small weekly peer practice', titleVi: 'Luyện cùng nhóm nhỏ mỗi tuần', proEn: 'Real feedback and accountability', conEn: 'Needs fixed weekly time', sceneSrc: '/assets/lessons/meeting.jpg' },
-      { id: 'b', titleEn: 'Learn on a real work project', titleVi: 'Áp dụng thẳng vào dự án thực tế', proEn: 'Immediate practical results', conEn: 'Less structured fundamentals', sceneSrc: '/assets/lessons/skills.jpg' },
+      { id: 'b', titleEn: 'Learn on a real work project', titleVi: 'Áp dụng thẳng vào dự án thực tế', proEn: 'Immediate practical results', conEn: 'Less structured fundamentals', sceneSrc: '/assets/lessons/skills.jpg?v=2' },
       { id: 'c', titleEn: 'Short weekend intensive', titleVi: 'Khóa chuyên sâu ngắn cuối tuần', proEn: 'Clear roadmap and mentor', conEn: 'Easy to forget without daily use', sceneSrc: '/assets/lessons/office.jpg' },
     ],
     s3Turns: [
@@ -2506,8 +2507,8 @@ const DOMAIN_PACKS: Record<SceneAsset['key'], DomainSpeakingPack> = {
     s3ScenarioEn: 'You and Linh both have a free Saturday afternoon and want to get away from screens. Compare 3 relaxed ideas and pick one.',
     s3ScenarioVi: 'Chiều thứ Bảy này cả bạn và Linh đều rảnh và muốn tạm rời xa màn hình. Cùng chọn 1 trong 3 hoạt động nhẹ nhàng dưới đây nhé.',
     s3Options: [
-      { id: 'a', titleEn: 'Walk & coffee in the park', titleVi: 'Đi dạo công viên & uống cà phê', proEn: 'Fresh air, zero prep, budget-friendly', conEn: 'Tough if it’s too hot or rainy', sceneSrc: '/assets/lessons/weather.jpg' },
-      { id: 'b', titleEn: 'Hands-on craft or cooking class', titleVi: 'Tham gia workshop làm đồ thủ công / nấu ăn', proEn: 'Learn something fun and tangible', conEn: 'Needs booking ahead', sceneSrc: '/assets/lessons/hobbies.jpg' },
+      { id: 'a', titleEn: 'Walk & coffee in the park', titleVi: 'Đi dạo công viên & uống cà phê', proEn: 'Fresh air, zero prep, budget-friendly', conEn: 'Tough if it’s too hot or rainy', sceneSrc: '/assets/lessons/hobbies.jpg' },
+      { id: 'b', titleEn: 'Hands-on craft or cooking class', titleVi: 'Tham gia workshop làm đồ thủ công / nấu ăn', proEn: 'Learn something fun and tangible', conEn: 'Needs booking ahead', sceneSrc: '/assets/lessons/skills.jpg?v=2' },
       { id: 'c', titleEn: 'Local museum or film screening', titleVi: 'Xem triển lãm hoặc phim cuối tuần', proEn: 'Great conversation starter, indoors', conEn: 'Less time to chat during the show', sceneSrc: '/assets/lessons/past.jpg' },
     ],
     s3Turns: [
@@ -2570,9 +2571,9 @@ const DOMAIN_PACKS: Record<SceneAsset['key'], DomainSpeakingPack> = {
     s3ScenarioEn: 'You and Linh planned an outdoor picnic tomorrow, but heavy rain is now in the forecast. Compare 3 backup plans and decide.',
     s3ScenarioVi: 'Bạn và Linh hẹn đi chơi ngoài trời ngày mai nhưng dự báo lại có mưa lớn. Cùng chọn 1 trong 3 phương án đổi lịch cho hợp lý nhé.',
     s3Options: [
-      { id: 'a', titleEn: 'Move to a cozy café', titleVi: 'Đổi sang ngồi quán cà phê ấm cúng', proEn: 'Zero stress, easy to reach', conEn: 'Less active than outdoors', sceneSrc: '/assets/lessons/food.jpg' },
+      { id: 'a', titleEn: 'Move to a cozy café', titleVi: 'Đổi sang ngồi quán cà phê ấm cúng', proEn: 'Zero stress, easy to reach', conEn: 'Less active than outdoors', sceneSrc: '/assets/lessons/cafe.jpg' },
       { id: 'b', titleEn: 'Cook together at home', titleVi: 'Tụ tập nấu ăn nhẹ tại nhà', proEn: 'Comfortable and budget-friendly', conEn: 'Needs quick grocery stop', sceneSrc: '/assets/lessons/home.jpg' },
-      { id: 'c', titleEn: 'Reschedule to next Sunday', titleVi: 'Dời sang Chủ nhật tuần sau', proEn: 'Keeps the outdoor picnic intact', conEn: 'Some friends might be busy then', sceneSrc: '/assets/lessons/weather.jpg' },
+      { id: 'c', titleEn: 'Reschedule to next Sunday', titleVi: 'Dời sang Chủ nhật tuần sau', proEn: 'Keeps the outdoor picnic intact', conEn: 'Some friends might be busy then', sceneSrc: '/assets/lessons/hobbies.jpg' },
     ],
     s3Turns: [
       { partnerAudioEn: 'Looks like heavy rain all afternoon tomorrow. Which backup plan do you prefer?', partnerVi: 'Chiều mai dự báo mưa to rồi. Trong 3 phương án dự phòng này bạn nghiêng về cái nào?', yourGoalEn: 'Choose one backup and explain why it keeps the day fun.', yourGoalVi: 'Chọn 1 phương án dự phòng và nêu lý do.', frameEn: 'Let’s switch to … because …' },
@@ -2604,7 +2605,7 @@ const DOMAIN_PACKS: Record<SceneAsset['key'], DomainSpeakingPack> = {
     s3Options: [
       { id: 'a', titleEn: 'Keep / Fix / Try board', titleVi: 'Bảng 3 cột: Giữ lại · Sửa · Thử mới', proEn: 'Clear, structured, forward-looking', conEn: 'Needs honest participation', sceneSrc: '/assets/lessons/meeting.jpg' },
       { id: 'b', titleEn: 'Anonymous 5-min form first', titleVi: 'Thu góp ý ẩn danh 5 phút trước họp', proEn: 'Surfaces honest feedback safely', conEn: 'Less live nuance at first', sceneSrc: '/assets/lessons/office.jpg' },
-      { id: 'c', titleEn: 'Casual coffee debrief', titleVi: 'Ngồi cà phê trao đổi cởi mở', proEn: 'Relaxed, celebrates the team win', conEn: 'Easy to forget writing down actions', sceneSrc: '/assets/lessons/food.jpg' },
+      { id: 'c', titleEn: 'Casual coffee debrief', titleVi: 'Ngồi cà phê trao đổi cởi mở', proEn: 'Relaxed, celebrates the team win', conEn: 'Easy to forget writing down actions', sceneSrc: '/assets/lessons/cafe.jpg' },
     ],
     s3Turns: [
       { partnerAudioEn: 'We wrapped the project—now I want a quick review that feels useful, not like finger-pointing. Which format do you like best?', partnerVi: 'Xong dự án rồi, mình muốn họp tổng kết gọn để rút kinh nghiệm thật chứ không đổ lỗi. Bạn thích kiểu nào nhất?', yourGoalEn: 'Choose one review format and explain why it encourages honesty.', yourGoalVi: 'Chọn 1 hình thức tổng kết và nêu lý do giúp mọi người góp ý thoải mái.', frameEn: 'I’d pick … because it keeps the focus on …' },
@@ -2634,7 +2635,7 @@ const DOMAIN_PACKS: Record<SceneAsset['key'], DomainSpeakingPack> = {
     s3ScenarioEn: 'You and Minh are setting priorities for the next quarter, but there’s only time to do one major initiative really well. Weigh the 3 options and decide.',
     s3ScenarioVi: 'Bạn và Minh đang chốt ưu tiên cho quý tới, nhưng nguồn lực chỉ đủ làm thật tốt một trọng tâm lớn. Cùng cân nhắc 3 hướng dưới đây để chọn.',
     s3Options: [
-      { id: 'a', titleEn: 'Polish core experience first', titleVi: 'Làm thật tốt sản phẩm/dịch vụ cốt lõi', proEn: 'Boosts retention and word of mouth', conEn: 'Less flashy short-term headline', sceneSrc: '/assets/lessons/milestone.jpg' },
+      { id: 'a', titleEn: 'Polish core experience first', titleVi: 'Làm thật tốt sản phẩm/dịch vụ cốt lõi', proEn: 'Boosts retention and word of mouth', conEn: 'Less flashy short-term headline', sceneSrc: '/assets/lessons/milestone.jpg?v=2' },
       { id: 'b', titleEn: 'Launch one bold new offer', titleVi: 'Ra mắt một hướng mới táo bạo', proEn: 'Opens fresh growth quickly', conEn: 'Higher risk and learning curve', sceneSrc: '/assets/lessons/live.jpg' },
       { id: 'c', titleEn: 'Streamline internal workflow', titleVi: 'Tối ưu lại quy trình làm việc nội bộ', proEn: 'Saves hours every single week', conEn: 'Clients don’t see it immediately', sceneSrc: '/assets/lessons/office.jpg' },
     ],
@@ -2666,7 +2667,7 @@ const DOMAIN_PACKS: Record<SceneAsset['key'], DomainSpeakingPack> = {
     s3ScenarioEn: 'Your connecting flight with An was just delayed by 4 hours at the terminal. Weigh the 3 options below and agree on the smartest move.',
     s3ScenarioVi: 'Chuyến bay nối chuyến của bạn và An vừa báo trễ 4 tiếng ngay tại sân bay. Cùng cân nhắc 3 phương án dưới đây để chốt cách xử lý hợp lý nhất.',
     s3Options: [
-      { id: 'a', titleEn: 'Ask staff for an earlier standby seat', titleVi: 'Hỏi quầy vé đổi sang chuyến sớm hơn', proEn: 'Could save hours if a seat opens', conEn: 'Long queue and not guaranteed', sceneSrc: '/assets/lessons/fix.jpg' },
+      { id: 'a', titleEn: 'Ask staff for an earlier standby seat', titleVi: 'Hỏi quầy vé đổi sang chuyến sớm hơn', proEn: 'Could save hours if a seat opens', conEn: 'Long queue and not guaranteed', sceneSrc: '/assets/lessons/airport.jpg' },
       { id: 'b', titleEn: 'Wait calmly at a quiet café near the gate', titleVi: 'Ngồi quán cà phê gần cổng chờ ổn định', proEn: 'Zero rush, time to eat and recharge', conEn: 'Still arrives 4 hours later', sceneSrc: '/assets/lessons/cafe.jpg' },
       { id: 'c', titleEn: 'Claim meal voucher & call the hotel ahead', titleVi: 'Nhận phiếu ăn & báo trước cho khách sạn', proEn: 'Protects your room booking smoothly', conEn: 'Takes 15 minutes of phone calls', sceneSrc: '/assets/lessons/phone.jpg' },
     ],
@@ -2700,7 +2701,7 @@ const DOMAIN_PACKS: Record<SceneAsset['key'], DomainSpeakingPack> = {
     s3Options: [
       { id: 'a', titleEn: 'Sunlit neighborhood coffee shop', titleVi: 'Quán cà phê nắng nhẹ gần nhà', proEn: 'Warm, quiet enough to talk for hours', conEn: 'Window seats fill up fast', sceneSrc: '/assets/lessons/cafe.jpg' },
       { id: 'b', titleEn: 'Walk & picnic in the city park', titleVi: 'Đi dạo & ngồi công viên thoáng mát', proEn: 'Fresh air, active, completely free', conEn: 'Depends on sunny weather', sceneSrc: '/assets/lessons/hobbies.jpg' },
-      { id: 'c', titleEn: 'Sit-down brunch restaurant', titleVi: 'Nhà hàng ăn trưa sớm ngồi thoải mái', proEn: 'Full meal and great menu variety', conEn: 'Pricier and can get noisy', sceneSrc: '/assets/lessons/food.jpg' },
+      { id: 'c', titleEn: 'Sit-down brunch restaurant', titleVi: 'Nhà hàng ăn trưa sớm ngồi thoải mái', proEn: 'Full meal and great menu variety', conEn: 'Pricier and can get noisy', sceneSrc: '/assets/lessons/food.jpg?v=2' },
     ],
     s3Turns: [
       { partnerAudioEn: 'It’s been way too long! For Saturday morning, should we grab coffee at that sunlit café, take a park walk, or do a full brunch?', partnerVi: 'Lâu quá mới gặp lại! Sáng thứ Bảy mình ngồi quán cà phê nắng đẹp, ra công viên đi dạo hay đi ăn brunch luôn nhỉ?', yourGoalEn: 'Pick your top spot and give 1–2 natural reasons.', yourGoalVi: 'Chọn 1 địa điểm thích nhất và nêu 1–2 lý do tự nhiên.', frameEn: 'I’d love to go to … because …' },
@@ -2764,7 +2765,7 @@ const DOMAIN_PACKS: Record<SceneAsset['key'], DomainSpeakingPack> = {
     s3Options: [
       { id: 'a', titleEn: 'Practice 3 real STAR stories aloud', titleVi: 'Luyện nói to 3 câu chuyện thành tựu thật', proEn: 'Covers 80% of behavioral questions naturally', conEn: 'Needs honest self-recording to polish', sceneSrc: '/assets/lessons/interview.jpg' },
       { id: 'b', titleEn: 'Do two 20-min mock interviews with a partner', titleVi: 'Thi thử 2 buổi phỏng vấn 20 phút với bạn', proEn: 'Trains real-time follow-up composure', conEn: 'Requires coordinating schedules', sceneSrc: '/assets/lessons/meeting.jpg' },
-      { id: 'c', titleEn: 'Research the company & prepare 3 smart questions', titleVi: 'Tìm hiểu kỹ công ty & soạn 3 câu hỏi hay', proEn: 'Shows genuine curiosity and maturity', conEn: 'Doesn’t train fluency on its own', sceneSrc: '/assets/lessons/skills.jpg' },
+      { id: 'c', titleEn: 'Research the company & prepare 3 smart questions', titleVi: 'Tìm hiểu kỹ công ty & soạn 3 câu hỏi hay', proEn: 'Shows genuine curiosity and maturity', conEn: 'Doesn’t train fluency on its own', sceneSrc: '/assets/lessons/skills.jpg?v=2' },
     ],
     s3Turns: [
       { partnerAudioEn: 'My interview is in three days! Should I focus on practicing three real work stories aloud, doing mock interviews, or researching the company deeply?', partnerVi: '3 ngày nữa mình phỏng vấn rồi! Mình nên tập trung luyện nói 3 câu chuyện thật, tập phỏng vấn thử hay tìm hiểu sâu về công ty trước?', yourGoalEn: 'Pick the top priority and explain why it builds real confidence.', yourGoalVi: 'Chọn ưu tiên số 1 và nêu lý do giúp tự tin thật sự.', frameEn: 'With only three days left, I’d prioritize … because …' },

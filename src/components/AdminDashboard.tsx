@@ -34,6 +34,7 @@ import {
   AdminLearnerStats,
   AdminLearnerSummary,
   AdminLessonProgressItem,
+  CloudLearningState,
   CoachingRequestRecord,
   CoachingRequestStatus,
   ErrorBankCategory,
@@ -49,6 +50,7 @@ import {
   fetchLearnerRecordingsAdmin,
   fetchLearnerStatsAdmin,
   fetchLearnersPageAdmin,
+  fetchLearningStateCloud,
   fetchLessonReviewsAdmin,
   getRecordingDownloadUrl,
   saveLearnerErrorBankAdmin,
@@ -58,6 +60,7 @@ import {
   updateLessonReviewStatusAdmin,
   vnTodayKey,
 } from '../lib/firebase';
+import { getStreakStats } from '../utils/streak';
 import { speakText } from '../utils/speech';
 import { LanguageMode } from '../types/curriculum';
 
@@ -69,7 +72,8 @@ interface AdminDashboardProps {
 }
 
 type AdminTab = 'learners' | 'coaching' | 'reviews';
-type ProgressFilter = 'all' | 'not_started' | 'in_progress' | 'week1_done';
+type ProgressFilter = 'all' | 'not_started' | 'in_progress' | 'week1_done' | 'inactive_7d';
+type LearnerSortKey = 'last_studied_desc' | 'inactive_first' | 'progress_desc' | 'updated_desc';
 type CoachingFilter = 'all' | CoachingRequestStatus;
 type ReviewStatusFilter = 'all' | LessonReviewStatus;
 type ReviewRatingFilter = 'all' | 'low' | 'high';
@@ -83,6 +87,172 @@ function formatDateTime(date: Date | null): string {
     hour: '2-digit',
     minute: '2-digit',
   }).format(date);
+}
+
+function formatTimeOnly(date: Date): string {
+  return new Intl.DateTimeFormat('vi-VN', {
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date);
+}
+
+interface LastStudySummary {
+  date: Date | null;
+  lessonId: string | null;
+  isLegacyEstimate: boolean;
+  daysAgo: number | null;
+  relativeLabel: string;
+  tone: 'today' | 'recent' | 'stale' | 'never';
+}
+
+function getEffectiveLastStudyDate(
+  learner: AdminLearnerSummary,
+  detailItems?: AdminLessonProgressItem[],
+  recordings?: LearnerRecordingItem[]
+): { date: Date | null; lessonId: string | null; isLegacyEstimate: boolean } {
+  const candidates: Array<{ date: Date; lessonId: string | null; legacy: boolean }> = [];
+
+  if (learner.lastStudiedAt) {
+    candidates.push({
+      date: learner.lastStudiedAt,
+      lessonId: learner.lastStudiedLessonId,
+      legacy: false,
+    });
+  }
+
+  if (recordings && recordings.length > 0 && recordings[0].updatedAtMs > 0) {
+    candidates.push({
+      date: new Date(recordings[0].updatedAtMs),
+      lessonId: recordings[0].lessonId,
+      legacy: false,
+    });
+  }
+
+  const summaryDate = detailItems?.[0]?.updatedAt || null;
+  if (summaryDate) {
+    candidates.push({
+      date: summaryDate,
+      lessonId: learner.lastStudiedLessonId || detailItems?.[detailItems.length - 1]?.lessonId || null,
+      legacy: false,
+    });
+  }
+
+  if (candidates.length > 0) {
+    candidates.sort((a, b) => b.date.getTime() - a.date.getTime());
+    return {
+      date: candidates[0].date,
+      lessonId: candidates[0].lessonId || learner.lastStudiedLessonId,
+      isLegacyEstimate: false,
+    };
+  }
+
+  // Fallback for historical accounts created before lastStudiedAt tracking existed
+  if (learner.completedCount > 0 && learner.updatedAt) {
+    return {
+      date: learner.updatedAt,
+      lessonId: learner.currentLessonId,
+      isLegacyEstimate: true,
+    };
+  }
+
+  return { date: null, lessonId: null, isLegacyEstimate: false };
+}
+
+function buildLastStudySummary(
+  learner: AdminLearnerSummary,
+  languageMode: LanguageMode,
+  detailItems?: AdminLessonProgressItem[],
+  recordings?: LearnerRecordingItem[]
+): LastStudySummary {
+  const { date, lessonId, isLegacyEstimate } = getEffectiveLastStudyDate(
+    learner,
+    detailItems,
+    recordings
+  );
+  if (!date) {
+    return {
+      date: null,
+      lessonId: null,
+      isLegacyEstimate: false,
+      daysAgo: null,
+      relativeLabel: languageMode === 'en' ? 'Not studied yet' : 'Chưa làm bài',
+      tone: 'never',
+    };
+  }
+
+  const now = new Date();
+  const diffMs = Math.max(0, now.getTime() - date.getTime());
+  const diffMin = Math.floor(diffMs / 60000);
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startOfDate = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  const calDaysAgo = Math.max(0, Math.round((startOfToday - startOfDate) / 86400000));
+
+  if (diffMin < 1) {
+    return {
+      date,
+      lessonId,
+      isLegacyEstimate,
+      daysAgo: 0,
+      relativeLabel: languageMode === 'en' ? 'Just now' : 'Vừa xong',
+      tone: 'today',
+    };
+  }
+  if (diffMin < 60 && calDaysAgo === 0) {
+    return {
+      date,
+      lessonId,
+      isLegacyEstimate,
+      daysAgo: 0,
+      relativeLabel: languageMode === 'en' ? `${diffMin}m ago` : `${diffMin} phút trước`,
+      tone: 'today',
+    };
+  }
+  if (calDaysAgo === 0) {
+    return {
+      date,
+      lessonId,
+      isLegacyEstimate,
+      daysAgo: 0,
+      relativeLabel:
+        languageMode === 'en'
+          ? `Today · ${formatTimeOnly(date)}`
+          : `Hôm nay · ${formatTimeOnly(date)}`,
+      tone: 'today',
+    };
+  }
+  if (calDaysAgo === 1) {
+    return {
+      date,
+      lessonId,
+      isLegacyEstimate,
+      daysAgo: 1,
+      relativeLabel:
+        languageMode === 'en'
+          ? `Yesterday · ${formatTimeOnly(date)}`
+          : `Hôm qua · ${formatTimeOnly(date)}`,
+      tone: 'recent',
+    };
+  }
+  if (calDaysAgo < 7) {
+    return {
+      date,
+      lessonId,
+      isLegacyEstimate,
+      daysAgo: calDaysAgo,
+      relativeLabel:
+        languageMode === 'en' ? `${calDaysAgo}d ago` : `${calDaysAgo} ngày trước`,
+      tone: 'recent',
+    };
+  }
+  return {
+    date,
+    lessonId,
+    isLegacyEstimate,
+    daysAgo: calDaysAgo,
+    relativeLabel:
+      languageMode === 'en' ? `${calDaysAgo}d ago` : `${calDaysAgo} ngày trước`,
+    tone: 'stale',
+  };
 }
 
 function escapeCsvCell(value: string | number): string {
@@ -149,6 +319,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminEmail, lang
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [filter, setFilter] = useState<ProgressFilter>('all');
+  const [sortBy, setSortBy] = useState<LearnerSortKey>('last_studied_desc');
 
   const [coachingRequests, setCoachingRequests] = useState<CoachingRequestRecord[]>([]);
   const [loadingCoaching, setLoadingCoaching] = useState(true);
@@ -168,6 +339,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminEmail, lang
   const [expandedUid, setExpandedUid] = useState<string | null>(null);
   const [detailsByUid, setDetailsByUid] = useState<Record<string, AdminLessonProgressItem[]>>({});
   const [recordingsByUid, setRecordingsByUid] = useState<Record<string, LearnerRecordingItem[]>>({});
+  const [learningStateByUid, setLearningStateByUid] = useState<Record<string, CloudLearningState>>({});
   const [recordingUrls, setRecordingUrls] = useState<Record<string, string>>({});
   const [loadingRecPath, setLoadingRecPath] = useState<string | null>(null);
   const [loadingDetailUid, setLoadingDetailUid] = useState<string | null>(null);
@@ -381,14 +553,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminEmail, lang
 
     setLoadingDetailUid(uid);
     try {
-      const [items, recs, eb] = await Promise.all([
+      const [items, recs, eb, lState] = await Promise.all([
         fetchLearnerLessonProgressAdmin(uid),
         fetchLearnerRecordingsAdmin(uid),
         fetchLearnerErrorBank(uid),
+        fetchLearningStateCloud(uid),
       ]);
       setDetailsByUid((prev) => ({ ...prev, [uid]: items }));
       setRecordingsByUid((prev) => ({ ...prev, [uid]: recs }));
       setErrorBankByUid((prev) => ({ ...prev, [uid]: eb }));
+      setLearningStateByUid((prev) => ({ ...prev, [uid]: lState }));
     } catch (err) {
       console.error('Failed to load learner progress detail:', err);
     } finally {
@@ -514,20 +688,56 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminEmail, lang
 
   const filteredLearners = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return learners.filter((learner) => {
+    const list = learners.filter((learner) => {
       if (filter === 'not_started' && learner.completedCount > 0) return false;
       if (filter === 'in_progress' && (learner.completedCount < 1 || learner.completedCount >= 7))
         return false;
       if (filter === 'week1_done' && learner.completedCount < 7) return false;
+      if (filter === 'inactive_7d') {
+        const lastInfo = buildLastStudySummary(
+          learner,
+          languageMode,
+          detailsByUid[learner.userId],
+          recordingsByUid[learner.userId]
+        );
+        if (lastInfo.tone !== 'stale' && lastInfo.tone !== 'never') return false;
+      }
 
       if (!q) return true;
       return (
         learner.displayName.toLowerCase().includes(q) ||
         (learner.email && learner.email.toLowerCase().includes(q)) ||
-        learner.currentLessonId.toLowerCase().includes(q)
+        learner.currentLessonId.toLowerCase().includes(q) ||
+        (learner.lastStudiedLessonId && learner.lastStudiedLessonId.toLowerCase().includes(q))
       );
     });
-  }, [learners, searchQuery, filter]);
+
+    const getStudyMs = (l: AdminLearnerSummary): number => {
+      const info = getEffectiveLastStudyDate(l, detailsByUid[l.userId], recordingsByUid[l.userId]);
+      return info.date ? info.date.getTime() : 0;
+    };
+
+    return [...list].sort((a, b) => {
+      if (sortBy === 'last_studied_desc') {
+        const diff = getStudyMs(b) - getStudyMs(a);
+        if (diff !== 0) return diff;
+        return (b.updatedAt?.getTime() || 0) - (a.updatedAt?.getTime() || 0);
+      }
+      if (sortBy === 'inactive_first') {
+        const msA = getStudyMs(a);
+        const msB = getStudyMs(b);
+        if (msA === 0 && msB !== 0) return -1;
+        if (msB === 0 && msA !== 0) return 1;
+        return msA - msB;
+      }
+      if (sortBy === 'progress_desc') {
+        const diff = b.completedCount - a.completedCount;
+        if (diff !== 0) return diff;
+        return getStudyMs(b) - getStudyMs(a);
+      }
+      return (b.updatedAt?.getTime() || 0) - (a.updatedAt?.getTime() || 0);
+    });
+  }, [learners, searchQuery, filter, sortBy, languageMode, detailsByUid, recordingsByUid]);
 
   const pendingCoachingCount = useMemo(
     () => coachingRequests.filter((r) => r.status === 'pending').length,
@@ -639,11 +849,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminEmail, lang
       'Điểm test đầu vào',
       'Số bài đã xong',
       'Đang học bài',
+      'Làm bài gần nhất',
+      'Bài làm gần nhất',
       'Ngày tham gia',
-      'Hoạt động gần nhất',
+      'Cập nhật tài khoản',
     ];
     const rows = filteredLearners.map((l) => {
       const lesson = getLessonMetaById(l.currentLessonId);
+      const lastStudy = getEffectiveLastStudyDate(
+        l,
+        detailsByUid[l.userId],
+        recordingsByUid[l.userId]
+      );
+      const lastLesson = lastStudy.lessonId ? getLessonMetaById(lastStudy.lessonId) : null;
       return [
         l.displayName,
         l.email || '',
@@ -651,6 +869,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminEmail, lang
         typeof l.placementScore === 'number' ? `${l.placementScore}/12` : '',
         l.completedCount,
         `Tuần ${lesson.weekNumber} · Ngày ${lesson.dayNumber} — ${lesson.weekTitleVi}`,
+        lastStudy.date ? formatDateTime(lastStudy.date) : 'Chưa làm bài',
+        lastLesson ? `W${lastLesson.weekNumber}·D${lastLesson.dayNumber}` : '',
         formatDateTime(l.createdAt),
         formatDateTime(l.updatedAt),
       ];
@@ -1328,26 +1548,49 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminEmail, lang
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
-              {[
-                { id: 'all' as ProgressFilter, vi: 'Tất cả', en: 'All' },
-                { id: 'not_started' as ProgressFilter, vi: 'Mới vào (0)', en: 'New (0)' },
-                { id: 'in_progress' as ProgressFilter, vi: 'Đang học (1–6)', en: 'Active (1–6)' },
-                { id: 'week1_done' as ProgressFilter, vi: 'Đạt 1+ tuần (7+)', en: '1+ Week (7+)' },
-              ].map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setFilter(tab.id)}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
-                    filter === tab.id
-                      ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-white shadow-2xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  {languageMode === 'en' ? tab.en : tab.vi}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
+                {[
+                  { id: 'all' as ProgressFilter, vi: 'Tất cả', en: 'All' },
+                  { id: 'not_started' as ProgressFilter, vi: 'Mới vào (0)', en: 'New (0)' },
+                  { id: 'in_progress' as ProgressFilter, vi: 'Đang học (1–6)', en: 'Active (1–6)' },
+                  { id: 'week1_done' as ProgressFilter, vi: 'Đạt 1+ tuần (7+)', en: '1+ Week (7+)' },
+                  { id: 'inactive_7d' as ProgressFilter, vi: 'Nghỉ ≥ 7 ngày', en: 'Inactive 7d+' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setFilter(tab.id)}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+                      filter === tab.id
+                        ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-white shadow-2xs'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {languageMode === 'en' ? tab.en : tab.vi}
+                  </button>
+                ))}
+              </div>
+
+              <select
+                aria-label={languageMode === 'en' ? 'Sort learners' : 'Sắp xếp học viên'}
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as LearnerSortKey)}
+                className="px-3 py-1.5 text-xs font-semibold bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:border-[#10A37F]"
+              >
+                <option value="last_studied_desc">
+                  {languageMode === 'en' ? 'Sort: Last Studied' : 'Xếp: Làm bài gần nhất'}
+                </option>
+                <option value="inactive_first">
+                  {languageMode === 'en' ? 'Sort: Longest Inactive' : 'Xếp: Lâu chưa học nhất'}
+                </option>
+                <option value="progress_desc">
+                  {languageMode === 'en' ? 'Sort: Most Progress' : 'Xếp: Tiến độ cao nhất'}
+                </option>
+                <option value="updated_desc">
+                  {languageMode === 'en' ? 'Sort: Account Activity' : 'Xếp: Hoạt động tài khoản'}
+                </option>
+              </select>
             </div>
           </section>
 
@@ -1399,8 +1642,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminEmail, lang
                       <th className="py-3 px-5 font-semibold w-44">
                         {languageMode === 'en' ? 'Overall Progress' : 'Tổng tiến độ'}
                       </th>
-                      <th className="py-3 px-5 font-semibold hidden md:table-cell">
-                        {languageMode === 'en' ? 'Last Active' : 'Cập nhật gần nhất'}
+                      <th className="py-3 px-5 font-semibold whitespace-nowrap">
+                        {languageMode === 'en' ? 'Last Studied' : 'Làm bài gần nhất'}
                       </th>
                       <th className="py-3 px-5 font-semibold w-24 text-right">
                         {languageMode === 'en' ? 'Details' : 'Chi tiết'}
@@ -1437,6 +1680,38 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminEmail, lang
                       const completedLessonsList = Array.from(completedSet)
                         .map((id) => getLessonMetaById(id))
                         .sort((a, b) => a.weekNumber - b.weekNumber || a.dayNumber - b.dayNumber);
+
+                      const lastStudy = buildLastStudySummary(
+                        learner,
+                        languageMode,
+                        detailItems,
+                        recordingsByUid[learner.userId]
+                      );
+                      const lastStudyLessonMeta = lastStudy.lessonId
+                        ? getLessonMetaById(lastStudy.lessonId)
+                        : null;
+                      const learnerLearningState = learningStateByUid[learner.userId];
+                      const streakStats = learnerLearningState
+                        ? getStreakStats(learnerLearningState.studyDays)
+                        : null;
+
+                      const recencyToneCls =
+                        lastStudy.tone === 'today'
+                          ? 'text-[#047857] dark:text-emerald-400'
+                          : lastStudy.tone === 'recent'
+                            ? 'text-slate-700 dark:text-slate-200'
+                            : lastStudy.tone === 'stale'
+                              ? 'text-amber-700 dark:text-amber-400'
+                              : 'text-slate-400 dark:text-slate-500';
+
+                      const recencyDotCls =
+                        lastStudy.tone === 'today'
+                          ? 'bg-[#10A37F]'
+                          : lastStudy.tone === 'recent'
+                            ? 'bg-sky-500'
+                            : lastStudy.tone === 'stale'
+                              ? 'bg-amber-500'
+                              : 'bg-slate-300 dark:bg-slate-600';
 
                       return (
                         <React.Fragment key={learner.userId}>
@@ -1502,8 +1777,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminEmail, lang
                               </div>
                             </td>
 
-                            <td className="py-3.5 px-5 text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 hidden md:table-cell whitespace-nowrap">
-                              {formatDateTime(learner.updatedAt || learner.createdAt)}
+                            <td className="py-3.5 px-5 whitespace-nowrap">
+                              <div className={`inline-flex items-center gap-1.5 text-xs font-semibold ${recencyToneCls}`}>
+                                <span className={`w-2 h-2 rounded-full shrink-0 ${recencyDotCls}`} />
+                                <span>{lastStudy.relativeLabel}</span>
+                              </div>
+                              {lastStudy.date && (
+                                <div className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400 mt-0.5">
+                                  {formatDateTime(lastStudy.date)}
+                                  {lastStudyLessonMeta && (
+                                    <span className="ml-1.5 text-slate-400 dark:text-slate-500">
+                                      · W{lastStudyLessonMeta.weekNumber}·D{lastStudyLessonMeta.dayNumber}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
                             </td>
 
                             <td className="py-3.5 px-5 text-right whitespace-nowrap">
@@ -1534,13 +1822,43 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ adminEmail, lang
                             <tr className="bg-slate-50/70 dark:bg-slate-950/60">
                               <td colSpan={6} className="px-5 py-4">
                                 <div className="space-y-4">
-                                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-                                    <span>
-                                      {languageMode === 'en' ? 'Joined:' : 'Ngày tham gia:'}{' '}
-                                      <strong className="font-mono tabular-nums text-slate-700 dark:text-slate-200">
-                                        {formatDateTime(learner.createdAt)}
-                                      </strong>
-                                    </span>
+                                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
+                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                                      <span>
+                                        {languageMode === 'en' ? 'Last studied:' : 'Làm bài gần nhất:'}{' '}
+                                        <strong className={`font-mono tabular-nums ${recencyToneCls}`}>
+                                          {lastStudy.date
+                                            ? `${formatDateTime(lastStudy.date)} (${lastStudy.relativeLabel})`
+                                            : lastStudy.relativeLabel}
+                                        </strong>
+                                        {lastStudyLessonMeta && (
+                                          <span className="ml-1.5 font-mono text-slate-600 dark:text-slate-300">
+                                            · W{lastStudyLessonMeta.weekNumber}·D{lastStudyLessonMeta.dayNumber}
+                                          </span>
+                                        )}
+                                      </span>
+                                      {streakStats && (
+                                        <span>
+                                          {languageMode === 'en' ? 'Streak:' : 'Chuỗi học:'}{' '}
+                                          <strong className="font-mono tabular-nums text-slate-700 dark:text-slate-200">
+                                            {streakStats.streak}{' '}
+                                            {languageMode === 'en' ? 'days' : 'ngày'}
+                                          </strong>
+                                          {learnerLearningState && learnerLearningState.studyDays.length > 0 && (
+                                            <span className="ml-1 text-slate-400">
+                                              ({learnerLearningState.studyDays.length}{' '}
+                                              {languageMode === 'en' ? 'total days' : 'ngày đã học'})
+                                            </span>
+                                          )}
+                                        </span>
+                                      )}
+                                      <span>
+                                        {languageMode === 'en' ? 'Joined:' : 'Ngày tham gia:'}{' '}
+                                        <strong className="font-mono tabular-nums text-slate-700 dark:text-slate-200">
+                                          {formatDateTime(learner.createdAt)}
+                                        </strong>
+                                      </span>
+                                    </div>
                                     <span>
                                       {languageMode === 'en' ? 'Voice:' : 'Giọng nghe:'}{' '}
                                       <strong className="text-slate-700 dark:text-slate-200">

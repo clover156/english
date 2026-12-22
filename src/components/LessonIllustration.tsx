@@ -387,10 +387,10 @@ export const LessonIllustration: React.FC<LessonIllustrationProps> = ({
   };
 
   return (
-    <div className="space-y-3">
-      {/* Widescreen Editorial Hero Banner (matching the Escapeless banner style) */}
+    <div className="space-y-2.5">
+      {/* Compact Editorial Hero Banner (single authoritative lesson title across all weeks/days) */}
       <div
-        className="relative w-full h-48 sm:h-60 rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs"
+        className="relative w-full h-40 sm:h-52 rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-xs"
         style={{ backgroundColor: theme.bg }}
       >
         {!imgFailed ? (
@@ -408,7 +408,7 @@ export const LessonIllustration: React.FC<LessonIllustrationProps> = ({
           </div>
         )}
 
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-900/30 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/35 to-transparent" />
 
         <div className="absolute top-3 left-3 sm:top-4 sm:left-4">
           <span
@@ -419,30 +419,30 @@ export const LessonIllustration: React.FC<LessonIllustrationProps> = ({
           </span>
         </div>
 
-        <div className="absolute bottom-3 left-4 right-4 sm:bottom-5 sm:left-6 sm:right-6 text-white space-y-1">
-          <div className="text-xs font-mono uppercase tracking-wider text-white/85">
+        <div className="absolute bottom-3 left-4 right-4 sm:bottom-5 sm:left-6 sm:right-6 text-white space-y-0.5">
+          <div className="text-[11px] sm:text-xs font-mono uppercase tracking-wider text-white/85">
             {languageMode === 'en'
-              ? `WEEK ${lesson.weekNumber} · DAY ${lesson.dayNumber} / 7`
-              : `TUẦN ${lesson.weekNumber} · NGÀY ${lesson.dayNumber} / 7`}
+              ? `${lesson.level} · WEEK ${lesson.weekNumber} · DAY ${lesson.dayNumber} / 7 · ${lesson.durationMinutes}m`
+              : `${lesson.level} · TUẦN ${lesson.weekNumber} · NGÀY ${lesson.dayNumber} / 7 · ${lesson.durationMinutes}p`}
           </div>
-          <div className="text-lg sm:text-2xl font-bold leading-snug drop-shadow-xs">
+          <h1 className="text-xl sm:text-3xl font-bold leading-snug drop-shadow-xs">
             {languageMode === 'en' ? lesson.title.en : lesson.title.vi}
-          </div>
+          </h1>
           {languageMode === 'bilingual' && (
-            <div className="text-xs sm:text-sm text-white/85">{lesson.title.en}</div>
+            <div className="text-xs sm:text-sm text-white/85 font-medium">{lesson.title.en}</div>
           )}
         </div>
       </div>
 
       {previewWords.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-          <span className="font-medium text-slate-500">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
+          <span className="font-medium text-slate-500 dark:text-slate-400">
             {languageMode === 'en' ? 'Key words:' : 'Từ khóa:'}
           </span>
           {previewWords.map((word) => (
             <span
               key={word}
-              className="px-2.5 py-0.5 text-xs font-medium bg-white text-slate-700 rounded-md border border-slate-200"
+              className="px-2.5 py-0.5 text-xs font-medium bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 rounded-md border border-slate-200 dark:border-slate-700"
             >
               {word}
             </span>

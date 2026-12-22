@@ -12,6 +12,15 @@ import { initializeApp as initializeAdminApp } from 'firebase-admin/app';
 import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 import { getStorage as getAdminStorage } from 'firebase-admin/storage';
 import { prepareTextForSpeech } from './src/utils/speechText';
+import { CORE_IPA_LEXICON } from './src/utils/coreIpaLexicon';
+import {
+  IRREGULAR_AFFIX_IPA,
+  applyAffixStepsToIpa,
+  formatIpa,
+  getMorphologicalPlans,
+  resolveMorphologicalIpa,
+  stripIpaDelimiters,
+} from './src/utils/ipaMorphology';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -74,7 +83,7 @@ const SAFE_ID_RE = /^[a-zA-Z0-9_-]+$/;
 const SAFE_DAY_FILE_RE = /^\d{4}-\d{2}-\d{2}\.webm$/;
 
 /** Bump when model / voice style prompts change so stale audio is not reused. */
-const CACHE_VERSION = 'v5-en-neural';
+const CACHE_VERSION = 'v6-en-neural';
 
 function readFirebaseConfig(): { projectId: string; storageBucket?: string } {
   try {
@@ -146,20 +155,37 @@ function escapeXmlForSsml(raw: string): string {
     .replace(/>/g, '&gt;');
 }
 
-async function tryOxfordWordMp3(text: string, accent: 'us' | 'gb'): Promise<Buffer | null> {
+// Heteronyms where our primary dictionary IPA & meaning match Oxford's second headword
+// recording (_us_2 / _gb_2) instead of _us_1 (e.g. verb "record" /rɪˈkɔːrd/ vs noun /ˈrek.ərd/,
+// noun "survey" /ˈsɜːr.veɪ/ vs verb /sərˈveɪ/).
+const OXFORD_VARIANT_OVERRIDE: Record<string, 1 | 2> = {
+  record: 2,
+  survey: 2,
+};
+
+async function tryOxfordWordMp3(
+  text: string,
+  accent: 'us' | 'gb',
+  explicitVariant?: 1 | 2
+): Promise<Buffer | null> {
   if (!/^[a-zA-Z]{1,32}$/.test(text)) return null;
   const word = text.toLowerCase();
-  const suffix = accent === 'gb' ? '_gb_1.mp3' : '_us_1.mp3';
-  const url = `https://ssl.gstatic.com/dictionary/static/sounds/oxford/${word}--${suffix}`;
-  try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(2500) });
-    if (!res.ok) return null;
-    const arr = await res.arrayBuffer();
-    const buf = Buffer.from(arr);
-    return buf.length > 0 ? buf : null;
-  } catch {
-    return null;
+  const preferred = explicitVariant ?? OXFORD_VARIANT_OVERRIDE[word] ?? 1;
+  const candidates = preferred === 2 ? [2, 1] : [1];
+  for (const variant of candidates) {
+    const suffix = accent === 'gb' ? `_gb_${variant}.mp3` : `_us_${variant}.mp3`;
+    const url = `https://ssl.gstatic.com/dictionary/static/sounds/oxford/${word}--${suffix}`;
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(2500) });
+      if (!res.ok) continue;
+      const arr = await res.arrayBuffer();
+      const buf = Buffer.from(arr);
+      if (buf.length > 0) return buf;
+    } catch {
+      // try next candidate
+    }
   }
+  return null;
 }
 
 async function synthEdgeVoice(
@@ -204,11 +230,14 @@ async function synthEdgeVoice(
 async function synthesizeEdgeMp3(
   text: string,
   voiceName: string,
-  pace: 'slow' | 'natural'
+  pace: 'slow' | 'natural',
+  oxfordVariant?: 1 | 2
 ): Promise<Buffer> {
   const cfg = EDGE_VOICE_MAP[voiceName] || EDGE_VOICE_MAP.Kore;
-  if (pace === 'natural') {
-    const oxford = await tryOxfordWordMp3(text, cfg.accent);
+  const isOverriddenHeteronym =
+    /^[a-zA-Z]{1,32}$/.test(text) && Boolean(OXFORD_VARIANT_OVERRIDE[text.toLowerCase()]);
+  if (pace === 'natural' || isOverriddenHeteronym || oxfordVariant !== undefined) {
+    const oxford = await tryOxfordWordMp3(text, cfg.accent, oxfordVariant);
     if (oxford) return oxford;
   }
   for (const candidate of [cfg.primary, cfg.fallback, cfg.backup]) {
@@ -911,22 +940,48 @@ Rules:
   });
 
   // Lightweight word lookup proxy: IPA + English gloss + Vietnamese meaning (cached 24h)
+  interface WordSense {
+    pos: string;
+    meaningVi?: string;
+    meaningEn?: string;
+  }
+
   interface WordLookupResult {
     word: string;
     ipa: string;
+    ipaExact?: boolean;
     partOfSpeech: string;
     meaningEn: string;
     meaningVi: string;
+    senses?: WordSense[];
   }
   const wordLookupCache = new Map<string, { data: WordLookupResult; expiresAt: number }>();
   const WORD_LOOKUP_TTL_MS = 24 * 60 * 60 * 1000;
+  const WORD_LOOKUP_RETRY_TTL_MS = 60 * 1000;
   const WORD_LOOKUP_RE = /^[a-zA-Z][a-zA-Z0-9' -]{0,47}$/;
+
+  function normalizeApiPos(raw: string): string {
+    const p = raw.trim().toLowerCase();
+    if (!p || p === 'skip' || p === 'other') return '';
+    if (p === 'noun' || p === 'proper noun') return 'noun';
+    if (p === 'verb' || p === 'auxiliary verb' || p === 'modal verb') return 'verb';
+    if (p === 'adjective' || p === 'adj') return 'adjective';
+    if (p === 'adverb' || p === 'adv') return 'adverb';
+    if (p === 'preposition' || p === 'prep') return 'preposition';
+    if (p === 'conjunction' || p === 'conj') return 'conjunction';
+    if (p === 'interjection' || p === 'exclamation') return 'interjection';
+    if (p === 'pronoun') return 'pronoun';
+    if (p === 'determiner' || p === 'article') return 'determiner';
+    return p;
+  }
 
   const WIKTIONARY_UA = 'EscapelessEnglish/1.0 (https://escapelessenglish.netlify.app)';
   const SPECIALIZED_TERM_RE =
     /\{\{\s*(?:term|context|lb|label|qualifier)\s*\|[^}]*(?:Rađiô|Quân sự|Hàng hải|Kỹ thuật|Toán học|Y học|Hóa học|Vật lý|Sinh vật|Địa chất|Thiên văn|từ cổ|nghĩa cổ|Hàng không|Giải phẫu|Thực vật|Động vật|Tôn giáo|Sử học|Kiến trúc|Điện học|Cơ khí|Luật|Pháp lý|Âm nhạc|Hội họa|Triết học|Tin học|Tech|Thông tục)/i;
   const INFLECTION_STUB_RE =
-    /^\{\{\s*(?:plural of|past of|third-person|present participle|inflection of|form of|en-third-person|en-past|en-simple|alternative form|alt form|misspelling|obsolete)/i;
+    /^\{\{\s*(?:plural of|past of|third-person|present participle|inflection of|infl of|form of|en-third-person|en-past|en-simple|alternative form|alt form|misspelling|obsolete)/i;
+  const VI_DIACRITIC_RE =
+    /[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]/i;
 
   async function fetchJsonWithTimeout(
     url: string,
@@ -953,35 +1008,58 @@ Rules:
     ipa: string;
     partOfSpeech: string;
     meaningEn: string;
+    sensesEn: Array<{ pos: string; meaningEn: string }>;
   } {
     if (!Array.isArray(raw) || raw.length === 0) {
-      return { ipa: '', partOfSpeech: '', meaningEn: '' };
+      return { ipa: '', partOfSpeech: '', meaningEn: '', sensesEn: [] };
     }
-    const entry = raw[0] as {
-      phonetic?: string;
-      phonetics?: Array<{ text?: string; audio?: string }>;
-      meanings?: Array<{
-        partOfSpeech?: string;
-        definitions?: Array<{ definition?: string }>;
-      }>;
+
+    let ipa = '';
+    const sensesEn: Array<{ pos: string; meaningEn: string }> = [];
+    const seenPos = new Set<string>();
+
+    for (const rawEntry of raw) {
+      const entry = rawEntry as {
+        phonetic?: string;
+        phonetics?: Array<{ text?: string; audio?: string }>;
+        meanings?: Array<{
+          partOfSpeech?: string;
+          definitions?: Array<{ definition?: string }>;
+        }>;
+      };
+
+      if (!ipa && Array.isArray(entry.phonetics)) {
+        const preferred =
+          entry.phonetics.find((p) => p.text && p.audio && p.audio.includes('-us')) ||
+          entry.phonetics.find((p) => p.text && p.text.trim().length > 0);
+        ipa = preferred?.text?.trim() || '';
+      }
+      if (!ipa && typeof entry.phonetic === 'string') {
+        ipa = entry.phonetic.trim();
+      }
+
+      if (Array.isArray(entry.meanings)) {
+        for (const m of entry.meanings) {
+          const pos = normalizeApiPos(typeof m?.partOfSpeech === 'string' ? m.partOfSpeech : '');
+          const def =
+            typeof m?.definitions?.[0]?.definition === 'string'
+              ? m.definitions[0].definition.trim()
+              : '';
+          if (pos && def && !seenPos.has(pos)) {
+            seenPos.add(pos);
+            sensesEn.push({ pos, meaningEn: def });
+          }
+        }
+      }
+    }
+
+    const first = sensesEn[0];
+    return {
+      ipa,
+      partOfSpeech: first?.pos || '',
+      meaningEn: first?.meaningEn || '',
+      sensesEn,
     };
-
-    let ipa = typeof entry.phonetic === 'string' ? entry.phonetic.trim() : '';
-    if (!ipa && Array.isArray(entry.phonetics)) {
-      const preferred =
-        entry.phonetics.find((p) => p.text && p.audio && p.audio.includes('-us')) ||
-        entry.phonetics.find((p) => p.text && p.text.trim().length > 0);
-      ipa = preferred?.text?.trim() || '';
-    }
-
-    const firstMeaning = Array.isArray(entry.meanings) ? entry.meanings[0] : undefined;
-    const partOfSpeech = typeof firstMeaning?.partOfSpeech === 'string' ? firstMeaning.partOfSpeech : '';
-    const meaningEn =
-      typeof firstMeaning?.definitions?.[0]?.definition === 'string'
-        ? firstMeaning.definitions[0].definition.trim()
-        : '';
-
-    return { ipa, partOfSpeech, meaningEn };
   }
 
   function sanitizeTranslationText(raw: string): string {
@@ -996,35 +1074,6 @@ Rules:
       .replace(/^[….\s]+/, '')
       .replace(/\s+/g, ' ')
       .trim();
-  }
-
-  function getLemmaCandidatesServer(word: string): string[] {
-    const out: string[] = [];
-    if (word.includes(' ') || word.length < 4) return out;
-    if (word.endsWith("'s") && word.length > 3) out.push(word.slice(0, -2));
-    if (word.endsWith('ies') && word.length > 4) out.push(`${word.slice(0, -3)}y`);
-    if (word.endsWith('ied') && word.length > 4) out.push(`${word.slice(0, -3)}y`);
-    if (word.endsWith('ing') && word.length > 5) {
-      const stem = word.slice(0, -3);
-      out.push(stem, `${stem}e`);
-      if (stem.length >= 2 && stem[stem.length - 1] === stem[stem.length - 2]) {
-        out.push(stem.slice(0, -1));
-      }
-    }
-    if (word.endsWith('ed') && word.length > 4) {
-      const stem = word.slice(0, -2);
-      out.push(stem, `${stem}e`);
-      if (stem.length >= 2 && stem[stem.length - 1] === stem[stem.length - 2]) {
-        out.push(stem.slice(0, -1));
-      }
-    }
-    if (word.endsWith('es') && word.length > 4) {
-      out.push(word.slice(0, -2), word.slice(0, -1));
-    }
-    if (word.endsWith('s') && !word.endsWith('ss') && word.length > 3) {
-      out.push(word.slice(0, -1));
-    }
-    return Array.from(new Set(out));
   }
 
   function cleanWiktionaryGloss(line: string): { text: string; specialized: boolean } | null {
@@ -1056,86 +1105,185 @@ Rules:
   function extractViWiktionary(
     wikitext: string,
     targetPos: string
-  ): { meaningVi: string; ipa: string } {
-    if (!wikitext) return { meaningVi: '', ipa: '' };
+  ): {
+    meaningVi: string;
+    ipa: string;
+    partOfSpeech: string;
+    specializedOnly: boolean;
+    sensesVi: Array<{ pos: string; meaningVi: string; specializedOnly: boolean }>;
+  } {
+    if (!wikitext) {
+      return { meaningVi: '', ipa: '', partOfSpeech: '', specializedOnly: false, sensesVi: [] };
+    }
     const engStart = wikitext.search(/\{\{-eng-\}\}|==\s*Tiếng Anh\s*==/i);
-    if (engStart === -1) return { meaningVi: '', ipa: '' };
+    if (engStart === -1) {
+      return { meaningVi: '', ipa: '', partOfSpeech: '', specializedOnly: false, sensesVi: [] };
+    }
     let eng = wikitext.slice(engStart);
     const nextLang = eng
       .slice(10)
       .search(
-        /\n\{\{-(?!eng-|pron-|noun|verb|adj|adv|prep|conj|interj|art|num|det|part|abbr|pref|suf|phrase|idiom|forms|ref|syn|ant|der|rel|see|etym|usage|note)[a-z]{2,4}-\}\}|\n==\s*[^=]+\s*==\s*\n/i
+        /\n\{\{-(?!eng-|pron-|noun|verb|adj|adv|prep|conj|interj|art|num|det|part|abbr|pref|suf|phrase|idiom|expr|forms|ref|syn|ant|der|rel|see|etym|usage|note|prn|propn)[a-z]{2,3}-\}\}|\n==\s*[^=\n]+\s*==\s*\n/i
       );
     if (nextLang !== -1) eng = eng.slice(0, nextLang + 10);
 
     const ipaMatch = eng.match(/\/([^/\n]{2,36})\//);
-    const ipa = ipaMatch ? `/${ipaMatch[1].trim()}/` : '';
+    const ipa = ipaMatch ? `/${ipaMatch[1].replace(/ᵊ/g, 'ə').trim()}/` : '';
 
     const lines = eng.split('\n');
     let currentPos = '';
+    let sectionSpecialized = false;
+    const ARCHAIC_GLOSS_RE =
+      /^\s*\((?:từ cổ|nghĩa cổ|cổ|cũ|hiếm|từ hiếm|sử học|hàng hải|quân sự|toán học|y học|hóa học|vật lý|địa chất|thiên văn|ngành mỏ|kỹ thuật|cơ khí|điện học|điện tử|tech|tin học|công nghệ|công nghiệp|nông nghiệp|dệt|xây dựng|hàng không|sinh học|thú y|thực vật|động vật|giải phẫu|tôn giáo|pháp lý|kiến trúc|âm nhạc|hội họa|bóng chày|quần vợt|đánh bài|bi-a|đánh bạc|thông tục)\b|xe vực ngựa|xe ngựa không mui/i;
     const senses: Array<{ pos: string; text: string; specialized: boolean }> = [];
 
     for (const rawLine of lines) {
       const line = rawLine.trim();
-      if (/\{\{-noun-\}\}|===\s*Danh từ\s*===/i.test(line)) {
+      if (/\{\{-(?:noun|propn|proper-noun)-\}\}|===\s*Danh từ(?: riêng)?\s*===/i.test(line)) {
         currentPos = 'noun';
+        sectionSpecialized = false;
         continue;
       }
-      if (/\{\{-verb(?:-[ti])?-\}\}|===\s*(?:Ngoại |Nội )?Động từ\s*===/i.test(line)) {
+      if (
+        /\{\{-(?:(?:tr|intr|aux|modal)-)?verb(?:-[ti])?-\}\}|===\s*(?:Ngoại |Nội )?Động từ\s*===/i.test(
+          line
+        )
+      ) {
         currentPos = 'verb';
+        sectionSpecialized = false;
         continue;
       }
       if (/\{\{-adj-\}\}|===\s*Tính từ\s*===/i.test(line)) {
         currentPos = 'adjective';
+        sectionSpecialized = false;
         continue;
       }
       if (/\{\{-adv-\}\}|===\s*(?:Phó|Trạng) từ\s*===/i.test(line)) {
         currentPos = 'adverb';
+        sectionSpecialized = false;
         continue;
       }
       if (/\{\{-prep-\}\}|===\s*Giới từ\s*===/i.test(line)) {
         currentPos = 'preposition';
+        sectionSpecialized = false;
         continue;
       }
       if (/\{\{-conj-\}\}|===\s*Liên từ\s*===/i.test(line)) {
         currentPos = 'conjunction';
+        sectionSpecialized = false;
         continue;
       }
       if (/\{\{-interj-\}\}|===\s*Thán từ\s*===/i.test(line)) {
         currentPos = 'interjection';
+        sectionSpecialized = false;
+        continue;
+      }
+      if (/\{\{-(?:prn|pronoun)-\}\}|===\s*Đại từ\s*===/i.test(line)) {
+        currentPos = 'pronoun';
+        sectionSpecialized = false;
+        continue;
+      }
+      if (/\{\{-(?:det|art)-\}\}|===\s*(?:Mạo từ|Từ hạn định)\s*===/i.test(line)) {
+        currentPos = 'determiner';
+        sectionSpecialized = false;
+        continue;
+      }
+      if (/\{\{-num-\}\}|===\s*Số từ\s*===/i.test(line)) {
+        currentPos = 'number';
+        sectionSpecialized = false;
         continue;
       }
       if (
-        /\{\{-(?:ref|syn|ant|der|rel|see|etym|forms|pron)-\}\}|===\s*(?:Tham khảo|Từ dẫn xuất|Chia động từ|Cách phát âm|Đồng nghĩa|Trái nghĩa)\s*===/i.test(
+        /\{\{-(?:ref|syn|ant|der|rel|see|etym|forms|pron|expr)-\}\}|===\s*(?:Tham khảo|Từ dẫn xuất|Chia động từ|Cách phát âm|Đồng nghĩa|Trái nghĩa)\s*===/i.test(
           line
         )
       ) {
         currentPos = 'skip';
+        sectionSpecialized = false;
         continue;
       }
       if (currentPos === 'skip') continue;
+      // Headword line with archaic/alternate spelling e.g. '''break''' ((cũng) brake)
+      if (/^'''[^']+'''/.test(line) && /\(\(cũng\)|\(từ cổ\)|\(cổ\)|\(cũ\)|\(hiếm\)/i.test(line)) {
+        sectionSpecialized = true;
+        continue;
+      }
       if (/^#\s+[^:*#]/.test(line)) {
         const cleaned = cleanWiktionaryGloss(line);
-        if (cleaned) senses.push({ pos: currentPos, ...cleaned });
+        if (cleaned) {
+          const isSpecialized =
+            sectionSpecialized || cleaned.specialized || ARCHAIC_GLOSS_RE.test(cleaned.text);
+          senses.push({ pos: currentPos, text: cleaned.text, specialized: isSpecialized });
+        }
+      }
+    }
+
+    const pickGlosses = (pool: Array<{ text: string }>): string => {
+      const picked: string[] = [];
+      const seen = new Set<string>();
+      let totalLen = 0;
+      for (const item of pool) {
+        const clean = item.text.replace(/\.$/, '').trim();
+        const dedupKey = clean.toLowerCase();
+        if (!clean || seen.has(dedupKey)) continue;
+        if (picked.length > 0 && totalLen + clean.length > 105) break;
+        seen.add(dedupKey);
+        picked.push(clean);
+        totalLen += clean.length;
+        if (picked.length >= 2) break;
+      }
+      return picked.join(' · ');
+    };
+
+    // Group glosses by distinct POS so multi-POS words (e.g. state: noun + verb, current: adj + noun)
+    // expose clear main meanings per part of speech.
+    const posOrder: string[] = [];
+    const byPos = new Map<string, Array<{ text: string; specialized: boolean }>>();
+    for (const s of senses) {
+      const p = normalizeApiPos(s.pos);
+      if (!p) continue;
+      if (!byPos.has(p)) {
+        byPos.set(p, []);
+        posOrder.push(p);
+      }
+      byPos.get(p)!.push({ text: s.text, specialized: s.specialized });
+    }
+
+    const sensesVi: Array<{ pos: string; meaningVi: string; specializedOnly: boolean }> = [];
+    for (const p of posOrder) {
+      const items = byPos.get(p) || [];
+      const gen = items.filter((x) => !x.specialized);
+      const specOnly = gen.length === 0;
+      const text = pickGlosses(gen.length > 0 ? gen : items);
+      if (text) {
+        sensesVi.push({ pos: p, meaningVi: text, specializedOnly: specOnly });
       }
     }
 
     const general = senses.filter((x) => !x.specialized);
-    if (general.length === 0) return { meaningVi: '', ipa };
-
-    const normPos = targetPos.toLowerCase();
-    const posMatched = normPos ? general.filter((x) => x.pos === normPos) : [];
-    const pool = posMatched.length > 0 ? posMatched : general;
-    const picked: string[] = [];
-    let totalLen = 0;
-    for (const item of pool) {
-      const clean = item.text.replace(/\.$/, '');
-      if (picked.length > 0 && totalLen + clean.length > 105) break;
-      picked.push(clean);
-      totalLen += clean.length;
-      if (picked.length >= 2) break;
+    const specializedOnly = general.length === 0;
+    const basePool = general.length > 0 ? general : senses;
+    if (basePool.length === 0) {
+      return { meaningVi: '', ipa, partOfSpeech: '', specializedOnly: false, sensesVi };
     }
-    return { meaningVi: picked.join(' · '), ipa };
+
+    const normPos = normalizeApiPos(targetPos);
+    const posMatched = normPos ? basePool.filter((x) => normalizeApiPos(x.pos) === normPos) : [];
+    const pool = posMatched.length > 0 ? posMatched : basePool;
+    const meaningVi = pickGlosses(pool);
+    const primaryPos =
+      (posMatched.length > 0 ? normPos : normalizeApiPos(pool[0]?.pos || '')) ||
+      sensesVi.find((x) => !x.specializedOnly)?.pos ||
+      sensesVi[0]?.pos ||
+      '';
+
+    return { meaningVi, ipa, partOfSpeech: primaryPos, specializedOnly, sensesVi };
+  }
+
+  function isSuspiciousUnaccentedVi(text: string): boolean {
+    if (!text) return true;
+    if (VI_DIACRITIC_RE.test(text)) return false;
+    return text.includes(' ') || text.length >= 6;
   }
 
   function extractMyMemoryVi(raw: unknown, allowRawFallback = true): string {
@@ -1153,12 +1301,21 @@ Rules:
     };
     if (data.responseStatus !== 200) return '';
 
+    const primary =
+      typeof data.responseData?.translatedText === 'string'
+        ? sanitizeTranslationText(data.responseData.translatedText)
+        : '';
+    if (primary && !/^MYMEMORY WARNING/i.test(primary) && !isSuspiciousUnaccentedVi(primary)) {
+      return primary;
+    }
+
     // Prefer non-IT, general-domain en-US matches over noisy software-localization strings
     if (Array.isArray(data.matches) && data.matches.length > 0) {
       const good = data.matches
         .filter((m) => {
           const text = sanitizeTranslationText(String(m.translation || ''));
           if (!text || /^MYMEMORY WARNING/i.test(text)) return false;
+          if (isSuspiciousUnaccentedVi(text)) return false;
           if (/Computer_Science|Software|IT|Engineering/i.test(String(m.subject || ''))) return false;
           return true;
         })
@@ -1169,12 +1326,43 @@ Rules:
       }
     }
 
-    const text =
-      typeof data.responseData?.translatedText === 'string'
-        ? sanitizeTranslationText(data.responseData.translatedText)
-        : '';
-    if (!text || /^MYMEMORY WARNING/i.test(text)) return '';
-    return text;
+    if (primary && !/^MYMEMORY WARNING/i.test(primary) && !isSuspiciousUnaccentedVi(primary)) {
+      return primary;
+    }
+    return '';
+  }
+
+  const lookupCoreLexicon = (candidate: string) => {
+    const ipa = CORE_IPA_LEXICON[candidate];
+    return ipa ? { ipa } : null;
+  };
+
+  async function resolveSinglePartIpaServer(part: string): Promise<string> {
+    const lower = part.trim().toLowerCase();
+    if (!lower) return '';
+    const local = resolveMorphologicalIpa(lower, lookupCoreLexicon);
+    if (local?.ipa) return local.ipa;
+
+    const raw = await fetchJsonWithTimeout(
+      `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(lower)}`,
+      2200
+    );
+    const info = extractDictionaryInfo(raw);
+    if (info.ipa) return info.ipa;
+
+    const plans = getMorphologicalPlans(lower, 4);
+    for (const plan of plans) {
+      const rootRaw = await fetchJsonWithTimeout(
+        `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(plan.root)}`,
+        1800
+      );
+      const rootInfo = extractDictionaryInfo(rootRaw);
+      if (rootInfo.ipa) {
+        const transformed = applyAffixStepsToIpa(rootInfo.ipa, plan.steps);
+        if (transformed) return transformed;
+      }
+    }
+    return '';
   }
 
   app.get('/api/word-lookup', async (req, res) => {
@@ -1195,8 +1383,9 @@ Rules:
       return res.json(cached.data);
     }
 
-    const lemmas = getLemmaCandidatesServer(cacheKey);
-    const wikiTitles = Array.from(new Set([cacheKey, ...lemmas])).slice(0, 4).join('|');
+    const plans = getMorphologicalPlans(cacheKey, 10);
+    const planRoots = plans.map((p) => p.root);
+    const wikiTitles = Array.from(new Set([cacheKey, ...planRoots])).slice(0, 5).join('|');
     const encoded = encodeURIComponent(cacheKey);
 
     const [dictRaw, wikiRaw] = await Promise.all([
@@ -1207,23 +1396,25 @@ Rules:
       ),
     ]);
 
-    let dictInfo = extractDictionaryInfo(dictRaw);
-    if ((!dictInfo.ipa || !dictInfo.meaningEn) && lemmas.length > 0) {
-      const lemmaRaw = await fetchJsonWithTimeout(
-        `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(lemmas[0])}`,
-        2200
-      );
-      const lemmaInfo = extractDictionaryInfo(lemmaRaw);
-      dictInfo = {
-        ipa: dictInfo.ipa || lemmaInfo.ipa,
-        partOfSpeech: dictInfo.partOfSpeech || lemmaInfo.partOfSpeech,
-        meaningEn: dictInfo.meaningEn || lemmaInfo.meaningEn,
-      };
-    }
+    const exactDictInfo = extractDictionaryInfo(dictRaw);
+    let resolvedIpa = IRREGULAR_AFFIX_IPA[cacheKey] || exactDictInfo.ipa;
+    let ipaExact = Boolean(IRREGULAR_AFFIX_IPA[cacheKey] || exactDictInfo.ipa);
+    let partOfSpeech = exactDictInfo.partOfSpeech;
+    let meaningEn = exactDictInfo.meaningEn;
+    let sensesEn: Array<{ pos: string; meaningEn: string }> = [...exactDictInfo.sensesEn];
 
-    // 1. Primary VI meaning: human-curated Vietnamese Wiktionary (matched by POS)
+    // 1. Primary VI meaning + multi-POS senses + exact/root Wiktionary IPA
     let meaningVi = '';
-    let wikiIpa = '';
+    let exactWikiIpa = '';
+    let wikiPosFallback = '';
+    let sensesVi: Array<{ pos: string; meaningVi: string; specializedOnly: boolean }> = [];
+    let fallbackSpecializedSensesVi: Array<{
+      pos: string;
+      meaningVi: string;
+      specializedOnly: boolean;
+    }> = [];
+    let verbInflectionHit = false;
+    const wikiIpaByRoot = new Map<string, string>();
     const wikiPages = (
       wikiRaw as {
         query?: {
@@ -1242,37 +1433,178 @@ Rules:
         const content = page.revisions?.[0]?.slots?.main?.content || '';
         if (title && content) byTitle.set(title, content);
       }
-      for (const candidate of [cacheKey, ...lemmas]) {
-        const parsed = extractViWiktionary(byTitle.get(candidate) || '', dictInfo.partOfSpeech);
-        if (!wikiIpa && parsed.ipa) wikiIpa = parsed.ipa;
-        if (parsed.meaningVi) {
+
+      const exactParsed = extractViWiktionary(byTitle.get(cacheKey) || '', partOfSpeech);
+      if (exactParsed.ipa) exactWikiIpa = exactParsed.ipa;
+      if (exactParsed.partOfSpeech) wikiPosFallback = exactParsed.partOfSpeech;
+      let fallbackSpecializedVi = '';
+      if (exactParsed.meaningVi) {
+        if (exactParsed.specializedOnly && plans.length > 0) {
+          fallbackSpecializedVi = exactParsed.meaningVi;
+          fallbackSpecializedSensesVi = exactParsed.sensesVi;
+        } else {
+          meaningVi = exactParsed.meaningVi;
+          sensesVi = exactParsed.sensesVi;
+        }
+      }
+
+      for (const plan of plans) {
+        const isVerbInflection = plan.steps.some(
+          (s) => s.kind === 'suffix' && (s.suffix === 'ing' || s.suffix === 'ed')
+        );
+        const rootPos = isVerbInflection ? 'verb' : partOfSpeech;
+        const parsed = extractViWiktionary(byTitle.get(plan.root) || '', rootPos);
+        if (parsed.ipa && !wikiIpaByRoot.has(plan.root)) wikiIpaByRoot.set(plan.root, parsed.ipa);
+        if (!wikiPosFallback && parsed.partOfSpeech) wikiPosFallback = parsed.partOfSpeech;
+        if (!meaningVi && parsed.meaningVi && !parsed.specializedOnly) {
           meaningVi = parsed.meaningVi;
-          break;
+          sensesVi = isVerbInflection
+            ? parsed.sensesVi.filter((x) => x.pos === 'verb')
+            : parsed.sensesVi;
+          if (sensesVi.length === 0) sensesVi = parsed.sensesVi;
+          if (isVerbInflection) verbInflectionHit = true;
+        } else if (!fallbackSpecializedVi && parsed.meaningVi) {
+          fallbackSpecializedVi = parsed.meaningVi;
+          fallbackSpecializedSensesVi = parsed.sensesVi;
+        }
+      }
+      if (!meaningVi && fallbackSpecializedVi) {
+        meaningVi = fallbackSpecializedVi;
+        if (sensesVi.length === 0) sensesVi = fallbackSpecializedSensesVi;
+      }
+    }
+
+    if (!resolvedIpa && exactWikiIpa) {
+      resolvedIpa = exactWikiIpa;
+      ipaExact = true;
+    }
+
+    // 2. If exact word has no IPA or no English gloss, resolve morphologically via:
+    //    (a) curated local lexicon + affix phonology, (b) Wiktionary root IPA + affix phonology,
+    //    (c) dictionaryapi.dev root lookup + affix phonology (NEVER returning raw un-inflected base IPA!)
+    if (!resolvedIpa) {
+      const localMorph = resolveMorphologicalIpa(cacheKey, lookupCoreLexicon);
+      if (localMorph?.ipa) {
+        resolvedIpa = localMorph.ipa;
+        ipaExact = Boolean(localMorph.exact);
+      }
+    }
+
+    if ((!resolvedIpa || !meaningEn) && plans.length > 0) {
+      for (const plan of plans.slice(0, 4)) {
+        if (!resolvedIpa) {
+          const wikiRootIpa = wikiIpaByRoot.get(plan.root);
+          if (wikiRootIpa) {
+            const transformed = applyAffixStepsToIpa(wikiRootIpa, plan.steps);
+            if (transformed) {
+              resolvedIpa = transformed;
+              ipaExact = false;
+            }
+          }
+        }
+        if (resolvedIpa && meaningEn) break;
+
+        const rootRaw = await fetchJsonWithTimeout(
+          `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(plan.root)}`,
+          2100
+        );
+        const rootInfo = extractDictionaryInfo(rootRaw);
+        if (!resolvedIpa && rootInfo.ipa) {
+          const transformed = applyAffixStepsToIpa(rootInfo.ipa, plan.steps);
+          if (transformed) {
+            resolvedIpa = transformed;
+            ipaExact = false;
+          }
+        }
+        if (!partOfSpeech && rootInfo.partOfSpeech) partOfSpeech = rootInfo.partOfSpeech;
+        if (!meaningEn && rootInfo.meaningEn) meaningEn = rootInfo.meaningEn;
+        if (sensesEn.length === 0 && rootInfo.sensesEn.length > 0) {
+          sensesEn = rootInfo.sensesEn;
+        }
+        if (resolvedIpa && meaningEn) break;
+      }
+    }
+
+    // 3. Hyphenated compounds & multi-word phrases (e.g. name-introduction, follow-ups, role-play)
+    if (!resolvedIpa && (cacheKey.includes('-') || cacheKey.includes(' '))) {
+      const parts = cacheKey.split(/[-\s]+/).filter(Boolean);
+      if (parts.length >= 2 && parts.length <= 4) {
+        const partIpas = await Promise.all(parts.map((p) => resolveSinglePartIpaServer(p)));
+        if (partIpas.every(Boolean)) {
+          resolvedIpa = formatIpa(partIpas.map(stripIpaDelimiters).join(' '));
+          ipaExact = false;
         }
       }
     }
 
-    // 2. Fallback when Wiktionary has no general sense:
+    // 4. Fallback when Wiktionary has no general sense:
     //    Translate the English definition (so single words never get hijacked by UI jargon),
     //    or translate multi-word/hyphenated phrases directly when no definition exists.
     if (!meaningVi) {
       const translateSource =
-        dictInfo.meaningEn && !cacheKey.includes(' ')
-          ? dictInfo.meaningEn.slice(0, 180)
+        meaningEn && !cacheKey.includes(' ')
+          ? meaningEn.slice(0, 180)
           : cacheKey;
       const mmRaw = await fetchJsonWithTimeout(
         `https://api.mymemory.translated.net/get?q=${encodeURIComponent(translateSource)}&langpair=en|vi`,
         2600
       );
-      meaningVi = extractMyMemoryVi(mmRaw, !dictInfo.meaningEn);
+      meaningVi = extractMyMemoryVi(mmRaw, !meaningEn);
+    }
+
+    // 5. Merge per-POS senses from vi.wiktionary + dictionaryapi.dev (up to 3 core parts of speech)
+    const enByPos = new Map<string, string>();
+    for (const s of sensesEn) {
+      if (s.pos && s.meaningEn && !enByPos.has(s.pos)) enByPos.set(s.pos, s.meaningEn);
+    }
+    const viGeneralSenses = sensesVi.filter((s) => !s.specializedOnly);
+    const viEffective = viGeneralSenses.length > 0 ? viGeneralSenses : sensesVi;
+    const viByPos = new Map<string, string>();
+    for (const s of viEffective) {
+      if (s.pos && s.meaningVi && !viByPos.has(s.pos)) viByPos.set(s.pos, s.meaningVi);
+    }
+
+    const posCandidates: string[] = [];
+    const addPos = (p: string) => {
+      const norm = normalizeApiPos(p);
+      if (norm && !posCandidates.includes(norm)) posCandidates.push(norm);
+    };
+    if (verbInflectionHit) addPos('verb');
+    for (const s of viEffective) addPos(s.pos);
+    for (const s of sensesEn) addPos(s.pos);
+
+    const mergedSenses: WordSense[] = [];
+    for (const pos of posCandidates) {
+      const vi = viByPos.get(pos);
+      const en = enByPos.get(pos);
+      if (vi || en) {
+        mergedSenses.push({
+          pos,
+          ...(vi ? { meaningVi: vi } : {}),
+          ...(en ? { meaningEn: en } : {}),
+        });
+      }
+      if (mergedSenses.length >= 3) break;
+    }
+
+    if (!partOfSpeech) {
+      partOfSpeech = mergedSenses[0]?.pos || wikiPosFallback || '';
+    }
+    if (!meaningVi && mergedSenses[0]?.meaningVi) {
+      meaningVi = mergedSenses[0].meaningVi;
+    }
+    if (!meaningEn && mergedSenses[0]?.meaningEn) {
+      meaningEn = mergedSenses[0].meaningEn;
     }
 
     const result: WordLookupResult = {
       word: cacheKey,
-      ipa: dictInfo.ipa || wikiIpa,
-      partOfSpeech: dictInfo.partOfSpeech,
-      meaningEn: dictInfo.meaningEn,
+      ipa: resolvedIpa,
+      ipaExact,
+      partOfSpeech,
+      meaningEn,
       meaningVi,
+      ...(mergedSenses.length > 0 ? { senses: mergedSenses } : {}),
     };
 
     if (wordLookupCache.size >= 2000) {
@@ -1281,10 +1613,10 @@ Rules:
     }
     wordLookupCache.set(cacheKey, {
       data: result,
-      expiresAt: Date.now() + WORD_LOOKUP_TTL_MS,
+      expiresAt: Date.now() + (result.ipa ? WORD_LOOKUP_TTL_MS : WORD_LOOKUP_RETRY_TTL_MS),
     });
 
-    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('Cache-Control', result.ipa ? 'public, max-age=86400' : 'no-cache');
     return res.json(result);
   });
 
@@ -1298,14 +1630,19 @@ Rules:
           ? req.body.voiceName
           : 'Kore';
       const pace = req.body?.pace === 'slow' ? 'slow' : 'natural';
+      const oxfordVariant: 1 | 2 | undefined =
+        req.body?.oxfordVariant === 1 || req.body?.oxfordVariant === 2
+          ? req.body.oxfordVariant
+          : undefined;
 
       if (!rawText || rawText.length > 600) {
         return res.status(400).json({ error: 'Text must be between 1 and 600 characters.' });
       }
 
-      const cacheKey = `single:edge:${voiceName}:${pace}:${rawText}`;
+      const variantTag = oxfordVariant ? `:v${oxfordVariant}` : '';
+      const cacheKey = `single:edge:${voiceName}:${pace}${variantTag}:${rawText}`;
       const mp3Buffer = await getOrGenerateAudio(cacheKey, res.locals.uid, () =>
-        synthesizeEdgeMp3(rawText, voiceName, pace)
+        synthesizeEdgeMp3(rawText, voiceName, pace, oxfordVariant)
       );
 
       return sendAudio(res, mp3Buffer);

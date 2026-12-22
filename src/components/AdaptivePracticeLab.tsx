@@ -68,6 +68,7 @@ interface AdaptivePracticeLabProps {
   lesson: LessonDay;
   profile: LessonDifficultyProfile;
   languageMode: LanguageMode;
+  onPracticeActivity?: () => void;
 }
 
 const TAB_META: Record<
@@ -409,6 +410,7 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
   lesson,
   profile,
   languageMode,
+  onPracticeActivity,
 }) => {
   // Build only the activity datasets relevant to this lesson's level/phase
   const photoListening = useMemo(
@@ -840,6 +842,25 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
     recordedTakes,
   ]);
 
+  const completedTabCount = useMemo(
+    () => Object.values(completedTabs).filter(Boolean).length,
+    [completedTabs]
+  );
+  const prevCompletedTabCountRef = useRef(0);
+  const prevLessonIdForActivityRef = useRef(lesson.id);
+
+  useEffect(() => {
+    if (prevLessonIdForActivityRef.current !== lesson.id) {
+      prevLessonIdForActivityRef.current = lesson.id;
+      prevCompletedTabCountRef.current = completedTabCount;
+      return;
+    }
+    if (completedTabCount > prevCompletedTabCountRef.current) {
+      onPracticeActivity?.();
+    }
+    prevCompletedTabCountRef.current = completedTabCount;
+  }, [completedTabCount, lesson.id, onPracticeActivity]);
+
   const activeTabIdx = availableTabs.indexOf(activeTab);
   const prevTabId = activeTabIdx > 0 ? availableTabs[activeTabIdx - 1] : null;
   const nextTabId =
@@ -870,7 +891,7 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
     const nextMeta = nextTabId ? TAB_META[nextTabId] : null;
     return (
       <div className="flex flex-wrap items-center justify-between gap-3 pt-4 mt-2 border-t border-slate-100 dark:border-slate-800">
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           {prevTabId && prevMeta && (
             <button
               type="button"
@@ -878,23 +899,16 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
-              <span>
-                {languageMode === 'en' ? prevMeta.en : prevMeta.vi}
-              </span>
+              <span>{languageMode === 'en' ? prevMeta.en : prevMeta.vi}</span>
             </button>
           )}
-          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            {languageMode === 'en'
-              ? `Activity ${activeTabIdx + 1} of ${availableTabs.length}`
-              : `Hoạt động ${activeTabIdx + 1}/${availableTabs.length}`}
-          </span>
         </div>
 
         {nextTabId && nextMeta ? (
           <button
             type="button"
             onClick={() => switchToTab(nextTabId, true)}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-xl transition-all ${
+            className={`inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl transition-all ${
               emphasize
                 ? 'bg-[#00897B] hover:bg-[#00796B] text-white shadow-xs'
                 : 'bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 text-white dark:text-slate-950 shadow-2xs'
@@ -903,18 +917,14 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
             <span>
               {languageMode === 'en'
                 ? `Next: ${nextMeta.en}`
-                : `Tiếp theo: ${nextMeta.vi}`}
+                : `Tiếp: ${nextMeta.vi}`}
             </span>
             <ArrowRight className="w-4 h-4 shrink-0" />
           </button>
         ) : (
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#00897B] dark:text-emerald-400">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>
-              {languageMode === 'en'
-                ? 'Last activity in this lab'
-                : 'Hoạt động cuối trong phòng luyện'}
-            </span>
+            <span>{languageMode === 'en' ? 'Lab complete' : 'Xong phòng luyện'}</span>
           </span>
         )}
       </div>
@@ -1004,33 +1014,19 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
       aria-label="Level-Adaptive Listening and Speaking Lab"
       className="scroll-mt-32 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-5 shadow-[0_1px_3px_rgba(15,23,42,0.03)]"
     >
-      {/* Compact Header + Dynamic Level-Matched Tabs */}
-      <div className="flex flex-col gap-3.5">
+      {/* Compact Top Bar: Tabs + Step Counter */}
+      <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-              <span className="font-semibold text-[#00897B] dark:text-emerald-400">
-                {profile.stageCode}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>{languageMode === 'en' ? profile.phaseLabel.en : profile.phaseLabel.vi}</span>
-              <span aria-hidden="true">·</span>
-              <span>
-                {languageMode === 'en' ? profile.scaffoldingLabel.en : profile.scaffoldingLabel.vi}
-              </span>
-            </div>
-            <h3 className="text-base sm:text-lg font-bold text-[#18181B] dark:text-white mt-0.5">
-              {languageMode === 'en'
-                ? 'Interactive Listening & Speaking Lab'
-                : 'Phòng luyện Nghe – Nói tương tác'}
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              {languageMode === 'en'
-                ? 'Complete each step in order — tap Next below to jump right to the top of the next activity.'
-                : 'Làm lần lượt từng bước — bấm Tiếp theo ở cuối mỗi phần để chuyển thẳng sang hoạt động kế tiếp.'}
-            </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-[#00897B] dark:text-emerald-400">
+              {profile.stageCode}
+            </span>
+            <span className="text-xs text-slate-400" aria-hidden="true">·</span>
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+              {languageMode === 'en' ? profile.scaffoldingLabel.en : profile.scaffoldingLabel.vi}
+            </span>
           </div>
-          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 tabular-nums">
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 tabular-nums">
             {languageMode === 'en'
               ? `Step ${activeTabIdx + 1} / ${availableTabs.length}`
               : `Bước ${activeTabIdx + 1} / ${availableTabs.length}`}
@@ -1366,7 +1362,33 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
               const isWrong = noteChecked && !isCorrect;
               const listens = listenCounts[b.id] || 0;
               const hintRevealed = !!revealedLetterIds[b.id];
-              const wordCount = b.answer.trim().split(/\s+/).length;
+              const trimmedAnswer = b.answer.trim();
+              const wordCount = trimmedAnswer.split(/\s+/).filter(Boolean).length;
+              const letterCount = trimmedAnswer.replace(/[^A-Za-z0-9]/g, '').length;
+              const blankMask = trimmedAnswer
+                .split(/\s+/)
+                .filter(Boolean)
+                .map((word, wIdx) =>
+                  Array.from(word)
+                    .map((ch, cIdx) => {
+                      if (!/[A-Za-z0-9]/.test(ch)) return ch;
+                      if (hintRevealed && wIdx === 0 && cIdx === 0) return ch;
+                      return '_';
+                    })
+                    .join(' ')
+                    .replace(/\s*(['’-])\s*/g, '$1')
+                )
+                .join('   ');
+              const blankWidthClass =
+                blankMask.length <= 9
+                  ? 'w-28 sm:w-32'
+                  : blankMask.length <= 15
+                    ? 'w-40 sm:w-44'
+                    : blankMask.length <= 21
+                      ? 'w-52 sm:w-56'
+                      : blankMask.length <= 29
+                        ? 'w-60 sm:w-72'
+                        : 'w-full sm:w-80';
 
               return (
                 <div
@@ -1406,11 +1428,15 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
                       <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
                         {listens}/{profile.requiredListens}
                       </span>
-                      {wordCount > 1 && (
+                      {wordCount > 1 ? (
                         <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                           · {wordCount} {languageMode === 'en' ? 'words' : 'từ'}
                         </span>
-                      )}
+                      ) : letterCount > 0 ? (
+                        <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                          · {letterCount} {languageMode === 'en' ? 'letters' : 'ký tự'}
+                        </span>
+                      ) : null}
                     </div>
 
                     {!noteChecked && !profile.noteFillWordBank && (
@@ -1423,7 +1449,11 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
                         className="text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-[#00897B]"
                       >
                         {hintRevealed
-                          ? `${b.answer[0]}… (${wordCount} ${languageMode === 'en' ? 'w' : 'từ'})`
+                          ? `${b.answer[0]}… (${
+                              wordCount > 1
+                                ? `${wordCount} ${languageMode === 'en' ? 'w' : 'từ'}`
+                                : `${letterCount} ${languageMode === 'en' ? 'letters' : 'ký tự'}`
+                            })`
                           : languageMode === 'en'
                             ? '1st letter hint'
                             : 'Gợi ý chữ đầu'}
@@ -1441,17 +1471,9 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
                       onChange={(e) =>
                         setNoteInputs((prev) => ({ ...prev, [b.id]: e.target.value }))
                       }
-                      placeholder={
-                        hintRevealed
-                          ? `${b.answer[0]}...`
-                          : wordCount > 1
-                            ? `___ (${wordCount} ${languageMode === 'en' ? 'words' : 'từ'})`
-                            : '______'
-                      }
-                      aria-label={`Blank ${idx + 1}`}
-                      className={`inline-block px-2.5 py-1 text-sm font-semibold rounded-lg border bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:border-[#00897B] ${
-                        wordCount > 1 ? 'w-44 sm:w-56' : 'w-36 sm:w-44'
-                      }`}
+                      placeholder={blankMask}
+                      aria-label={`Blank ${idx + 1} (${letterCount} letters)`}
+                      className={`inline-block px-2.5 py-1 text-sm font-semibold rounded-lg border bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder:font-mono placeholder:tracking-normal placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#00897B] ${blankWidthClass}`}
                     />
                     {b.afterBlank && <span>{b.afterBlank}</span>}
                   </div>

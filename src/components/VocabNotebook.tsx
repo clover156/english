@@ -867,11 +867,25 @@ export const VocabNotebook: React.FC<VocabNotebookProps> = ({
                             setFlipped(true);
                           }
                         }}
-                        placeholder={
-                          languageMode === 'en'
-                            ? `Starts with "${activeCard.word[0]}…"`
-                            : `Gõ tiếng Anh (gợi ý: "${activeCard.word[0]}…")`
-                        }
+                        placeholder={(() => {
+                          const masked = activeCard.word
+                            .trim()
+                            .split(/\s+/)
+                            .filter(Boolean)
+                            .map((w, wIdx) =>
+                              Array.from(w)
+                                .map((ch, cIdx) => {
+                                  if (!/[A-Za-z0-9]/.test(ch)) return ch;
+                                  return wIdx === 0 && cIdx === 0 ? ch : '_';
+                                })
+                                .join(' ')
+                                .replace(/\s*(['’-])\s*/g, '$1')
+                            )
+                            .join('   ');
+                          return languageMode === 'en'
+                            ? `Type: ${masked}`
+                            : `Gõ tiếng Anh: ${masked}`;
+                        })()}
                         className={`flex-1 px-3.5 py-2.5 text-sm font-medium bg-slate-50 dark:bg-slate-800/80 text-slate-900 dark:text-white placeholder:text-slate-400 border rounded-xl focus:outline-none ${
                           recallMatched
                             ? 'border-[#10A37F] bg-[#ECFDF5]/60 dark:bg-emerald-950/30'

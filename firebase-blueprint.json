@@ -52,6 +52,17 @@
           "type": "integer",
           "description": "Placement test score out of 12 (0 to 12)."
         },
+        "lastStudiedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the learner last completed a lesson, exercise, quiz, recording, or study activity."
+        },
+        "lastStudiedLessonId": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Curriculum lesson ID of the learner's most recent study or practice activity."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",
@@ -150,6 +161,40 @@
         }
       },
       "required": ["userId", "completedIds", "updatedAt"]
+    },
+    "ReminderPreference": {
+      "title": "ReminderPreference",
+      "description": "Single per-learner document (docId == 'reminder') storing daily study reminder time and optional Web Push subscription.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "enabled": { "type": "boolean" },
+        "hour": { "type": "integer" },
+        "pushEnabled": { "type": "boolean" },
+        "languageMode": {
+          "type": "string",
+          "enum": ["bilingual", "vi", "en"]
+        },
+        "endpoint": { "type": "string", "maxLength": 1000 },
+        "p256dh": { "type": "string", "maxLength": 200 },
+        "auth": { "type": "string", "maxLength": 100 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "enabled",
+        "hour",
+        "pushEnabled",
+        "languageMode",
+        "endpoint",
+        "p256dh",
+        "auth",
+        "updatedAt"
+      ]
     },
     "AdminRecord": {
       "title": "AdminRecord",
