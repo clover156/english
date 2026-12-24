@@ -9,6 +9,8 @@ export interface SceneAsset {
     | 'food'
     | 'cafe'
     | 'shopping'
+    | 'grocery'
+    | 'tech_store'
     | 'finance'
     | 'directions'
     | 'airport'
@@ -39,7 +41,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/hello.jpg',
     labelEn: 'Meeting Someone New',
     labelVi: 'Gặp gỡ & làm quen',
-    keywords: ['hello', 'nice to meet', 'introduce', 'introduction', 'greet', 'greeting', 'stranger', 'first time', 'first day here', 'small talk', 'handshake', 'làm quen', 'chào hỏi', 'giới thiệu'],
+    keywords: ['nice to meet', 'my name is', 'introduce', 'introduction', 'greet', 'greeting', 'stranger', 'first time', 'first day here', 'small talk', 'handshake', 'làm quen', 'chào hỏi', 'giới thiệu'],
     contrastKey: 'cafe',
   },
   {
@@ -47,7 +49,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/cafe.jpg',
     labelEn: 'Coffee Shop & Catching Up',
     labelVi: 'Quán cà phê & trò chuyện',
-    keywords: ['coffee', 'iced coffee', 'latte', 'cappuccino', 'espresso', 'tea', 'milk tea', 'cafe', 'cafes', 'café', 'cafés', 'coffee shop', 'barista', 'pastry', 'pastries', 'croissant', 'catch up', 'cup of coffee', 'cup of tea', 'smoothie', 'cà phê', 'trò chuyện', 'hẹn bạn'],
+    keywords: ['coffee', 'iced coffee', 'latte', 'cappuccino', 'espresso', 'tea', 'iced tea', 'milk tea', 'cafe', 'cafes', 'café', 'cafés', 'coffee shop', 'barista', 'pastry', 'pastries', 'croissant', 'catch up', 'cup of coffee', 'cup of tea', 'smoothie', 'cà phê', 'trò chuyện', 'hẹn bạn'],
     contrastKey: 'office',
   },
   {
@@ -55,7 +57,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/food.jpg?v=2',
     labelEn: 'Dining Out & Ordering Meals',
     labelVi: 'Nhà hàng & ăn uống',
-    keywords: ['food', 'eat', 'lunch', 'dinner', 'breakfast', 'menu', 'ready to order', 'order some', 'order food', 'restaurant', 'cook', 'cooked', 'cooking', 'meal', 'meals', 'taste', 'tasty', 'dish', 'reservation', 'allergic', 'recipe', 'soup', 'salad', 'noodles', 'rice', 'pizza', 'burger', 'chicken', 'waiter', 'hungry', 'delicious', 'bakery', 'bread', 'cake', 'chef', 'grilled', 'table for', 'ăn uống', 'nhà hàng', 'đặt bàn', 'món ăn'],
+    keywords: ['restaurant', 'menu', 'dinner menu', 'lunch menu', 'ready to order', 'order some', 'order food', 'order dinner', 'order lunch', 'table for', 'waiter', 'reservation', 'eat out', 'dining out', 'spicy food', 'fast food', 'delicious', 'tasty', 'dish', 'soup', 'salad', 'noodles', 'rice', 'pizza', 'burger', 'chicken', 'hungry', 'bakery', 'bread', 'cake', 'chef', 'grilled', 'allergic', 'recipe', 'have lunch with', 'for dinner', 'ăn uống', 'nhà hàng', 'đặt bàn', 'món ăn'],
     contrastKey: 'cafe',
   },
   {
@@ -63,23 +65,39 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/routine.jpg',
     labelEn: 'Daily Routine & Schedule',
     labelVi: 'Nhịp sinh hoạt hằng ngày',
-    keywords: ['every morning', 'in the morning', 'morning routine', 'wake up', 'woke up', 'get up', 'brush my teeth', 'routine', 'daily schedule', 'weekly schedule', 'habit', 'daily life', 'daily routine', 'commute', 'alarm', 'time management', 'đời sống', 'hằng ngày', 'sinh hoạt', 'lịch trình'],
+    keywords: ['every morning', 'in the morning', 'morning routine', 'wake up', 'woke up', 'get up', 'brush my teeth', 'routine', 'daily schedule', 'weekly schedule', 'habit', 'daily life', 'daily routine', 'commute', 'alarm', 'time management', 'early bird', 'đời sống', 'hằng ngày', 'sinh hoạt', 'lịch trình'],
     contrastKey: 'hobbies',
   },
   {
     key: 'shopping',
-    src: '/assets/lessons/shopping.jpg',
-    labelEn: 'Shopping & Store',
-    labelVi: 'Mua sắm & cửa hàng',
-    keywords: ['buy', 'bought', 'shopping', 'shop', 'price', 'discount', 'percent off', 'return policy', 'store', 'supermarket', 'night market', 'flea market', 'grocery', 'groceries', 'size', 'receipt', 'refund', 'clothes', 'jacket', 'shirt', 'shoes', 'dress', 'mall', 'cashier', 'fitting room', 'gift', 'on sale', 'checkout', 'mua sắm', 'giá cả', 'siêu thị'],
+    src: '/assets/lessons/clothing_store.jpg',
+    labelEn: 'Clothing & Retail Store',
+    labelVi: 'Cửa hàng quần áo & mua sắm',
+    keywords: ['jacket', 'winter jacket', 'shirt', 'white shirt', 'dress', 'jeans', 'clothes', 'clothing', 'formal clothes', 'light clothes', 'fitting room', 'medium size', 'large size', 'small size', 'bigger size', 'larger size', 'smaller size', 'another size', 'what size', 'try it on', 'on sale', 'return policy', 'refund', 'receipt', 'price tags', 'tags are still on', 'percent off', 'a real bargain', 'shopping mall', 'mall', 'clothing store', 'department store', 'boutique', 'shopping', 'cashier', 'how much is', 'how much are', 'good price', 'very cheap', 'too expensive', 'buy new', 'buy a', 'mua sắm', 'giá cả', 'cửa hàng'],
     contrastKey: 'finance',
+  },
+  {
+    key: 'grocery',
+    src: '/assets/lessons/shopping.jpg',
+    labelEn: 'Grocery & Fresh Market',
+    labelVi: 'Siêu thị & mua thực phẩm',
+    keywords: ['grocery', 'groceries', 'grocery shopping', 'supermarket', 'fresh market', 'night market', 'flea market', 'vegetables', 'fruit', 'fruits', 'fresh produce', 'local produce', 'organic food', 'buy food', 'siêu thị', 'đi chợ', 'thực phẩm'],
+    contrastKey: 'food',
+  },
+  {
+    key: 'tech_store',
+    src: '/assets/lessons/tech_store.jpg',
+    labelEn: 'Electronics & Tech Store',
+    labelVi: 'Cửa hàng điện tử & công nghệ',
+    keywords: ['new laptop', 'buy a laptop', 'buy a phone', 'new phone', 'new headphones', 'electronics store', 'tech store', 'gadget', 'gadgets', 'smartwatch', 'warranty', 'cửa hàng điện tử', 'mua laptop'],
+    contrastKey: 'office',
   },
   {
     key: 'finance',
     src: '/assets/lessons/finance.jpg',
     labelEn: 'Budgeting & Personal Finance',
     labelVi: 'Tài chính & quản lý ngân sách',
-    keywords: ['budget', 'salary', 'bank', 'banking', 'savings', 'save money', 'invest', 'investment', 'invoice', 'tax', 'expense', 'expenses', 'cash', 'credit card', 'money', 'bill', 'utility', 'compensation', 'economy', 'financial', 'ngân sách', 'tài chính', 'tiết kiệm', 'lương', 'hóa đơn'],
+    keywords: ['budget', 'salary', 'bank', 'banking', 'savings', 'save money', 'invest', 'investment', 'invoice', 'tax', 'expense', 'expenses', 'cash', 'credit card', 'money', 'bill', 'utility', 'compensation', 'economy', 'financial', 'deductible', 'out-of-pocket', 'copay', 'insurance', 'ngân sách', 'tài chính', 'tiết kiệm', 'lương', 'hóa đơn'],
     contrastKey: 'shopping',
   },
   {
@@ -87,7 +105,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/airport.jpg',
     labelEn: 'Airport & International Travel',
     labelVi: 'Sân bay & chuyến bay',
-    keywords: ['airport', 'flight', 'boarding', 'boarding pass', 'airport gate', 'gate', 'passport', 'luggage', 'suitcase', 'check-in', 'baggage', 'airline', 'customs', 'departure', 'arrival', 'rebook', 'connecting flight', 'airplane', 'plane', 'sân bay', 'chuyến bay', 'hành lý', 'hộ chiếu'],
+    keywords: ['airport', 'flight', 'boarding', 'boarding pass', 'airport gate', 'boarding gate', 'departure gate', 'passport', 'luggage', 'suitcase', 'check-in', 'baggage', 'airline', 'departure', 'arrival', 'rebook', 'connecting flight', 'airplane', 'plane', 'sân bay', 'chuyến bay', 'hành lý', 'hộ chiếu'],
     contrastKey: 'directions',
   },
   {
@@ -95,7 +113,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/directions.jpg',
     labelEn: 'City Streets & Getting Around',
     labelVi: 'Đi lại & khám phá phố phường',
-    keywords: ['street', 'bus', 'train', 'hotel', 'map', 'turn left', 'turn right', 'how do i get to', 'directions', 'station', 'travel', 'trip', 'traffic', 'route', 'subway', 'metro', 'sightseeing', 'taxi', 'bicycle', 'crosswalk', 'the bridge', 'museum', 'downtown', 'district', 'avenue', 'du lịch', 'đi lại', 'chỉ đường', 'khách sạn'],
+    keywords: ['street', 'bus', 'train', 'hotel', 'city map', 'street map', 'on the map', 'turn left', 'turn right', 'how do i get to', 'directions', 'station', 'travel', 'trip', 'heavy traffic', 'traffic jam', 'morning traffic', 'in traffic', 'traffic lights', 'route', 'subway', 'metro', 'sightseeing', 'taxi', 'bicycle', 'crosswalk', 'the bridge', 'museum', 'downtown', 'district', 'avenue', 'du lịch', 'đi lại', 'chỉ đường', 'khách sạn'],
     contrastKey: 'airport',
   },
   {
@@ -103,7 +121,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/health.jpg',
     labelEn: 'Health & Clinic Visit',
     labelVi: 'Sức khỏe & khám bệnh',
-    keywords: ['doctor', 'clinic', 'hospital', 'dentist', 'nurse', 'health', 'healthy', 'sick', 'fever', 'headache', 'cough', 'sore throat', 'medicine', 'pharmacy', 'symptom', 'symptoms', 'checkup', 'exercise', 'mental health', 'vitamin', 'prescription', 'sức khỏe', 'bác sĩ', 'khám bệnh', 'thuốc'],
+    keywords: ['doctor', 'clinic', 'hospital', 'dentist', 'nurse', 'mental health', 'physical health', 'my health', 'your health', 'good health', 'health check', 'stay healthy', 'staying healthy', 'healthy', 'sick', 'fever', 'headache', 'cough', 'sore throat', 'under the weather', 'referral', 'medical exam', 'quick exam', 'medicine', 'pharmacy', 'symptoms', 'flu symptoms', 'cold symptoms', 'checkup', 'vitamin', 'prescription', 'sức khỏe', 'bác sĩ', 'khám bệnh', 'thuốc'],
     contrastKey: 'routine',
   },
   {
@@ -111,7 +129,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/past.jpg',
     labelEn: 'Past Stories & Reflections',
     labelVi: 'Kỷ niệm & trải nghiệm đã qua',
-    keywords: ['memory', 'memories', 'childhood', 'photo album', 'photo albums', 'old photos', 'nostalgia', 'nostalgic', 'years ago', 'used to', 'history', 'remember when', 'looking back', 'kỷ niệm', 'quá khứ', 'hồi nhỏ'],
+    keywords: ['memory', 'memories', 'childhood', 'when i was young', 'when i was a child', 'photo album', 'photo albums', 'old photos', 'nostalgia', 'nostalgic', 'years ago', 'family history', 'personal history', 'world history', 'ancient history', 'remember when', 'looking back', 'kỷ niệm', 'quá khứ', 'hồi nhỏ'],
     contrastKey: 'milestone',
   },
   {
@@ -119,7 +137,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/office.jpg',
     labelEn: 'Office Desk & Computer Work',
     labelVi: 'Bàn làm việc & công sở',
-    keywords: ['office', 'laptop', 'computer', 'email', 'emails', 'deadline', 'project', 'task', 'report', 'client', 'remote work', 'desk', 'document', 'draft', 'memo', 'proposal', 'async', 'workplace', 'coworker', 'colleague', 'overtime', 'spreadsheet', 'spreadsheets', 'báo cáo', 'văn phòng', 'công sở'],
+    keywords: ['office', 'laptop', 'computer', 'email', 'emails', 'deadline', 'project', 'task', 'report', 'client', 'remote work', 'desk', 'document', 'draft', 'memo', 'proposal', 'async', 'workplace', 'coworker', 'colleague', 'overtime', 'spreadsheet', 'spreadsheets', 'send this file', 'print this', 'version history', 'shared folder', 'view-only', 'edit access', 'ai prompt', 'clear prompt', 'ai tool', 'ai tools', 'báo cáo', 'văn phòng', 'công sở'],
     contrastKey: 'meeting',
   },
   {
@@ -127,7 +145,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/phone.jpg',
     labelEn: 'Phone & Video Calls',
     labelVi: 'Gọi điện & trao đổi từ xa',
-    keywords: ['phone call', 'call you', 'call back', 'called', 'calling', 'phone', 'message', 'texted', 'zoom', 'video call', 'video calls', 'voicemail', 'phone signal', 'lost signal', 'mute', 'ring', 'hotline', 'gọi điện', 'tin nhắn'],
+    keywords: ['phone call', 'call you', 'call back', 'called', 'calling you', 'calling back', 'calling from', 'calling about', 'calling to', 'phone', 'phone charger', 'out of battery', 'leave a message', 'wrong number', 'who is speaking', 'is speaking', 'speaking, please', 'can i speak to', 'message', 'texted', 'zoom', 'video call', 'video calls', 'voicemail', 'phone signal', 'lost signal', 'mute', 'phone ring', 'ringing', 'give you a ring', 'hotline', 'gọi điện', 'tin nhắn'],
     contrastKey: 'meeting',
   },
   {
@@ -159,7 +177,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/family.jpg',
     labelEn: 'Family & Close Friends',
     labelVi: 'Gia đình & bạn bè thân thiết',
-    keywords: ['family', 'parent', 'parents', 'mother', 'father', 'mom', 'dad', 'sister', 'brother', 'grandma', 'grandpa', 'grandmother', 'grandfather', 'cousin', 'uncle', 'aunt', 'husband', 'wife', 'friend', 'friends', 'child', 'kid', 'wedding', 'birthday', 'party', 'relationship', 'gia đình', 'bạn bè'],
+    keywords: ['family', 'parent', 'parents', 'mother', 'father', 'mom', 'dad', 'sister', 'brother', 'grandma', 'grandpa', 'grandmother', 'grandfather', 'cousin', 'uncle', 'aunt', 'husband', 'wife', 'friend', 'friends', 'child', 'kid', 'wedding', 'birthday', 'birthday party', 'dinner party', 'house party', 'family party', 'close relationship', 'family relationship', 'friendship', 'gia đình', 'bạn bè'],
     contrastKey: 'home',
   },
   {
@@ -167,7 +185,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/home.jpg',
     labelEn: 'Home & Living Space',
     labelVi: 'Nhà cửa & không gian sống',
-    keywords: ['home', 'at home', 'stay home', 'stayed home', 'house', 'apartment', 'studio', 'rent', 'neighbor', 'neighborhood', 'furniture', 'sofa', 'couch', 'bed', 'bedroom', 'living room', 'kitchen', 'balcony', 'lamp', 'curtain', 'paintings', 'watched tv', 'housing', 'nhà cửa', 'căn hộ', 'chỗ ở'],
+    keywords: ['at home', 'stay home', 'stayed home', 'go home', 'my home', 'work from home', 'working from home', 'home office', 'cook dinner', 'cooked dinner', 'cook at home', 'breakfast at home', 'dinner at home', 'house', 'apartment', 'studio', 'rent', 'neighbor', 'neighborhood', 'furniture', 'sofa', 'couch', 'bed', 'bedroom', 'living room', 'kitchen', 'balcony', 'lamp', 'curtain', 'paintings', 'watched tv', 'housing', 'nhà cửa', 'căn hộ', 'chỗ ở'],
     contrastKey: 'directions',
   },
   {
@@ -175,7 +193,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/skills.jpg?v=2',
     labelEn: 'Learning, Study & Research',
     labelVi: 'Học tập, nghiên cứu & kỹ năng',
-    keywords: ['learn', 'learning', 'study', 'studying', 'skill', 'skills', 'course', 'book', 'books', 'reading books', 'research', 'training', 'mentor', 'academic', 'university', 'exam', 'class', 'teacher', 'student', 'homework', 'library', 'notebook', 'textbook', 'study english', 'learn english', 'học thuật', 'học tập', 'kỹ năng', 'nghiên cứu'],
+    keywords: ['learn', 'learning', 'study', 'studying', 'skill', 'skills', 'online course', 'english course', 'training course', 'take a course', 'book', 'books', 'bookstore', 'english book', 'reading books', 'research', 'training', 'mentor', 'academic', 'university', 'final exam', 'english exam', 'school exam', 'pass the exam', 'entrance exam', 'class', 'teacher', 'student', 'homework', 'library', 'textbook', 'study notes', 'in my notebook', 'study english', 'learn english', 'học thuật', 'học tập', 'kỹ năng', 'nghiên cứu'],
     contrastKey: 'interview',
   },
   {
@@ -183,7 +201,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/hobbies.jpg',
     labelEn: 'Free Time & Weekend Park',
     labelVi: 'Thư giãn & sở thích cuối tuần',
-    keywords: ['hobby', 'hobbies', 'free time', 'music', 'movie', 'cinema', 'sport', 'gym', 'weekend', 'weekends', 'relax', 'art', 'guitar', 'park', 'picnic', 'jogging', 'swimming', 'soccer', 'yoga', 'concert', 'garden', 'beach', 'sở thích', 'giải trí', 'cuối tuần'],
+    keywords: ['hobby', 'hobbies', 'free time', 'music', 'movie', 'cinema', 'sport', 'gym', 'do exercise', 'get exercise', 'exercise regularly', 'morning exercise', 'i exercise', 'you exercise', 'to exercise', 'and exercise', 'podcast', 'weekend', 'weekends', 'relax', 'art', 'guitar', 'park', 'picnic', 'jogging', 'swimming', 'soccer', 'football', 'yoga', 'concert', 'garden', 'beach', 'sở thích', 'giải trí', 'cuối tuần'],
     contrastKey: 'routine',
   },
   {
@@ -191,7 +209,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/live.jpg',
     labelEn: 'Speaking & Presenting Live',
     labelVi: 'Trình bày & thuyết trình trước nhóm',
-    keywords: ['presentation', 'pitch', 'audience', 'stage', 'slide', 'slides', 'storytelling', 'demo', 'podcast', 'public speaking', 'keynote', 'thuyết trình', 'trình bày'],
+    keywords: ['presentation', 'pitch', 'live audience', 'in front of an audience', 'speak to an audience', 'engage the audience', 'stage', 'slide', 'slides', 'storytelling', 'demo', 'public speaking', 'keynote', 'thuyết trình', 'trình bày'],
     contrastKey: 'phone',
   },
   {
@@ -199,7 +217,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/weather.jpg',
     labelEn: 'Weather & Outdoor Plans',
     labelVi: 'Thời tiết & hoạt động ngoài trời',
-    keywords: ['weather', 'rain', 'raining', 'rainy', 'pouring', 'sunny', 'cold weather', 'hot weather', 'freezing', 'windy', 'snow', 'snowing', 'cloudy', 'humid', 'forecast', 'season', 'climate', 'environment', 'outdoor', 'umbrella', 'storm', 'nature', 'thời tiết', 'khí hậu', 'môi trường'],
+    keywords: ['weather', 'rain', 'raining', 'rainy', 'pouring', 'sunny', 'warm and sunny', 'cool and sunny', 'hot and humid', 'cloudy and windy', 'dark clouds', 'degrees', 'temperature', 'cold weather', 'hot weather', 'freezing', 'windy', 'snow', 'snowing', 'cloudy', 'humid', 'weather forecast', 'season', 'climate', 'environment', 'outdoor', 'umbrella', 'storm', 'nature', 'thời tiết', 'khí hậu', 'môi trường'],
     contrastKey: 'hobbies',
   },
   {
@@ -207,7 +225,7 @@ export const LOCAL_SCENES: SceneAsset[] = [
     src: '/assets/lessons/milestone.jpg?v=2',
     labelEn: 'Goals & Future Plans',
     labelVi: 'Mục tiêu & kế hoạch',
-    keywords: ['goal', 'goals', 'study plan', 'action plan', 'future plan', 'future plans', 'milestone', 'milestones', 'roadmap', 'progress', 'achieve', 'vision', 'strategy', 'long-term goal', 'career goal', 'mục tiêu', 'kế hoạch', 'chiến lược'],
+    keywords: ['goal', 'goals', 'study plan', 'action plan', 'future plan', 'future plans', 'milestone', 'milestones', 'roadmap', 'my progress', 'career progress', 'steady progress', 'track progress', 'achieve', 'vision', 'strategy', 'long-term goal', 'career goal', 'mục tiêu', 'kế hoạch', 'chiến lược'],
     contrastKey: 'past',
   },
 ];
@@ -223,9 +241,11 @@ const SCENE_BY_KEY: Record<SceneAsset['key'], SceneAsset> = Object.fromEntries(
 const RELATED_SCENES: Record<SceneAsset['key'], SceneAsset['key'][]> = {
   hello: ['hello', 'cafe', 'family', 'phone', 'hobbies', 'office', 'milestone'],
   cafe: ['cafe', 'food', 'hello', 'hobbies', 'family', 'shopping', 'weather'],
-  food: ['food', 'cafe', 'shopping', 'home', 'family', 'routine', 'hobbies'],
+  food: ['food', 'cafe', 'grocery', 'home', 'family', 'routine', 'hobbies'],
   routine: ['routine', 'home', 'health', 'cafe', 'hobbies', 'office', 'milestone'],
-  shopping: ['shopping', 'finance', 'food', 'cafe', 'directions', 'home', 'fix'],
+  shopping: ['shopping', 'grocery', 'tech_store', 'finance', 'cafe', 'directions', 'home'],
+  grocery: ['grocery', 'shopping', 'food', 'home', 'finance', 'routine', 'family'],
+  tech_store: ['tech_store', 'shopping', 'office', 'finance', 'phone', 'fix', 'skills'],
   finance: ['finance', 'office', 'shopping', 'milestone', 'meeting', 'interview', 'skills'],
   airport: ['airport', 'directions', 'fix', 'weather', 'cafe', 'phone', 'past'],
   directions: ['directions', 'airport', 'weather', 'cafe', 'fix', 'hobbies', 'past'],
@@ -237,7 +257,7 @@ const RELATED_SCENES: Record<SceneAsset['key'], SceneAsset['key'][]> = {
   interview: ['interview', 'skills', 'office', 'meeting', 'milestone', 'live', 'finance'],
   fix: ['fix', 'phone', 'airport', 'directions', 'meeting', 'office', 'health'],
   family: ['family', 'home', 'food', 'hobbies', 'past', 'cafe', 'weather'],
-  home: ['home', 'routine', 'family', 'food', 'shopping', 'hobbies', 'finance'],
+  home: ['home', 'routine', 'family', 'food', 'grocery', 'hobbies', 'finance'],
   skills: ['skills', 'interview', 'office', 'live', 'milestone', 'meeting', 'cafe'],
   hobbies: ['hobbies', 'weather', 'cafe', 'family', 'routine', 'past', 'directions'],
   live: ['live', 'meeting', 'skills', 'interview', 'milestone', 'office', 'cafe'],
@@ -273,12 +293,23 @@ function escapeRegExp(s: string): string {
 }
 
 function matchesKeyword(lowerText: string, kw: string): boolean {
-  if (/[^\x00-\x7f]/.test(kw) || kw.includes(' ')) {
+  if (/[^\x00-\x7f]/.test(kw)) {
     return lowerText.includes(kw);
   }
+  // Always enforce word boundaries on ASCII keywords (both single-word and multi-word)
+  // so e.g. 'table for' never matches 'comfor[table for]' and 'get up' never matches 'bud[get up]date'.
   const re = new RegExp(`\\b${escapeRegExp(kw)}\\b`, 'i');
   return re.test(lowerText);
 }
+
+const PRICE_OR_BUYING_CUE_RE =
+  /([$£€]\s*\d|\b(?:dollars?|euros?|pounds?|on sale|how much|cheap|expensive|discount|good price|price tag|buy|bought|for sale|percent off)\b)/i;
+const OFFICE_WORK_CUE_RE =
+  /\b(office|desk|report|deadline|email|emails|project|client|colleague|coworker|workplace|spreadsheet|document|draft|memo|send this file|print this)\b/i;
+const PHONE_CALL_CUE_RE =
+  /\b(who is speaking|is speaking|speaking,\s*please|wrong number|can i speak to|leave a message|call you back|phone call|phone charger|out of battery)\b/i;
+const TECH_PRODUCT_CUE_RE =
+  /\b(laptop|computer|headphones|tablet|smartwatch|smartphone|keyboard|monitor|camera|speaker|earbuds)\b/i;
 
 function rankScenesForText(
   text: string,
@@ -286,6 +317,12 @@ function rankScenesForText(
 ): Array<{ scene: SceneAsset; score: number }> {
   const lower = text.toLowerCase();
   const lowerTitle = titleText.toLowerCase();
+  const combined = `${lowerTitle} ${lower}`;
+  const isPricingOrBuying = PRICE_OR_BUYING_CUE_RE.test(combined);
+  const hasOfficeWorkCue = OFFICE_WORK_CUE_RE.test(combined);
+  const isPhoneCall = PHONE_CALL_CUE_RE.test(combined);
+  const hasTechProduct = TECH_PRODUCT_CUE_RE.test(combined);
+
   return LOCAL_SCENES.map((scene) => {
     let score = 0;
     for (const kw of scene.keywords) {
@@ -296,6 +333,34 @@ function rankScenesForText(
         score += weight;
       }
     }
+
+    // Semantic disambiguation guards to prevent misleading photo matches:
+    // 1. Talking about buying/pricing a laptop or gadget is a Tech Store scene, NOT Office Work.
+    if (isPricingOrBuying && hasTechProduct && !hasOfficeWorkCue) {
+      if (scene.key === 'office') score = 0;
+      if (scene.key === 'tech_store') score += 5;
+    }
+    // 2. Phone-call greetings ("Hello, this is Linh speaking", "wrong number") belong to Phone, NOT Meeting Someone New.
+    if (isPhoneCall && scene.key === 'hello') {
+      score = 0;
+    }
+    // 3. Time markers ("before lunch", "after lunch") are NOT restaurant/dining scenes unless food/menu is also mentioned.
+    if (scene.key === 'food' && /\b(before|after)\s+lunch\b/i.test(lower) && !/\b(restaurant|menu|order|noodles|soup|salad|pizza|burger|dish)\b/i.test(lower)) {
+      score = 0;
+    }
+    // 4. Idioms "under the weather" (feeling sick) and "rain check" (postponing plans) are NOT actual Weather scenes!
+    if (
+      scene.key === 'weather' &&
+      (/\bunder the weather\b/i.test(lower) || /\brain check\b/i.test(lower)) &&
+      !/\b(sunny|raining|rainy|snow|snowing|cloudy|windy|humid|degrees|temperature|forecast|storm|umbrella)\b/i.test(lower)
+    ) {
+      score = 0;
+    }
+    // 5. Insurance deductible / out-of-pocket medical cost is Finance/Health, NOT Clothing & Retail Store.
+    if (scene.key === 'shopping' && /\b(deductible|out-of-pocket|copay|insurance)\b/i.test(lower)) {
+      score = 0;
+    }
+
     return { scene, score };
   }).sort((a, b) => b.score - a.score);
 }
@@ -350,45 +415,30 @@ export function getWeekScene(
 }
 
 /**
- * Picks a scene matched specifically to THIS day's title, vocab, dialogue, and roleplay,
- * ensuring Day 1..Day 7 inside a week vary naturally across on-topic sub-scenes.
+ * Picks the true primary scene matched specifically to THIS day's title, goal, vocab,
+ * dialogue, and roleplay. Never rotates to an unrelated sub-scene across days so that
+ * downstream speaking/listening exercises stay 100% faithful to the lesson's topic.
  */
 export function getLessonScene(lesson: LessonDay): SceneAsset {
   const weekThemeKey = getWeekTheme(lesson.weekNumber).key as SceneAsset['key'];
-  const titleText = `${lesson.title.en} ${lesson.title.vi}`;
+  const titleText = `${lesson.title.en} ${lesson.title.vi} ${lesson.subtitle?.en || ''} ${lesson.goal?.en || ''}`;
   const bodyText = [
     lesson.vocab.map((v) => `${v.word} ${v.meaningVi} ${v.exampleEn}`).join(' '),
-    lesson.audioScript.slice(0, 3).map((b) => b.text).join(' '),
+    lesson.patterns.map((p) => `${p.template} ${p.exampleEn}`).join(' '),
+    lesson.audioScript.slice(0, 5).map((b) => b.text).join(' '),
     lesson.rolePlay?.scenario?.en || '',
     lesson.rolePlay?.scenario?.vi || '',
   ].join(' ');
 
   const ranked = rankScenesForText(bodyText, titleText);
-  const topMatched = ranked.filter((r) => r.score > 0).map((r) => r.scene);
-  const anchor = topMatched[0] || SCENE_BY_KEY[weekThemeKey] || LOCAL_SCENES[0];
-
-  // Day 1 always shows the sharpest #1 match for the week/day
-  const dayIdx = Math.max(0, (lesson.dayNumber || 1) - 1);
-  if (dayIdx === 0) return anchor;
-
-  // Build an ordered, deduplicated on-topic pool for Days 2..7:
-  // direct keyword hits on this day first, then closely related sub-scenes in the same domain family
-  const orderedPool: SceneAsset[] = [];
-  const seen = new Set<SceneAsset['key']>();
-  for (const s of topMatched.slice(0, 5)) {
-    if (!seen.has(s.key)) {
-      seen.add(s.key);
-      orderedPool.push(s);
-    }
+  // Require a clear semantic hit; otherwise trust the week's authored theme cleanly.
+  if (ranked[0] && ranked[0].score >= 4) {
+    return ranked[0].scene;
   }
-  for (const fk of RELATED_SCENES[anchor.key] || []) {
-    if (!seen.has(fk) && SCENE_BY_KEY[fk]) {
-      seen.add(fk);
-      orderedPool.push(SCENE_BY_KEY[fk]);
-    }
-  }
-
-  return orderedPool[dayIdx % orderedPool.length] || anchor;
+  const weekScene = SCENE_BY_KEY[weekThemeKey];
+  if (weekScene) return weekScene;
+  if (ranked[0] && ranked[0].score > 0) return ranked[0].scene;
+  return LOCAL_SCENES[0];
 }
 
 // ============================================================
@@ -733,7 +783,7 @@ export function buildNoteBlanks(
 // L1: SHORT AUDIO -> PICK 1 OF 3 DISTINCT VISUAL CARDS / PHOTOS
 // ============================================================
 export interface VisualFactCard {
-  kind: 'time' | 'price' | 'calendar' | 'quantity' | 'place';
+  kind: 'time' | 'price' | 'calendar' | 'quantity' | 'place' | 'item';
   headline: string;
   subEn: string;
   subVi: string;
@@ -847,16 +897,228 @@ function findMatchingWayfindingPlaces(text: string): WayfindingPlaceDef[] {
   return WAYFINDING_PLACES.filter((p) => p.patterns.some((re) => re.test(text)));
 }
 
+const SPOKEN_ONES: Record<string, number> = {
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+  ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15,
+  sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
+};
+
+const SPOKEN_TENS: Record<string, number> = {
+  twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+};
+
+function parseSpokenEnglishNumber(raw: string): number | null {
+  const tokens = raw
+    .toLowerCase()
+    .replace(/-/g, ' ')
+    .replace(/[^a-z\s]/g, ' ')
+    .split(/\s+/)
+    .filter((t) => t && t !== 'and');
+  if (tokens.length === 0) return null;
+
+  let total = 0;
+  let current = 0;
+  let matchedAny = false;
+
+  for (const t of tokens) {
+    if (SPOKEN_ONES[t] !== undefined) {
+      current += SPOKEN_ONES[t];
+      matchedAny = true;
+    } else if (SPOKEN_TENS[t] !== undefined) {
+      current += SPOKEN_TENS[t];
+      matchedAny = true;
+    } else if (t === 'hundred') {
+      if (current === 0) current = 1;
+      current *= 100;
+      matchedAny = true;
+    } else if (t === 'thousand') {
+      if (current === 0) current = 1;
+      total += current * 1000;
+      current = 0;
+      matchedAny = true;
+    } else {
+      return null;
+    }
+  }
+
+  if (!matchedAny) return null;
+  const val = total + current;
+  return val > 0 ? val : null;
+}
+
+const SPOKEN_NUM_WORD_PART =
+  '(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)';
+
+const SPOKEN_PRICE_RE = new RegExp(
+  `\\b((?:${SPOKEN_NUM_WORD_PART}(?:[\\s-]+(?:and\\s+)?${SPOKEN_NUM_WORD_PART})*))\\s+(dollars?|euros?|pounds?)\\b`,
+  'i'
+);
+
+const SPOKEN_HOUR_WORD_PART =
+  '(?:twelve|eleven|ten|nine|eight|seven|six|five|four|three|two|one)';
+
+interface ParsedPriceFact {
+  sym: string;
+  val: number;
+}
+
+function extractPriceFact(text: string): ParsedPriceFact | null {
+  const symbolMatch = /([$£€])\s*(\d{1,4}(?:,\d{3})*(?:\.\d{1,2})?)/.exec(text);
+  if (symbolMatch) {
+    const val = Number(symbolMatch[2].replace(/,/g, ''));
+    if (Number.isFinite(val) && val > 0 && val <= 10000) {
+      return { sym: symbolMatch[1], val };
+    }
+  }
+  const digitWordMatch = /\b(\d{1,4})\s*(dollars?|euros?|pounds?)\b/i.exec(text);
+  if (digitWordMatch) {
+    const val = Number(digitWordMatch[1]);
+    const unit = digitWordMatch[2].toLowerCase();
+    const sym = unit.startsWith('euro') ? '€' : unit.startsWith('pound') ? '£' : '$';
+    if (Number.isFinite(val) && val > 0 && val <= 10000) {
+      return { sym, val };
+    }
+  }
+  const spokenMatch = SPOKEN_PRICE_RE.exec(text);
+  if (spokenMatch) {
+    const val = parseSpokenEnglishNumber(spokenMatch[1]);
+    const unit = spokenMatch[2].toLowerCase();
+    const sym = unit.startsWith('euro') ? '€' : unit.startsWith('pound') ? '£' : '$';
+    if (val !== null && val > 0 && val <= 10000) {
+      return { sym, val };
+    }
+  }
+  return null;
+}
+
+interface ParsedClockTimeFact {
+  hour: number;
+  minute: number;
+  meridiem: string;
+}
+
+function extractSpokenClockTime(text: string): ParsedClockTimeFact | null {
+  const halfPastRe = new RegExp(`\\bhalf\\s+past\\s+(${SPOKEN_HOUR_WORD_PART})\\b`, 'i');
+  const halfMatch = halfPastRe.exec(text);
+  if (halfMatch) {
+    const h = SPOKEN_ONES[halfMatch[1].toLowerCase()];
+    if (h >= 1 && h <= 12) return { hour: h, minute: 30, meridiem: '' };
+  }
+
+  const quarterPastRe = new RegExp(`\\bquarter\\s+past\\s+(${SPOKEN_HOUR_WORD_PART})\\b`, 'i');
+  const qPastMatch = quarterPastRe.exec(text);
+  if (qPastMatch) {
+    const h = SPOKEN_ONES[qPastMatch[1].toLowerCase()];
+    if (h >= 1 && h <= 12) return { hour: h, minute: 15, meridiem: '' };
+  }
+
+  const quarterToRe = new RegExp(`\\bquarter\\s+to\\s+(${SPOKEN_HOUR_WORD_PART})\\b`, 'i');
+  const qToMatch = quarterToRe.exec(text);
+  if (qToMatch) {
+    const h = SPOKEN_ONES[qToMatch[1].toLowerCase()];
+    if (h >= 1 && h <= 12) return { hour: h === 1 ? 12 : h - 1, minute: 45, meridiem: '' };
+  }
+
+  const hyphenTimeRe = new RegExp(
+    `\\b(${SPOKEN_HOUR_WORD_PART})-(fifteen|thirty|forty-five|forty|twenty|ten)(?:\\s*(a\\.?m\\.?|p\\.?m\\.?))?(?!\\w)`,
+    'i'
+  );
+  const hyphenMatch = hyphenTimeRe.exec(text);
+  if (hyphenMatch) {
+    const h = SPOKEN_ONES[hyphenMatch[1].toLowerCase()];
+    const m = parseSpokenEnglishNumber(hyphenMatch[2]);
+    const rawM = hyphenMatch[3] || '';
+    const meridiem = rawM ? ` ${rawM.replace(/\./g, '').toUpperCase()}` : '';
+    if (h >= 1 && h <= 12 && m !== null && m >= 0 && m <= 59) {
+      return { hour: h, minute: m, meridiem };
+    }
+  }
+
+  const atSpokenHourRe = new RegExp(
+    `\\b(?:at|by|until|around|before|after)\\s+(${SPOKEN_HOUR_WORD_PART})(?:\\s*(a\\.?m\\.?|p\\.?m\\.?)|\\s+in\\s+the\\s+(morning|afternoon|evening)|\\s+sharp|\\b(?=\\s*(?:[.,!?]|$|to\\b|so\\b|and\\b|but\\b|because\\b|every\\b|each\\b|today\\b|tonight\\b|tomorrow\\b|yesterday\\b|on\\b|with\\b|from\\b|for\\b|since\\b|when\\b|while\\b|if\\b|instead\\b|daily\\b|regularly\\b|promptly\\b|just\\b|then\\b|too\\b)))`,
+    'i'
+  );
+  const atHourMatch = atSpokenHourRe.exec(text);
+  if (atHourMatch) {
+    const h = SPOKEN_ONES[atHourMatch[1].toLowerCase()];
+    const rawM = atHourMatch[2] || '';
+    const partOfDay = (atHourMatch[3] || '').toLowerCase();
+    // Avoid false positives on "one by one" or "at one" unless followed by explicit time marker (a.m./p.m./in the .../sharp)
+    const hasExplicitTimeMarker =
+      Boolean(rawM) ||
+      Boolean(partOfDay) ||
+      /\bsharp\b/i.test(atHourMatch[0]);
+    if (h === 1 && !hasExplicitTimeMarker) {
+      // skip ambiguous "one by one." / "at one to..."
+    } else if (h >= 1 && h <= 12) {
+      const meridiem = rawM
+        ? ` ${rawM.replace(/\./g, '').toUpperCase()}`
+        : partOfDay === 'morning'
+          ? ' AM'
+          : partOfDay === 'afternoon' || partOfDay === 'evening'
+            ? ' PM'
+            : '';
+      return { hour: h, minute: 0, meridiem };
+    }
+  }
+
+  const atDigitHourRe =
+    /\b(?:at|by|until|around)\s+(1[0-2]|[2-9])\b(?=\s*(?:[.,!?]|$|to\b|so\b|and\b|but\b|because\b|every\b|today\b|tonight\b|tomorrow\b|on\b|sharp\b))/i;
+  const atDigitMatch = atDigitHourRe.exec(text);
+  if (atDigitMatch) {
+    const h = Number(atDigitMatch[1]);
+    if (h >= 2 && h <= 12) {
+      return { hour: h, minute: 0, meridiem: '' };
+    }
+  }
+
+  return null;
+}
+
+interface EverydayItemDef {
+  id: string;
+  group: 'wearable' | 'carry';
+  patterns: RegExp[];
+  headline: string;
+  labelEn: string;
+  labelVi: string;
+  subEn: string;
+  subVi: string;
+}
+
+const EVERYDAY_VISUAL_ITEMS: EverydayItemDef[] = [
+  { id: 'item_shoes', group: 'wearable', patterns: [/\b(?:running\s+)?shoes?\b/i, /\bsneakers?\b/i, /\bboots?\b/i], headline: 'Shoes', labelEn: 'Shoes & Sneakers', labelVi: 'Giày / Giày thể thao', subEn: 'Footwear', subVi: 'Giày dép' },
+  { id: 'item_shirt', group: 'wearable', patterns: [/\b(?:t-?shirts?|shirts?|sweaters?|blouses?)\b/i], headline: 'Shirt', labelEn: 'Shirt & Top', labelVi: 'Áo sơ mi / Áo thun', subEn: 'Apparel', subVi: 'Quần áo' },
+  { id: 'item_jacket', group: 'wearable', patterns: [/\b(?:winter\s+|light\s+)?(?:jackets?|coats?)\b/i], headline: 'Jacket', labelEn: 'Jacket & Coat', labelVi: 'Áo khoác', subEn: 'Outerwear', subVi: 'Áo khoác' },
+  { id: 'item_dress', group: 'wearable', patterns: [/\b(?:dress(?:es)?|skirts?)\b/i], headline: 'Dress', labelEn: 'Dress & Skirt', labelVi: 'Váy / Đầm', subEn: 'Apparel', subVi: 'Trang phục' },
+  { id: 'item_bag', group: 'carry', patterns: [/\b(?:backpacks?|handbags?|tote\s+bags?|bags?)\b/i], headline: 'Bag', labelEn: 'Bag & Backpack', labelVi: 'Túi xách / Ba lô', subEn: 'Accessory', subVi: 'Phụ kiện' },
+  { id: 'item_wallet', group: 'carry', patterns: [/\b(?:leather\s+)?(?:wallets?|purses?)\b/i], headline: 'Wallet', labelEn: 'Wallet', labelVi: 'Ví tiền', subEn: 'Accessory', subVi: 'Phụ kiện' },
+  { id: 'item_umbrella', group: 'carry', patterns: [/\bumbrellas?\b/i], headline: 'Umbrella', labelEn: 'Umbrella', labelVi: 'Ô / Dù', subEn: 'Rain gear', subVi: 'Đồ đi mưa' },
+  { id: 'item_laptop', group: 'carry', patterns: [/\blaptops?\b/i], headline: 'Laptop', labelEn: 'Laptop', labelVi: 'Máy tính xách tay', subEn: 'Tech item', subVi: 'Thiết bị điện tử' },
+  { id: 'item_headphones', group: 'carry', patterns: [/\b(?:headphones?|earbuds?)\b/i], headline: 'Headphones', labelEn: 'Headphones', labelVi: 'Tai nghe', subEn: 'Audio gear', subVi: 'Thiết bị âm thanh' },
+  { id: 'item_sunglasses', group: 'carry', patterns: [/\bsunglasses\b/i], headline: 'Sunglasses', labelEn: 'Sunglasses', labelVi: 'Kính râm', subEn: 'Accessory', subVi: 'Phụ kiện' },
+  { id: 'item_notebook', group: 'carry', patterns: [/\bnotebooks?\b/i], headline: 'Notebook', labelEn: 'Notebook', labelVi: 'Sổ tay / Vở ghi', subEn: 'Stationery', subVi: 'Đồ dùng học tập' },
+];
+
+function findSingleEverydayItem(text: string): EverydayItemDef | null {
+  const matched = EVERYDAY_VISUAL_ITEMS.filter((item) =>
+    item.patterns.some((re) => re.test(text))
+  );
+  // Only return a Visual Item Card when EXACTLY ONE concrete item is mentioned (zero ambiguity!)
+  return matched.length === 1 ? matched[0] : null;
+}
+
 function detectFactVisualKind(text: string): VisualFactCard['kind'] | null {
   if (
     /\b(1[0-2]|0?[1-9]):([0-5]\d)\s*(a\.?m\.?|p\.?m\.?)?\b/i.test(text) ||
     /\b(1[0-2]|[1-9])\s*(a\.?m\.?|p\.?m\.?)(?!\w)/i.test(text) ||
     /\b(1[0-2]|[1-9])\s*o['’]?clock\b/i.test(text) ||
-    /\bfrom\s+(1[0-2]|[1-9])\s+to\s+(1[0-2]|[1-9])\b/i.test(text)
+    /\bfrom\s+(1[0-2]|[1-9])\s+to\s+(1[0-2]|[1-9])\b/i.test(text) ||
+    extractSpokenClockTime(text) !== null
   ) {
     return 'time';
   }
-  if (/([$£€])\s*(\d+(?:\.\d{1,2})?)/.test(text) || /\b(\d{1,4})\s*(dollars?|euros?|pounds?)\b/i.test(text)) {
+  if (extractPriceFact(text) !== null) {
     return 'price';
   }
   if (WEEKDAYS_LIST.some((d) => new RegExp(`\\b${d.en}\\b`, 'i').test(text))) {
@@ -864,12 +1126,16 @@ function detectFactVisualKind(text: string): VisualFactCard['kind'] | null {
   }
   if (
     /\b(first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th|sixth|6th|seventh|7th|eighth|8th|ninth|9th|tenth|10th)\s+floor\b/i.test(text) ||
-    /\b(\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty)\s+(minutes?|hours?|days?|weeks?|plants?|paintings?|bedrooms?|rooms?|chairs?|cups?|tickets?|people|books?|blocks?)\b/i.test(text)
+    /\b(\d{1,2}|twenty-?[a-z]+|thirty-?[a-z]+|forty-?[a-z]+|fifty-?[a-z]+|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty)\s+years?\s+old\b/i.test(text) ||
+    /\b(\d{1,2}|twenty-(?:one|two|three|four|five|six|seven|eight|nine)|thirty-(?:one|two|three|four|five|six|seven|eight|nine)|forty-(?:one|two|three|four|five|six|seven|eight|nine)|fifty-(?:one|two|three|four|five|six|seven|eight|nine)|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|forty|fifty)[\s-]+(minutes?|hours?|days?|weeks?|plants?|paintings?|bedrooms?|rooms?|chairs?|cups?|tickets?|people|books?|blocks?)\b/i.test(text)
   ) {
     return 'quantity';
   }
   if (findMatchingWayfindingPlaces(text).length > 0) {
     return 'place';
+  }
+  if (findSingleEverydayItem(text) !== null) {
+    return 'item';
   }
   return null;
 }
@@ -881,8 +1147,8 @@ function tryBuildFactVisualItem(
   idx: number,
   usedFactKinds: Set<string>
 ): PhotoListeningItem | null {
-  // 1. Concrete clock time (e.g., "7:30", "5 p.m.", "9 o'clock", "from 8 to 5")
-  if (!usedFactKinds.has('time')) {
+  // 1. Concrete clock time (e.g., "7:30", "5 p.m.", "9 o'clock", "from 8 to 5", "half past eight", "ten-thirty AM")
+  if (!usedFactKinds.has('time:2')) {
     const colonMatch = /\b(1[0-2]|0?[1-9]):([0-5]\d)\s*(a\.?m\.?|p\.?m\.?)?(?!\w)/i.exec(text);
     const ampmMatch = !colonMatch
       ? /\b(1[0-2]|[1-9])\s*(a\.?m\.?|p\.?m\.?)(?!\w)/i.exec(text)
@@ -893,8 +1159,11 @@ function tryBuildFactVisualItem(
     const rangeMatch = !colonMatch && !ampmMatch && !oclockMatch
       ? /\bfrom\s+(1[0-2]|[1-9])\s+to\s+(1[0-2]|[1-9])\b/i.exec(text)
       : null;
+    const spokenClock = !colonMatch && !ampmMatch && !oclockMatch && !rangeMatch
+      ? extractSpokenClockTime(text)
+      : null;
 
-    if (rangeMatch) {
+    if (rangeMatch && !usedFactKinds.has('time:range')) {
       const startH = Number(rangeMatch[1]);
       const endH = Number(rangeMatch[2]);
       const fmtRange = (s: number, e: number) => `${s}:00 – ${e}:00`;
@@ -902,7 +1171,8 @@ function tryBuildFactVisualItem(
       const alt1E = (endH % 11) + 1;
       const alt2S = startH > 2 ? startH - 1 : startH + 2;
       const alt2E = endH > 2 ? endH - 1 : endH + 2;
-      usedFactKinds.add('time');
+      usedFactKinds.add('time:range');
+      usedFactKinds.add(usedFactKinds.has('time:1') ? 'time:2' : 'time:1');
       const rawOptions: PhotoListeningOption[] = [
         {
           id: `opt-range-ok-${idx}`,
@@ -964,101 +1234,106 @@ function tryBuildFactVisualItem(
       };
     }
 
-    if (colonMatch || ampmMatch || oclockMatch) {
-      const hour = Number(
-        colonMatch ? colonMatch[1] : ampmMatch ? ampmMatch[1] : oclockMatch![1]
-      );
-      const minute = colonMatch ? Number(colonMatch[2]) : 0;
-      const rawMeridiem = colonMatch?.[3] || ampmMatch?.[2] || '';
-      const meridiem = rawMeridiem ? ` ${rawMeridiem.replace(/\./g, '').toUpperCase()}` : '';
+    if (colonMatch || ampmMatch || oclockMatch || spokenClock) {
+      const hour = spokenClock
+        ? spokenClock.hour
+        : Number(colonMatch ? colonMatch[1] : ampmMatch ? ampmMatch[1] : oclockMatch![1]);
+      const minute = spokenClock ? spokenClock.minute : colonMatch ? Number(colonMatch[2]) : 0;
+      const rawMeridiem = spokenClock
+        ? spokenClock.meridiem
+        : colonMatch?.[3] || ampmMatch?.[2] || '';
+      const meridiem = spokenClock
+        ? spokenClock.meridiem
+        : rawMeridiem
+          ? ` ${rawMeridiem.replace(/\./g, '').toUpperCase()}`
+          : '';
       const fmt = (h: number, m: number) =>
         `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}${meridiem}`;
-      const alt1H = (hour % 12) + 1;
-      const alt1M = minute === 0 ? 30 : 0;
-      const alt2H = hour === 1 ? 11 : hour - 1;
-      const alt2M = minute === 30 ? 15 : 45;
-      usedFactKinds.add('time');
-      const rawOptions: PhotoListeningOption[] = [
-        {
-          id: `opt-time-ok-${idx}`,
-          src: '',
-          labelEn: fmt(hour, minute),
-          labelVi: `Lúc ${fmt(hour, minute)}`,
-          isCorrect: true,
-          visualCard: {
-            kind: 'time',
-            headline: fmt(hour, minute),
-            subEn: 'Clock time',
-            subVi: 'Khung giờ',
-            hour,
-            minute,
-            accent: 'teal',
+      const timeValKey = `timeval:${fmt(hour, minute)}`;
+      if (!usedFactKinds.has(timeValKey)) {
+        const alt1H = (hour % 12) + 1;
+        const alt1M = minute === 0 ? 30 : 0;
+        const alt2H = hour === 1 ? 11 : hour - 1;
+        const alt2M = minute === 30 ? 15 : 45;
+        usedFactKinds.add(timeValKey);
+        usedFactKinds.add(usedFactKinds.has('time:1') ? 'time:2' : 'time:1');
+        const rawOptions: PhotoListeningOption[] = [
+          {
+            id: `opt-time-ok-${idx}`,
+            src: '',
+            labelEn: fmt(hour, minute),
+            labelVi: `Lúc ${fmt(hour, minute)}`,
+            isCorrect: true,
+            visualCard: {
+              kind: 'time',
+              headline: fmt(hour, minute),
+              subEn: 'Clock time',
+              subVi: 'Khung giờ',
+              hour,
+              minute,
+              accent: 'teal',
+            },
           },
-        },
-        {
-          id: `opt-time-d1-${idx}`,
-          src: '',
-          labelEn: fmt(alt1H, alt1M),
-          labelVi: `Lúc ${fmt(alt1H, alt1M)}`,
-          isCorrect: false,
-          visualCard: {
-            kind: 'time',
-            headline: fmt(alt1H, alt1M),
-            subEn: 'Clock time',
-            subVi: 'Khung giờ',
-            hour: alt1H,
-            minute: alt1M,
-            accent: 'sky',
+          {
+            id: `opt-time-d1-${idx}`,
+            src: '',
+            labelEn: fmt(alt1H, alt1M),
+            labelVi: `Lúc ${fmt(alt1H, alt1M)}`,
+            isCorrect: false,
+            visualCard: {
+              kind: 'time',
+              headline: fmt(alt1H, alt1M),
+              subEn: 'Clock time',
+              subVi: 'Khung giờ',
+              hour: alt1H,
+              minute: alt1M,
+              accent: 'sky',
+            },
           },
-        },
-        {
-          id: `opt-time-d2-${idx}`,
-          src: '',
-          labelEn: fmt(alt2H, alt2M),
-          labelVi: `Lúc ${fmt(alt2H, alt2M)}`,
-          isCorrect: false,
-          visualCard: {
-            kind: 'time',
-            headline: fmt(alt2H, alt2M),
-            subEn: 'Clock time',
-            subVi: 'Khung giờ',
-            hour: alt2H,
-            minute: alt2M,
-            accent: 'amber',
+          {
+            id: `opt-time-d2-${idx}`,
+            src: '',
+            labelEn: fmt(alt2H, alt2M),
+            labelVi: `Lúc ${fmt(alt2H, alt2M)}`,
+            isCorrect: false,
+            visualCard: {
+              kind: 'time',
+              headline: fmt(alt2H, alt2M),
+              subEn: 'Clock time',
+              subVi: 'Khung giờ',
+              hour: alt2H,
+              minute: alt2M,
+              accent: 'amber',
+            },
           },
-        },
-      ];
-      return {
-        id: `${lessonId}-l1-${idx}`,
-        index: idx + 1,
-        audioText: text,
-        speaker,
-        questionEn: 'What exact time is mentioned in the clip?',
-        questionVi: 'Khung giờ nào được nhắc tới trong đoạn nghe?',
-        options: deterministicShuffle(rawOptions, `${lessonId}-l1-time-${idx}`),
-      };
+        ];
+        return {
+          id: `${lessonId}-l1-${idx}`,
+          index: idx + 1,
+          audioText: text,
+          speaker,
+          questionEn: 'What exact time is mentioned in the clip?',
+          questionVi: 'Khung giờ nào được nhắc tới trong đoạn nghe?',
+          options: deterministicShuffle(rawOptions, `${lessonId}-l1-time-${idx}`),
+        };
+      }
     }
   }
 
-  // 2. Concrete price / money amount (e.g., "$15", "20 dollars", "£8")
-  if (!usedFactKinds.has('price')) {
-    const symbolMatch = /([$£€])\s*(\d+(?:\.\d{1,2})?)/.exec(text);
-    const wordMatch = !symbolMatch ? /\b(\d{1,4})\s*(dollars?|euros?|pounds?)\b/i.exec(text) : null;
-    if (symbolMatch || wordMatch) {
-      const sym = symbolMatch
-        ? symbolMatch[1]
-        : wordMatch![2].toLowerCase().startsWith('euro')
-          ? '€'
-          : wordMatch![2].toLowerCase().startsWith('pound')
-            ? '£'
-            : '$';
-      const val = Number(symbolMatch ? symbolMatch[2] : wordMatch![1]);
-      if (Number.isFinite(val) && val > 0 && val <= 10000) {
-        const step = val >= 100 ? 25 : val >= 20 ? 5 : 3;
+  // 2. Concrete price / money amount (digits OR spoken words: "$15", "20 dollars", "two hundred forty dollars", "nine hundred eighty dollars")
+  if (!usedFactKinds.has('price:2')) {
+    const priceFact = extractPriceFact(text);
+    if (priceFact) {
+      const { sym, val } = priceFact;
+      const priceValKey = `priceval:${sym}${val}`;
+      if (!usedFactKinds.has(priceValKey)) {
+        const step = val >= 500 ? 40 : val >= 100 ? 25 : val >= 20 ? 5 : 3;
         const d1 = Math.max(1, val + step);
         const d2 = Math.max(1, val > step ? val - step : val + step * 2);
-        const fmtP = (n: number) => `${sym}${Number.isInteger(n) ? n : n.toFixed(2)}`;
-        usedFactKinds.add('price');
+        const fmtP = (n: number) =>
+          `${sym}${Number.isInteger(n) ? n.toLocaleString('en-US') : n.toFixed(2)}`;
+        usedFactKinds.add(priceValKey);
+        usedFactKinds.add(usedFactKinds.has('price:1') ? 'price:2' : 'price:1');
         const rawOptions: PhotoListeningOption[] = [
           {
             id: `opt-price-ok-${idx}`,
@@ -1252,13 +1527,96 @@ function tryBuildFactVisualItem(
       }
     }
 
+    const ageMatch =
+      /\b(\d{1,2}|twenty-?(?:one|two|three|four|five|six|seven|eight|nine)|thirty-?(?:one|two|three|four|five|six|seven|eight|nine)|forty-?(?:one|two|three|four|five|six|seven|eight|nine)|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty)\s+years?\s+old\b/i.exec(
+        text
+      );
+    if (ageMatch) {
+      const parseSpokenAge = (raw: string): number => {
+        if (/^\d+$/.test(raw)) return Number(raw);
+        const low = raw.toLowerCase().replace(/\s+/g, '-');
+        const direct: Record<string, number> = {
+          thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17,
+          eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50,
+          one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
+        };
+        if (direct[low]) return direct[low];
+        const parts = low.split('-');
+        if (parts.length === 2 && direct[parts[0]] && direct[parts[1]]) {
+          return direct[parts[0]] + direct[parts[1]];
+        }
+        return 0;
+      };
+      const ageNum = parseSpokenAge(ageMatch[1]);
+      if (ageNum >= 10 && ageNum <= 90) {
+        const d1 = ageNum + 4;
+        const d2 = ageNum > 6 ? ageNum - 5 : ageNum + 8;
+        usedFactKinds.add('quantity');
+        const rawOptions: PhotoListeningOption[] = [
+          {
+            id: `opt-age-ok-${idx}`,
+            src: '',
+            labelEn: `${ageNum} years old`,
+            labelVi: `${ageNum} tuổi`,
+            isCorrect: true,
+            visualCard: {
+              kind: 'quantity',
+              headline: `${ageNum}`,
+              subEn: 'years old',
+              subVi: 'Số tuổi',
+              accent: 'teal',
+            },
+          },
+          {
+            id: `opt-age-d1-${idx}`,
+            src: '',
+            labelEn: `${d1} years old`,
+            labelVi: `${d1} tuổi`,
+            isCorrect: false,
+            visualCard: {
+              kind: 'quantity',
+              headline: `${d1}`,
+              subEn: 'years old',
+              subVi: 'Số tuổi',
+              accent: 'sky',
+            },
+          },
+          {
+            id: `opt-age-d2-${idx}`,
+            src: '',
+            labelEn: `${d2} years old`,
+            labelVi: `${d2} tuổi`,
+            isCorrect: false,
+            visualCard: {
+              kind: 'quantity',
+              headline: `${d2}`,
+              subEn: 'years old',
+              subVi: 'Số tuổi',
+              accent: 'amber',
+            },
+          },
+        ];
+        return {
+          id: `${lessonId}-l1-${idx}`,
+          index: idx + 1,
+          audioText: text,
+          speaker,
+          questionEn: 'How old is the person mentioned in the clip?',
+          questionVi: 'Người trong đoạn nghe bao nhiêu tuổi?',
+          options: deterministicShuffle(rawOptions, `${lessonId}-l1-age-${idx}`),
+        };
+      }
+    }
+
     const qtyMatch =
-      /\b(\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty)\s+(?:[a-z]+\s+)?(minutes?|hours?|days?|weeks?|plants?|paintings?|bedrooms?|rooms?|chairs?|cups?|tickets?|people|books?|blocks?)\b/i.exec(
+      /\b(\d{1,2}|twenty-(?:one|two|three|four|five|six|seven|eight|nine)|thirty-(?:one|two|three|four|five|six|seven|eight|nine)|forty-(?:one|two|three|four|five|six|seven|eight|nine)|fifty-(?:one|two|three|four|five|six|seven|eight|nine)|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|forty|fifty)[\s-]+(?:[a-z]+\s+)?(minutes?|hours?|days?|weeks?|plants?|paintings?|bedrooms?|rooms?|chairs?|cups?|tickets?|people|books?|blocks?)\b/i.exec(
         text
       );
     if (qtyMatch) {
       const rawNum = qtyMatch[1].toLowerCase();
-      const num = /^\d+$/.test(rawNum) ? Number(rawNum) : WORD_NUMBERS[rawNum];
+      const num = /^\d+$/.test(rawNum)
+        ? Number(rawNum)
+        : WORD_NUMBERS[rawNum] ?? parseSpokenEnglishNumber(rawNum);
       const unitRaw = qtyMatch[2].toLowerCase();
       if (num && num >= 2 && num <= 90) {
         const unitMap: Record<string, { en: string; vi: string; short: string }> = {
@@ -1432,21 +1790,98 @@ function tryBuildFactVisualItem(
     }
   }
 
+  // 6. Concrete single physical item (e.g., "These shoes are on sale today!", "I'm looking for a black bag")
+  {
+    const targetItem = findSingleEverydayItem(text);
+    if (targetItem && !usedFactKinds.has(`item:${targetItem.id}`)) {
+      const sameGroup = EVERYDAY_VISUAL_ITEMS.filter(
+        (it) => it.id !== targetItem.id && it.group === targetItem.group
+      );
+      const otherGroup = EVERYDAY_VISUAL_ITEMS.filter(
+        (it) => it.id !== targetItem.id && it.group !== targetItem.group
+      );
+      const pool = deterministicShuffle(
+        sameGroup.length >= 2 ? sameGroup : [...sameGroup, ...otherGroup],
+        `${lessonId}-l1-item-pool-${idx}`
+      );
+      if (pool.length >= 2) {
+        usedFactKinds.add(`item:${targetItem.id}`);
+        const [d1, d2] = pool;
+        const rawOptions: PhotoListeningOption[] = [
+          {
+            id: `opt-item-ok-${idx}`,
+            src: '',
+            labelEn: targetItem.labelEn,
+            labelVi: targetItem.labelVi,
+            isCorrect: true,
+            visualCard: {
+              kind: 'item',
+              iconKey: targetItem.id,
+              headline: targetItem.headline,
+              subEn: targetItem.subEn,
+              subVi: targetItem.subVi,
+              accent: 'teal',
+            },
+          },
+          {
+            id: `opt-item-d1-${idx}`,
+            src: '',
+            labelEn: d1.labelEn,
+            labelVi: d1.labelVi,
+            isCorrect: false,
+            visualCard: {
+              kind: 'item',
+              iconKey: d1.id,
+              headline: d1.headline,
+              subEn: d1.subEn,
+              subVi: d1.subVi,
+              accent: 'sky',
+            },
+          },
+          {
+            id: `opt-item-d2-${idx}`,
+            src: '',
+            labelEn: d2.labelEn,
+            labelVi: d2.labelVi,
+            isCorrect: false,
+            visualCard: {
+              kind: 'item',
+              iconKey: d2.id,
+              headline: d2.headline,
+              subEn: d2.subEn,
+              subVi: d2.subVi,
+              accent: 'amber',
+            },
+          },
+        ];
+        return {
+          id: `${lessonId}-l1-${idx}`,
+          index: idx + 1,
+          audioText: text,
+          speaker,
+          questionEn: 'Which item is the speaker talking about?',
+          questionVi: 'Người nói đang nhắc tới món đồ nào?',
+          options: deterministicShuffle(rawOptions, `${lessonId}-l1-item-${idx}`),
+        };
+      }
+    }
+  }
+
   return null;
 }
 
 const L1_PHOTO_PROMPTS = [
   {
-    en: 'Which scene matches the situation you just heard?',
-    vi: 'Bức ảnh nào khớp đúng nhất với tình huống vừa nghe?',
+    en: 'Which picture matches what you just heard?',
+    vi: 'Bức ảnh nào khớp đúng nhất với câu vừa nghe?',
   },
   {
-    en: 'Where or in what context is this conversation happening?',
-    vi: 'Cuộc trao đổi này đang diễn ra trong bối cảnh nào?',
+    en: 'Which topic or scene matches this audio clip?',
+    vi: 'Chủ đề hoặc tình huống nào khớp với đoạn nghe này?',
   },
   {
-    en: 'Which everyday activity or topic is the speaker talking about?',
-    vi: 'Người nói đang nhắc tới hoạt động hoặc chủ đề nào?',
+    en: 'Which everyday situation is the speaker talking about?',
+    vi: 'Người nói đang nhắc tới tình huống nào?',
   },
 ];
 
@@ -1471,7 +1906,15 @@ const CURATED_L1_SCENE_CLIPS: Record<SceneAsset['key'], { simple: string; natura
   },
   shopping: {
     simple: 'Excuse me, do you have this jacket in a medium size?',
-    natural: 'I want to check the discount and keep the receipt in case I need a refund at the store.',
+    natural: 'I want to try on this winter jacket and check the return policy at the clothing store.',
+  },
+  grocery: {
+    simple: 'I am going to the supermarket to buy fresh vegetables and fruit.',
+    natural: 'On Saturday morning, I usually do my weekly grocery shopping at the fresh local market.',
+  },
+  tech_store: {
+    simple: 'I am looking for a new laptop and headphones at the electronics store.',
+    natural: 'Before buying a new laptop at the tech store, I always compare the specs and warranty.',
   },
   finance: {
     simple: 'I check my monthly budget and save money in the bank every week.',
@@ -1568,15 +2011,21 @@ export function buildPhotoListening(lesson: LessonDay): PhotoListeningItem[] {
     }
   }
   for (const p of lesson.patterns) {
-    if (p.exampleEn && p.exampleEn.trim().split(/\s+/).length >= 4) {
+    // Skip bracket-stripped template skeletons (e.g. "from [station], transfer at [stop]" -> "from station, transfer at stop")
+    const isStrippedSkeleton =
+      p.template?.includes('[') &&
+      p.template.replace(/\[([^\]]+)\]/g, '$1').replace(/\s*(?:…|\.\.\.)\s*$/, '.').trim().toLowerCase() ===
+        (p.exampleEn || '').trim().toLowerCase();
+    if (!isStrippedSkeleton && p.exampleEn && p.exampleEn.trim().split(/\s+/).length >= 4) {
       rawSources.push({ text: p.exampleEn.trim(), speaker: 'B' });
     }
   }
 
-  // Deduplicate source clips
+  // Deduplicate source clips and skip grammar-drill arrow / multi-example combined lines
   const uniqueSources: typeof rawSources = [];
   const seenClipTexts = new Set<string>();
   for (const s of rawSources) {
+    if (s.text.includes('→') || s.text.includes('->') || s.text.includes(' · ')) continue;
     const norm = s.text.toLowerCase();
     if (!seenClipTexts.has(norm)) {
       seenClipTexts.add(norm);
@@ -1590,6 +2039,12 @@ export function buildPhotoListening(lesson: LessonDay): PhotoListeningItem[] {
     const ranked = rankScenesForText(s.text, '');
     const matched = ranked.filter((r) => r.score >= 2);
     const matchedKeys = new Set<SceneAsset['key']>(matched.map((m) => m.scene.key));
+    // Never allow visually similar store/dining pairs to confuse each other as distractors
+    if (matchedKeys.has('shopping') || matchedKeys.has('grocery') || matchedKeys.has('tech_store')) {
+      matchedKeys.add('shopping');
+      matchedKeys.add('grocery');
+      matchedKeys.add('tech_store');
+    }
     const isTied = matched.length > 1 && matched[0].score === matched[1].score;
     return {
       text: s.text,
@@ -1601,7 +2056,7 @@ export function buildPhotoListening(lesson: LessonDay): PhotoListeningItem[] {
     };
   });
 
-  // PASS 2: Pick up to 3 balanced, strictly-matched items (reserving correct scenes FIRST!)
+  // PASS 2: Pick up to 3 balanced, strictly-matched items (concrete Fact Cards FIRST so exact prices/times/places/items never become mismatched photos!)
   type SelectedSlot =
     | { kind: 'fact'; candidate: AnalyzedL1Candidate; factKind: VisualFactCard['kind'] }
     | { kind: 'photo'; text: string; speaker: 'A' | 'B'; scene: SceneAsset; excludedKeys: Set<SceneAsset['key']> };
@@ -1611,47 +2066,64 @@ export function buildPhotoListening(lesson: LessonDay): PhotoListeningItem[] {
   const reservedCorrectScenes = new Set<SceneAsset['key']>();
   const usedFactKindsPreview = new Set<string>();
 
-  // 2a. First pick up to 1 strong photo match from the lesson's own clips
-  // (Skip clips asking about specific rooms/places — those render much more clearly as Wayfinding Place Cards in 2b)
-  const photoCandidates = [...analyzed]
-    .filter((c) => c.topScene !== null && c.factKind !== 'place')
-    .sort((a, b) => b.topScore - a.topScore);
-
-  for (const cand of photoCandidates) {
-    if (selected.length >= 1) break;
-    if (!cand.topScene) continue;
-    selected.push({
-      kind: 'photo',
-      text: cand.text,
-      speaker: cand.speaker,
-      scene: cand.topScene,
-      excludedKeys: cand.matchedSceneKeys,
-    });
-    usedClipNorms.add(cand.text.toLowerCase());
-    reservedCorrectScenes.add(cand.topScene.key);
-  }
-
-  // 2b. Next pick up to 2 concrete Visual Fact Cards (time / price / calendar / quantity / place) from the lesson
-  for (const cand of analyzed) {
-    if (selected.length >= 3) break;
-    if (usedClipNorms.has(cand.text.toLowerCase())) continue;
-    if (!cand.factKind) continue;
+  const trySelectFactCandidate = (cand: AnalyzedL1Candidate): boolean => {
+    if (usedClipNorms.has(cand.text.toLowerCase())) return false;
+    if (!cand.factKind) return false;
     if (cand.factKind === 'place') {
       const targetPlace = findMatchingWayfindingPlaces(cand.text).find(
         (p) => !usedFactKindsPreview.has(`place:${p.id}`)
       );
-      if (!targetPlace) continue;
+      if (!targetPlace) return false;
       usedFactKindsPreview.add(`place:${targetPlace.id}`);
       usedClipNorms.add(cand.text.toLowerCase());
       selected.push({ kind: 'fact', candidate: cand, factKind: 'place' });
-    } else if (!usedFactKindsPreview.has(cand.factKind)) {
+      return true;
+    }
+    if (cand.factKind === 'item') {
+      const targetItem = findSingleEverydayItem(cand.text);
+      if (!targetItem || usedFactKindsPreview.has(`item:${targetItem.id}`)) return false;
+      usedFactKindsPreview.add(`item:${targetItem.id}`);
+      usedClipNorms.add(cand.text.toLowerCase());
+      selected.push({ kind: 'fact', candidate: cand, factKind: 'item' });
+      return true;
+    }
+    if (cand.factKind === 'price' || cand.factKind === 'time') {
+      const previewSlot1 = `${cand.factKind}:1`;
+      const previewSlot2 = `${cand.factKind}:2`;
+      if (usedFactKindsPreview.has(previewSlot2)) return false;
+      if (cand.factKind === 'price') {
+        const pf = extractPriceFact(cand.text);
+        if (!pf) return false;
+        const pKey = `priceval:${pf.sym}${pf.val}`;
+        if (usedFactKindsPreview.has(pKey)) return false;
+        usedFactKindsPreview.add(pKey);
+      }
+      usedFactKindsPreview.add(usedFactKindsPreview.has(previewSlot1) ? previewSlot2 : previewSlot1);
+      usedClipNorms.add(cand.text.toLowerCase());
+      selected.push({ kind: 'fact', candidate: cand, factKind: cand.factKind });
+      return true;
+    }
+    if (!usedFactKindsPreview.has(cand.factKind)) {
       usedFactKindsPreview.add(cand.factKind);
       usedClipNorms.add(cand.text.toLowerCase());
       selected.push({ kind: 'fact', candidate: cand, factKind: cand.factKind });
+      return true;
     }
+    return false;
+  };
+
+  // 2a. First pick up to 2 concrete Visual Fact Cards (price / time / calendar / quantity / place / item)
+  for (const cand of analyzed) {
+    if (selected.length >= 2) break;
+    trySelectFactCandidate(cand);
   }
 
-  // 2c. Fill remaining slots with additional STRICT lesson photo matches (distinct unused scenes!)
+  // 2b. Fill remaining slots (up to 3 total) with STRICT, unambiguous PURE photo matches (distinct unused scenes!)
+  // NEVER degrade a concrete Fact Card clip (exact clock time, price, item, place, calendar day, or quantity) into a generic scene photo.
+  const photoCandidates = [...analyzed]
+    .filter((c) => c.topScene !== null && c.factKind === null)
+    .sort((a, b) => b.topScore - a.topScore);
+
   for (const cand of photoCandidates) {
     if (selected.length >= 3) break;
     if (usedClipNorms.has(cand.text.toLowerCase())) continue;
@@ -1667,28 +2139,28 @@ export function buildPhotoListening(lesson: LessonDay): PhotoListeningItem[] {
     reservedCorrectScenes.add(cand.topScene.key);
   }
 
-  // 2d. If the lesson's own sentences are abstract and yielded < 3 strict visual/fact items,
-  // fill remaining slot(s) with level-calibrated, 100% scene-locked mini-clips so NO photo is ever unrelated!
-  const curatedPoolKeys: SceneAsset['key'][] = [
-    ...(RELATED_SCENES[lessonScene.key] || []),
-    ...LOCAL_SCENES.map((s) => s.key),
-  ];
-  for (const sceneKey of curatedPoolKeys) {
+  // 2c. If fewer than 3 items, fill remaining slots with any unused crisp Visual Fact Cards (e.g. single-item cards like Shoes!)
+  for (const cand of analyzed) {
     if (selected.length >= 3) break;
-    if (reservedCorrectScenes.has(sceneKey)) continue;
-    const scene = SCENE_BY_KEY[sceneKey];
-    const clipSet = CURATED_L1_SCENE_CLIPS[sceneKey];
-    if (!scene || !clipSet) continue;
-    const clipText = isSimpleLevel ? clipSet.simple : clipSet.natural;
-    const matched = rankScenesForText(clipText, '').filter((r) => r.score >= 2);
-    selected.push({
-      kind: 'photo',
-      text: clipText,
-      speaker: selected.length % 2 === 0 ? 'A' : 'B',
-      scene,
-      excludedKeys: new Set<SceneAsset['key']>([scene.key, ...matched.map((m) => m.scene.key)]),
-    });
-    reservedCorrectScenes.add(scene.key);
+    trySelectFactCandidate(cand);
+  }
+
+  // 2c. NEVER pad with unrelated cafe/airport/weather scenes!
+  // Only add at most ONE clip from THIS lesson's own primary scene if the lesson yielded zero strict items.
+  if (selected.length === 0) {
+    const clipSet = CURATED_L1_SCENE_CLIPS[lessonScene.key];
+    if (clipSet) {
+      const clipText = isSimpleLevel ? clipSet.simple : clipSet.natural;
+      const matched = rankScenesForText(clipText, '').filter((r) => r.score >= 2);
+      selected.push({
+        kind: 'photo',
+        text: clipText,
+        speaker: 'A',
+        scene: lessonScene,
+        excludedKeys: new Set<SceneAsset['key']>([lessonScene.key, ...matched.map((m) => m.scene.key)]),
+      });
+      reservedCorrectScenes.add(lessonScene.key);
+    }
   }
 
   // PASS 3: Build final 3 items with ZERO repeated photos and ZERO overlapping distractors!
@@ -1724,8 +2196,36 @@ export function buildPhotoListening(lesson: LessonDay): PhotoListeningItem[] {
             };
           })();
 
-    // Pick 2 contrasting distractors that NEVER overlap this clip's keywords AND NEVER repeat on this page
-    const distractorCandidates = deterministicShuffle(
+    // Pick 2 visually contrasting distractors that NEVER overlap this clip's keywords,
+    // NEVER repeat on this page, and avoid look-alike visual families (e.g. 3 "woman at a desk" photos side by side)
+    const SCENE_VISUAL_FAMILY: Record<SceneAsset['key'], string> = {
+      office: 'desk',
+      phone: 'desk',
+      skills: 'desk',
+      finance: 'desk',
+      milestone: 'desk',
+      meeting: 'talk',
+      interview: 'talk',
+      live: 'talk',
+      hello: 'talk',
+      family: 'talk',
+      cafe: 'dining',
+      food: 'dining',
+      shopping: 'retail',
+      tech_store: 'retail',
+      grocery: 'retail',
+      directions: 'outdoors',
+      airport: 'outdoors',
+      weather: 'outdoors',
+      hobbies: 'outdoors',
+      home: 'domestic',
+      routine: 'domestic',
+      past: 'domestic',
+      health: 'care',
+      fix: 'care',
+    };
+    const correctFamily = SCENE_VISUAL_FAMILY[photoSlot.scene.key];
+    const baseDistractorPool = deterministicShuffle(
       LOCAL_SCENES.filter(
         (s) =>
           s.key !== photoSlot.scene.key &&
@@ -1734,7 +2234,22 @@ export function buildPhotoListening(lesson: LessonDay): PhotoListeningItem[] {
       ),
       `${lesson.id}-l1-d-${idx}-${lesson.dayNumber}`
     );
-    const distractors = distractorCandidates.slice(0, 2);
+    const distractors: SceneAsset[] = [];
+    const usedFamilies = new Set<string>([correctFamily]);
+    for (const candidate of baseDistractorPool) {
+      if (distractors.length >= 2) break;
+      const fam = SCENE_VISUAL_FAMILY[candidate.key];
+      if (!usedFamilies.has(fam)) {
+        distractors.push(candidate);
+        usedFamilies.add(fam);
+      }
+    }
+    for (const candidate of baseDistractorPool) {
+      if (distractors.length >= 2) break;
+      if (!distractors.some((d) => d.key === candidate.key)) {
+        distractors.push(candidate);
+      }
+    }
     for (const d of distractors) usedAnywhereKeys.add(d.key);
 
     const rawOptions: PhotoListeningOption[] = [
@@ -1766,6 +2281,34 @@ export function buildPhotoListening(lesson: LessonDay): PhotoListeningItem[] {
       options: deterministicShuffle(rawOptions, `${lesson.id}-l1-opt-${idx}`),
     };
   });
+}
+
+/**
+ * Checks whether a lesson genuinely has concrete visual scenes or visual fact cards
+ * (times, prices, days, ages, places, quantities) directly in its own text.
+ */
+export function hasLessonVisualContent(lesson: LessonDay): boolean {
+  const texts = [
+    ...lesson.audioScript.map((b) => b.text),
+    ...lesson.vocab.map((v) => v.exampleEn),
+    ...lesson.patterns.map((p) => p.exampleEn),
+  ].filter((t) => t && t.trim().split(/\s+/).length >= 4);
+
+  let strictMatches = 0;
+  for (const t of texts) {
+    if (detectFactVisualKind(t)) {
+      strictMatches += 1;
+      if (strictMatches >= 2) return true;
+      continue;
+    }
+    const ranked = rankScenesForText(t, '');
+    const matched = ranked.filter((r) => r.score >= 2);
+    if (matched.length > 0 && !(matched.length > 1 && matched[0].score === matched[1].score)) {
+      strictMatches += 1;
+      if (strictMatches >= 2) return true;
+    }
+  }
+  return false;
 }
 
 // ============================================================
@@ -1829,9 +2372,10 @@ export function buildShortMcq(lesson: LessonDay): ShortMcqItem[] {
 
   for (let i = 0; i < lesson.vocab.length && items.length < 2; i++) {
     const v = lesson.vocab[i];
+    const isCleanAudio = (txt?: string) => Boolean(txt && !/[·→]|->/.test(txt));
     const clipText =
-      blocks.find((b) => !usedTexts.has(b.text) && buildVocabMatchRegex(v.word.split('/')[0]).test(b.text))?.text ||
-      v.exampleEn;
+      blocks.find((b) => isCleanAudio(b.text) && !usedTexts.has(b.text) && buildVocabMatchRegex(v.word.split('/')[0]).test(b.text))?.text ||
+      (isCleanAudio(v.exampleEn) ? v.exampleEn : '');
     if (!clipText || clipText.split(/\s+/).length < 4 || usedTexts.has(clipText)) continue;
     usedTexts.add(clipText);
 
@@ -1893,7 +2437,7 @@ export function buildShortMcq(lesson: LessonDay): ShortMcqItem[] {
 
   for (const b of blocks) {
     if (items.length >= 3) break;
-    if (usedTexts.has(b.text)) continue;
+    if (usedTexts.has(b.text) || /[·→]|->/.test(b.text)) continue;
     usedTexts.add(b.text);
 
     const matchedIntent = INTENT_POOL.find((p) => p.match.test(b.text)) || INTENT_POOL[INTENT_POOL.length - 1];
@@ -2209,8 +2753,8 @@ const DOMAIN_PACKS: Record<SceneAsset['key'], DomainSpeakingPack> = {
       { en: 'Do you prefer shopping online or checking things in person at a store?', vi: 'Bạn thích mua sắm online hay ra cửa hàng xem trực tiếp hơn?', frameEn: 'It depends—for … I prefer … because …' },
       { en: 'Have you ever returned an item or asked for a refund? How did it go?', vi: 'Bạn từng đổi trả hàng hoặc hoàn tiền chưa? Trải nghiệm đó diễn ra sao?', frameEn: 'Once I ordered … and when it arrived, …' },
     ],
-    s2SingleEn: 'Look at the market scene and talk about what you pay attention to when choosing quality items on a reasonable budget.',
-    s2SingleVi: 'Quan sát khung cảnh mua sắm và chia sẻ những yếu tố bạn ưu tiên khi chọn đồ vừa bền đẹp vừa hợp túi tiền.',
+    s2SingleEn: 'Look at the clothing store scene and talk about what you pay attention to when choosing quality items on a reasonable budget.',
+    s2SingleVi: 'Quan sát khung cảnh cửa hàng quần áo và chia sẻ những yếu tố bạn ưu tiên khi chọn đồ vừa bền đẹp vừa hợp túi tiền.',
     s2CompareEn: 'Compare spending money on everyday items you buy versus experiences like dining out with friends. Which brings more long-term satisfaction for you?',
     s2CompareVi: 'So sánh việc chi tiền mua đồ dùng vật chất với chi cho trải nghiệm ăn uống, gặp gỡ. Khoản chi nào thường khiến bạn thấy đáng giá hơn?',
     s2GuideEn: ['Compare how both scenes reflect everyday spending choices', 'Weigh short-term excitement vs. lasting value', 'Share one smart spending rule you follow'],
@@ -2219,7 +2763,7 @@ const DOMAIN_PACKS: Record<SceneAsset['key'], DomainSpeakingPack> = {
     s3ScenarioEn: 'Your team needs new headphones and desk gear for daily calls on a fixed budget. Weigh the 3 buying options with Minh and decide.',
     s3ScenarioVi: 'Nhóm cần mua thêm tai nghe và thiết bị bàn làm việc phục vụ họp mỗi ngày với ngân sách giới hạn. Cùng Minh cân nhắc 3 phương án mua sắm.',
     s3Options: [
-      { id: 'a', titleEn: 'Reliable mid-range gear', titleVi: 'Dòng tầm trung bền, dễ thay thế', proEn: 'Fits budget cleanly, solid warranty', conEn: 'Average noise cancellation', sceneSrc: '/assets/lessons/shopping.jpg' },
+      { id: 'a', titleEn: 'Reliable mid-range gear', titleVi: 'Dòng tầm trung bền, dễ thay thế', proEn: 'Fits budget cleanly, solid warranty', conEn: 'Average noise cancellation', sceneSrc: '/assets/lessons/tech_store.jpg' },
       { id: 'b', titleEn: 'Flagship premium model', titleVi: 'Dòng cao cấp dùng lâu dài', proEn: 'Great audio & comfort all day', conEn: 'Uses up almost the whole budget', sceneSrc: '/assets/lessons/office.jpg' },
       { id: 'c', titleEn: 'Certified refurbished batch', titleVi: 'Hàng tân trang có bảo hành hãng', proEn: 'Saves 30–40% for higher specs', conEn: 'Limited stock and shorter return window', sceneSrc: '/assets/lessons/fix.jpg?v=2' },
     ],
@@ -2232,6 +2776,70 @@ const DOMAIN_PACKS: Record<SceneAsset['key'], DomainSpeakingPack> = {
       { tagEn: 'Impulse Buying', tagVi: 'Mua sắm theo cảm hứng', questionEn: 'Why do flash sales and online reviews make it so easy to buy things we rarely use?', questionVi: 'Vì sao các đợt săn sale và đánh giá online dễ khiến người mua sắm những món ít khi dùng tới?', anglesEn: ['Artificial urgency and social proof', 'One practical trick to pause before checkout', 'Real example'] },
       { tagEn: 'Cheap vs. Durable', tagVi: 'Giá rẻ & độ bền', questionEn: 'In what categories is buying cheap actually more expensive in the long run?', questionVi: 'Ở những nhóm đồ nào thì chọn loại rẻ lúc đầu thực chất lại tốn kém hơn về lâu dài?', anglesEn: ['Work tools, shoes, appliances', 'Hidden repair or replacement time', 'Where budget options are totally fine'] },
       { tagEn: 'Pushback Reply', tagVi: 'Phản hồi góc nhìn ngược', questionEn: 'Someone says tracking personal expenses is stressful and unnecessary. How do you answer politely?', questionVi: 'Có người nói ghi chép chi tiêu hằng tháng rất áp lực và không cần thiết. Bạn trả lời khéo thế nào?', anglesEn: ['Agree that tracking every coffee is tiring', 'Show how a simple monthly check brings peace of mind', 'Suggest a lightweight alternative'] },
+    ],
+  },
+
+  grocery: {
+    s1Questions: [
+      { en: 'How often do you go grocery shopping, and what is always on your list?', vi: 'Bạn thường đi chợ hoặc đi siêu thị bao lâu một lần, và món gì lúc nào cũng có trong danh sách?', frameEn: 'I usually go grocery shopping … and I always pick up …' },
+      { en: 'Do you prefer shopping at a local fresh market or a big supermarket? Why?', vi: 'Bạn thích đi chợ tươi gần nhà hay đi siêu thị lớn hơn? Vì sao?', frameEn: 'I prefer … because the … is …' },
+      { en: 'How do you keep your weekly grocery budget under control?', vi: 'Bạn thường làm thế nào để giữ tiền đi chợ mỗi tuần không bị vượt ngân sách?', frameEn: 'To avoid overspending, I usually …' },
+    ],
+    s2SingleEn: 'Look at the fresh market scene and talk about how you choose healthy, fresh ingredients for the week.',
+    s2SingleVi: 'Quan sát khung cảnh siêu thị thực phẩm và chia sẻ cách bạn chọn nguyên liệu tươi ngon cho cả tuần.',
+    s2CompareEn: 'Compare shopping for fresh ingredients to cook at home versus dining out at a restaurant. How do you balance both during a busy week?',
+    s2CompareVi: 'So sánh việc mua thực phẩm tươi về tự nấu và đi ăn ở nhà hàng. Bạn cân đối hai cách này ra sao trong một tuần bận rộn?',
+    s2GuideEn: ['Compare freshness, cost, and time in both scenes', 'Mention what feels realistic on weekdays vs. weekends', 'Share one practical habit that saves you time'],
+    s2GuideVi: ['So sánh độ tươi ngon, chi phí và thời gian ở hai bối cảnh', 'Nêu cách bạn linh hoạt giữa ngày thường và cuối tuần', 'Chia sẻ 1 thói quen nhỏ giúp bạn tiết kiệm thời gian'],
+    s3Partner: 'Linh',
+    s3ScenarioEn: 'You and Linh are hosting a relaxed Sunday dinner for four friends. Pick the smartest grocery plan for the afternoon.',
+    s3ScenarioVi: 'Chủ Nhật này bạn và Linh nấu bữa tối thân mật cho 4 người bạn. Cùng chọn cách đi mua nguyên liệu hợp lý nhất cho buổi chiều nhé.',
+    s3Options: [
+      { id: 'a', titleEn: 'Fresh local produce market', titleVi: 'Đi chợ nông sản tươi gần nhà', proEn: 'Fresh vegetables & reasonable prices', conEn: 'Need to carry bags and visit two stalls', sceneSrc: '/assets/lessons/shopping.jpg' },
+      { id: 'b', titleEn: 'One-stop supermarket run', titleVi: 'Vào siêu thị mua trọn gói 1 lượt', proEn: 'Everything in one place, easy checkout', conEn: 'Slightly pricier on fresh herbs', sceneSrc: '/assets/lessons/food.jpg?v=2' },
+      { id: 'c', titleEn: 'Order grocery delivery', titleVi: 'Đặt giao thực phẩm tận nhà', proEn: 'Saves travel time for prep', conEn: 'Cannot inspect fruit or veggies yourself', sceneSrc: '/assets/lessons/home.jpg' },
+    ],
+    s3Turns: [
+      { partnerAudioEn: 'Friends arrive at six, so we have two hours to shop and cook. Which grocery option works best?', partnerVi: 'Sáu giờ bạn tới nên mình còn 2 tiếng đi mua đồ và nấu. Bạn thấy phương án nào tiện nhất?', yourGoalEn: 'Choose one option and explain the trade-off clearly.', yourGoalVi: 'Chọn 1 phương án và giải thích rõ lợi - hại.', frameEn: 'I’d go with … because we’ll save …' },
+      { partnerAudioEn: 'Good call—what if one key ingredient is out of stock when we get there?', partnerVi: 'Hợp lý đấy, nhưng lỡ tới nơi hết mất 1 nguyên liệu chính thì sao?', yourGoalEn: 'Suggest a quick, practical backup plan.', yourGoalVi: 'Đề xuất nhanh 1 cách xử lý dự phòng thực tế.', frameEn: 'If they’re out of that, we can easily swap it for …' },
+      { partnerAudioEn: 'Awesome. Let’s split the list—what do you want to grab first?', partnerVi: 'Tuyệt! Mình chia danh sách nhé — bạn muốn mua nhóm đồ nào trước?', yourGoalEn: 'Confirm the final plan and divide one simple task.', yourGoalVi: 'Chốt gọn kế hoạch và chia nhanh 1 phần việc.', frameEn: 'I’ll grab the … while you pick up …' },
+    ],
+    s4Prompts: [
+      { tagEn: 'Food Waste', tagVi: 'Giảm lãng phí thực phẩm', questionEn: 'What simple habits help households waste less fresh food each week?', questionVi: 'Những thói quen đơn giản nào giúp gia đình giảm lãng phí thực phẩm tươi mỗi tuần?', anglesEn: ['Writing a short meal plan before shopping', 'Buying smaller amounts more often', 'A real trick you use'] },
+      { tagEn: 'Local vs. Online', tagVi: 'Đi chợ trực tiếp & đặt online', questionEn: 'Will online grocery delivery eventually replace traditional neighborhood markets?', questionVi: 'Theo bạn đặt thực phẩm online có dần thay thế chợ truyền thống gần nhà không?', anglesEn: ['Convenience for busy workers', 'Quality checking and community feel', 'Likely balance in the future'] },
+      { tagEn: 'Pushback Reply', tagVi: 'Phản hồi góc nhìn ngược', questionEn: 'A friend says buying organic groceries is always a waste of money. How do you respond calmly?', questionVi: 'Một người bạn nói mua thực phẩm hữu cơ lúc nào cũng phí tiền. Bạn phản hồi nhẹ nhàng ra sao?', anglesEn: ['Acknowledge the higher price tag', 'Explain where freshness/quality actually matters', 'Suggest a balanced approach'] },
+    ],
+  },
+
+  tech_store: {
+    s1Questions: [
+      { en: 'Before buying a new laptop or phone, which features do you check first?', vi: 'Trước khi mua laptop hoặc điện thoại mới, bạn thường kiểm tra những yếu tố nào đầu tiên?', frameEn: 'Before buying new tech, I always check … and …' },
+      { en: 'Do you prefer trying electronics in a store first or ordering straight online?', vi: 'Bạn thích ra cửa hàng trải nghiệm máy trực tiếp trước hay đặt thẳng online?', frameEn: 'For big electronics, I prefer … because …' },
+      { en: 'How long do you usually keep a laptop or phone before upgrading?', vi: 'Bạn thường dùng một chiếc laptop hoặc điện thoại bao lâu rồi mới nâng cấp?', frameEn: 'I try to keep mine for about … unless …' },
+    ],
+    s2SingleEn: 'Look at the electronics store scene and talk about how you compare specs, price, and warranty before making a big purchase.',
+    s2SingleVi: 'Quan sát khung cảnh cửa hàng điện tử và chia sẻ cách bạn so sánh cấu hình, giá cả và bảo hành trước khi quyết định mua.',
+    s2CompareEn: 'Compare testing a new laptop in a retail store versus using your daily setup at an office desk. What matters most once the excitement wears off?',
+    s2CompareVi: 'So sánh lúc trải nghiệm laptop mới ở cửa hàng với khi sử dụng hằng ngày trên bàn làm việc. Điều gì thật sự quan trọng nhất sau thời gian đầu?',
+    s2GuideEn: ['Contrast first impressions in store vs. daily work comfort', 'Mention battery life, keyboard feel, and reliability', 'Share one buying lesson you learned from experience'],
+    s2GuideVi: ['So sánh ấn tượng ban đầu ở cửa hàng và trải nghiệm dùng thực tế', 'Nhắc tới pin, bàn phím và độ bền lâu dài', 'Chia sẻ 1 kinh nghiệm chọn mua thiết bị của bạn'],
+    s3Partner: 'Minh',
+    s3ScenarioEn: 'Your team needs new laptops and headphones on a fixed budget. Weigh the 3 buying options at the tech store with Minh and decide.',
+    s3ScenarioVi: 'Nhóm cần mua laptop và tai nghe mới trong ngân sách cố định. Cùng Minh cân nhắc 3 phương án tại cửa hàng điện tử rồi chốt nhé.',
+    s3Options: [
+      { id: 'a', titleEn: 'Reliable mid-range laptop', titleVi: 'Dòng tầm trung bền, bảo hành tốt', proEn: 'Fits budget cleanly, solid warranty', conEn: 'Heavier to carry every day', sceneSrc: '/assets/lessons/tech_store.jpg' },
+      { id: 'b', titleEn: 'Ultralight premium model', titleVi: 'Dòng mỏng nhẹ cao cấp', proEn: 'Long battery life & fast performance', conEn: 'Uses up almost the whole budget', sceneSrc: '/assets/lessons/office.jpg' },
+      { id: 'c', titleEn: 'Certified refurbished unit', titleVi: 'Máy tân trang chính hãng có bảo hành', proEn: 'Saves 25–35% for strong specs', conEn: 'Shorter warranty window', sceneSrc: '/assets/lessons/fix.jpg?v=2' },
+    ],
+    s3Turns: [
+      { partnerAudioEn: 'We have a clear budget for new laptops this quarter. Which of these three store options makes the most sense?', partnerVi: 'Quý này ngân sách mua laptop mới khá rõ ràng. Trong 3 lựa chọn này bạn thấy cái nào hợp lý nhất?', yourGoalEn: 'Pick one option and justify it with daily reliability and price.', yourGoalVi: 'Chọn 1 phương án và giải thích theo độ bền và giá cả.', frameEn: 'I’d lean toward … because for daily work …' },
+      { partnerAudioEn: 'Makes sense—though if the battery fades after a year, we’ll lose time later. How should we verify before buying?', partnerVi: 'Hợp lý đấy, nhưng lỡ sau 1 năm pin chai nhanh thì mất công lắm. Mình nên kiểm tra gì trước khi mua?', yourGoalEn: 'Address Minh’s concern with one practical check.', yourGoalVi: 'Giải tỏa băn khoăn của Minh bằng 1 bước kiểm tra cụ thể.', frameEn: 'Good point—before we pay, let’s check the warranty and …' },
+      { partnerAudioEn: 'Sounds solid. Ready to place the order today?', partnerVi: 'Ổn rồi đấy. Hôm nay mình chốt đặt luôn nhé?', yourGoalEn: 'Confirm the final model and next step clearly.', yourGoalVi: 'Chốt rõ mẫu máy và bước tiếp theo.', frameEn: 'Yes, let’s go with … and confirm …' },
+    ],
+    s4Prompts: [
+      { tagEn: 'Upgrade Culture', tagVi: 'Tâm lý nâng cấp thiết bị', questionEn: 'Do people upgrade phones and laptops too often, or are new features genuinely worth the cost?', questionVi: 'Theo bạn mọi người có đang đổi điện thoại và laptop quá thường xuyên không, hay tính năng mới thật sự đáng tiền?', anglesEn: ['Marketing hype vs. real productivity gains', 'Environmental and budget impact', 'Your personal upgrade rule'] },
+      { tagEn: 'Reviews vs. Hands-On', tagVi: 'Đánh giá mạng & trải nghiệm thật', questionEn: 'How much do you trust online tech reviews compared to trying a device in person?', questionVi: 'Bạn tin đánh giá công nghệ trên mạng bao nhiêu phần trăm so với việc tự cầm thử ngoài cửa hàng?', anglesEn: ['Sponsored content vs. independent tests', 'Things only hands-on testing reveals', 'How you decide'] },
+      { tagEn: 'Pushback Reply', tagVi: 'Phản hồi góc nhìn ngược', questionEn: 'Someone says you should always buy the most expensive laptop so it lasts forever. How do you respond?', questionVi: 'Có người nói cứ mua chiếc laptop đắt nhất để dùng cho bền mãi. Bạn phản hồi ra sao?', anglesEn: ['Agree durability matters', 'Point out diminishing returns and fast tech shifts', 'Recommend the sweet spot'] },
     ],
   },
 
@@ -2823,19 +3431,304 @@ export interface PersonalQaItem {
   sampleAnswerEn: string;
 }
 
-export function buildPersonalQa(lesson: LessonDay, profile: LessonDifficultyProfile): PersonalQaItem[] {
-  const scene = getLessonScene(lesson);
-  const pack = DOMAIN_PACKS[scene.key] || DOMAIN_PACKS.hello;
-  const p0 = lesson.patterns[0]?.exampleEn || lesson.vocab[0]?.exampleEn || '';
-  const p1 = lesson.patterns[1]?.exampleEn || lesson.vocab[1]?.exampleEn || p0;
+function inferQuestionVi(questionEn: string, fallbackVi: string): string {
+  const q = questionEn.toLowerCase();
+  if (/how old are you/.test(q)) return 'Bạn bao nhiêu tuổi?';
+  if (/what('s| is) your name/.test(q)) return 'Bạn tên là gì?';
+  if (/where are you from/.test(q)) return 'Bạn đến từ đâu?';
+  if (/where do you live/.test(q)) return 'Bạn đang sống ở đâu?';
+  if (/what do you do|your job|work/.test(q)) return 'Công việc hiện tại của bạn là gì?';
+  if (/how are you/.test(q)) return 'Hôm nay bạn thế nào?';
+  if (/what time/.test(q)) return 'Bạn thường làm việc này lúc mấy giờ?';
+  if (/how much/.test(q)) return 'Cái này giá bao nhiêu?';
+  if (/where is/.test(q)) return 'Địa điểm này ở đâu?';
+  if (/would you like|can i get|what.*order/.test(q)) return 'Bạn muốn gọi món hay chọn gì?';
+  if (/how about you|and you/.test(q)) return 'Còn bạn thì sao?';
+  return fallbackVi;
+}
 
-  return pack.s1Questions.map((q, idx) => ({
-    id: `${lesson.id}-s1-${idx + 1}`,
-    questionEn: q.en,
-    questionVi: q.vi,
-    starterFrameEn: q.frameEn,
-    sampleAnswerEn: idx === 0 ? p0 : idx === 1 ? p1 : lesson.dailyMission.voicePromptEn || p0,
-  }));
+function buildStarterFromAnswer(answerEn: string, patternTemplate?: string): string {
+  if (patternTemplate && patternTemplate.trim().length >= 4 && !patternTemplate.includes('?')) {
+    return patternTemplate.trim();
+  }
+  const clean = answerEn.trim();
+  // Replace specific numbers/names inside short A0 answers with helpful bracketed slots
+  if (/^i['’]?m\s+(?:twenty|thirty|forty|fifty|\d{2})/i.test(clean)) {
+    return /years old/i.test(clean) ? "I'm [your age] years old." : "I'm [your age].";
+  }
+  const words = clean.split(/\s+/);
+  if (words.length <= 3) return clean;
+  return `${words.slice(0, 3).join(' ')} …`;
+}
+
+function deriveQuestionForPattern(
+  template: string,
+  exampleEn: string,
+  exampleVi: string,
+  lessonTitleEn: string,
+  lessonTitleVi: string
+): { qEn: string; qVi: string; frameEn: string; sampleEn: string } {
+  const cleanEx = exampleEn.trim();
+  const cleanTpl = template.trim();
+  const normLower = `${cleanTpl} ${cleanEx}`.toLowerCase().replace(/[\u2018\u2019]/g, "'");
+
+  // Multi-sentence full self-introduction or assembly paragraph
+  const sentenceCount = cleanEx.split(/[.!?]+/).filter((s) => s.trim().length >= 3).length;
+  if (sentenceCount >= 3) {
+    return {
+      qEn: `Introduce yourself or summarize in 3–4 short sentences (${lessonTitleEn}).`,
+      qVi: `Nói liền 3–4 câu ngắn hoàn chỉnh theo chủ đề "${lessonTitleVi}".`,
+      frameEn: cleanTpl.includes('[')
+        ? cleanTpl
+        : "Hi! My name is [Name]. I'm from [Country], and I live in [City]…",
+      sampleEn: cleanEx,
+    };
+  }
+
+  // If the pattern or example itself is a Q&A pair separated by — or ?
+  if (cleanEx.includes('?') && /[—–-]\s*/.test(cleanEx)) {
+    const [qPart, aPart] = cleanEx.split(/\?\s*[—–-]?\s*/);
+    if (qPart && aPart && aPart.trim().length >= 3) {
+      const qEn = `${qPart.trim()}?`;
+      return {
+        qEn,
+        qVi: inferQuestionVi(qEn, `Trả lời tự nhiên bằng mẫu câu: "${cleanTpl}"`),
+        frameEn: buildStarterFromAnswer(aPart.trim()),
+        sampleEn: aPart.trim(),
+      };
+    }
+  }
+
+  // If the example is a two-speaker greeting/reply separated by " — " (e.g. "Nice to meet you, Linh! — Nice to meet you too.")
+  if (/\s+[—–]\s+/.test(cleanEx)) {
+    const [promptPart, replyPart] = cleanEx.split(/\s+[—–]\s+/);
+    if (promptPart && replyPart && replyPart.trim().length >= 3) {
+      return {
+        qEn: `${promptPart.trim()} (Give a natural reply)`,
+        qVi: `Đáp lại tự nhiên câu: "${promptPart.trim()}"`,
+        frameEn: buildStarterFromAnswer(replyPart.trim()),
+        sampleEn: replyPart.trim(),
+      };
+    }
+  }
+
+  // Clean multi-example '·' strings (e.g. "How much is this shirt? · How much are these shoes?")
+  const primaryEx = cleanEx.includes('·') ? cleanEx.split(/\s*·\s*/)[0].trim() : cleanEx;
+  const primaryTpl = cleanTpl.includes('·') ? cleanTpl.split(/\s*·\s*/)[0].trim() : cleanTpl;
+  const normPrimaryLower = primaryEx.toLowerCase();
+
+  // If the pattern or example itself is a standalone question (not a Q&A pair), keep it as a question-practice prompt
+  if ((primaryTpl.endsWith('?') || primaryEx.endsWith('?')) && !/\?\s*[—–-]\s*\S/.test(primaryEx)) {
+    return {
+      qEn: `Practice asking this question aloud and giving your own short reply: "${primaryEx}"`,
+      qVi: `Nói to câu hỏi hôm nay rồi tự trả lời theo ý bạn: "${exampleVi ? exampleVi.split(/\s*·\s*/)[0].trim() : primaryEx}"`,
+      frameEn: primaryTpl,
+      sampleEn: primaryEx,
+    };
+  }
+
+  if (/years old|how old|\bi'm\s+(?:twenty|thirty|forty|fifty|\d{2})\b/.test(normPrimaryLower)) {
+    return {
+      qEn: 'How old are you?',
+      qVi: 'Bạn bao nhiêu tuổi? (Trả lời thành câu đầy đủ bằng mẫu hôm nay)',
+      frameEn: primaryTpl.includes('[') ? primaryTpl : "I'm [your age] years old.",
+      sampleEn: primaryEx,
+    };
+  }
+  if (/my name is|\bi'm\s+[a-z]+\b.*nice to meet|^(?:hi|hello),?\s+i'm\b/.test(normPrimaryLower)) {
+    return {
+      qEn: "Hi! What's your name?",
+      qVi: 'Chào bạn! Bạn tên là gì?',
+      frameEn: primaryTpl.includes('[') ? primaryTpl : "Hi, I'm [your name].",
+      sampleEn: primaryEx,
+    };
+  }
+  if (/from vietnam|i'm from|i live in/.test(normPrimaryLower)) {
+    const isLive = /live in/.test(normPrimaryLower);
+    return {
+      qEn: isLive ? 'Where do you live right now?' : 'Where are you from?',
+      qVi: isLive ? 'Hiện tại bạn đang sống ở đâu?' : 'Bạn đến từ đâu?',
+      frameEn: primaryTpl,
+      sampleEn: primaryEx,
+    };
+  }
+  if (/\b(?:i'm a (?:designer|teacher|student|engineer|developer|doctor|nurse|manager|coordinator|worker|marketer|freelancer|writer|accountant|chef|barista|salesperson|analyst|consultant|director|founder)|i'm an (?:office|engineer|accountant|artist|architect|analyst)|i work at |i work as |office worker|designer)\b/.test(normPrimaryLower)) {
+    return {
+      qEn: 'What do you do for work or study?',
+      qVi: 'Công việc hoặc việc học hiện tại của bạn là gì?',
+      frameEn: primaryTpl.includes('[') ? primaryTpl : "I'm a / an [your job].",
+      sampleEn: primaryEx,
+    };
+  }
+  if (/brother|sister|father|mother|parents|family/.test(normPrimaryLower) && /\b(twenty|thirty|forty|fifty|\d{2})\b/.test(normPrimaryLower)) {
+    return {
+      qEn: 'How old is someone in your family or a close friend?',
+      qVi: 'Một người thân trong gia đình hoặc bạn thân của bạn bao nhiêu tuổi?',
+      frameEn: 'My [brother / sister / friend] is [age] years old.',
+      sampleEn: primaryEx,
+    };
+  }
+  if (/wake up|get up|breakfast|morning|every day|finish work|sleep|at \d/.test(normPrimaryLower)) {
+    return {
+      qEn: `Tell me about your daily schedule (${lessonTitleEn}).`,
+      qVi: `Chia sẻ ngắn về lịch sinh hoạt của bạn (${lessonTitleVi}).`,
+      frameEn: primaryTpl,
+      sampleEn: primaryEx,
+    };
+  }
+
+  return {
+    qEn: `Say a true sentence about yourself for "${lessonTitleEn}" using today’s pattern.`,
+    qVi: `Nói một câu thật về bản thân theo chủ đề "${lessonTitleVi}" bằng mẫu câu hôm nay.`,
+    frameEn: cleanTpl.includes('[') ? cleanTpl : buildStarterFromAnswer(cleanEx),
+    sampleEn: cleanEx,
+  };
+}
+
+const VI_BRACKET_TO_EN: Array<[RegExp, string]> = [
+  [/\[tên của bạn\]/gi, '[your name]'],
+  [/\[đất nước\s*\/\s*quê quán\]/gi, '[your country / hometown]'],
+  [/\[thành phố\]/gi, '[your city]'],
+  [/\[nghề nghiệp\]/gi, '[your job]'],
+  [/\[công ty\s*\/\s*nơi làm việc\]/gi, '[your company / workplace]'],
+  [/\[tuổi\]/gi, '[your age]'],
+  [/\[số tuổi\]/gi, '[your age]'],
+  [/\[giờ\]/gi, '[time]'],
+  [/\[địa điểm\]/gi, '[place]'],
+  [/\[món ăn\]/gi, '[food / drink]'],
+  [/\[sở thích\]/gi, '[hobby]'],
+];
+
+const VI_DIACRITIC_QA_RE = /[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]/i;
+
+function sanitizeEnglishStarterFrame(rawFrame: string, sampleEn: string): string {
+  let clean = rawFrame.trim();
+  for (const [re, en] of VI_BRACKET_TO_EN) {
+    clean = clean.replace(re, en);
+  }
+  // If the frame still contains Vietnamese prose (e.g. a VI coaching note), rebuild a clean EN starter from sampleEn
+  if (!clean || VI_DIACRITIC_QA_RE.test(clean)) {
+    return buildStarterFromAnswer(sampleEn);
+  }
+  return clean;
+}
+
+export function buildPersonalQa(lesson: LessonDay, _profile: LessonDifficultyProfile): PersonalQaItem[] {
+  const items: PersonalQaItem[] = [];
+  const seenQuestions = new Set<string>();
+  const seenAnswers = new Set<string>();
+
+  const pushItem = (qEn: string, qVi: string, frameEn: string, sampleEn: string) => {
+    const normQ = qEn.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const normA = sampleEn.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!qEn.trim() || !sampleEn.trim()) return;
+    if (seenQuestions.has(normQ)) return;
+    if (items.length > 0 && seenAnswers.has(normA)) return;
+    seenQuestions.add(normQ);
+    seenAnswers.add(normA);
+    const safeSample = sampleEn.trim();
+    const safeFrame = sanitizeEnglishStarterFrame(frameEn, safeSample);
+    items.push({
+      id: `${lesson.id}-s1-${items.length + 1}`,
+      questionEn: qEn.trim(),
+      questionVi: qVi.trim(),
+      starterFrameEn: safeFrame,
+      sampleAnswerEn: safeSample,
+    });
+  };
+
+  // 1. Authored Speed Drill Q&A from THIS exact lesson (100% matched Q + A!)
+  if (lesson.speedDrill && lesson.speedDrill.length > 0) {
+    for (const sd of lesson.speedDrill) {
+      if (items.length >= 3) break;
+      pushItem(
+        sd.questionEn,
+        sd.questionVi,
+        buildStarterFromAnswer(sd.modelAnswerEn),
+        sd.modelAnswerEn
+      );
+    }
+  }
+
+  // 2. Direct Q -> A pairs inside THIS lesson's audioScript
+  for (let i = 0; i < lesson.audioScript.length - 1 && items.length < 3; i++) {
+    const cur = lesson.audioScript[i]?.text?.trim() || '';
+    const next = lesson.audioScript[i + 1]?.text?.trim() || '';
+    if (cur.endsWith('?') && !next.endsWith('?') && next.split(/\s+/).length >= 2) {
+      const matchingPattern = lesson.patterns.find((p) => {
+        const key = p.exampleEn.toLowerCase().split(/\s+/).slice(0, 2).join(' ');
+        return key.length >= 4 && next.toLowerCase().includes(key);
+      });
+      pushItem(
+        cur,
+        inferQuestionVi(cur, `Trả lời câu hỏi thực tế trong bài "${lesson.title.vi}"`),
+        buildStarterFromAnswer(next, matchingPattern?.template),
+        next
+      );
+    }
+  }
+
+  // 3. Direct Q&A pairs embedded in vocab examples (e.g. "How old are you? — I'm twenty-six.")
+  for (const v of lesson.vocab) {
+    if (items.length >= 3) break;
+    const ex = v.exampleEn?.trim() || '';
+    if (ex.includes('?') && /[—–-]/.test(ex)) {
+      const derived = deriveQuestionForPattern(
+        lesson.patterns[0]?.template || v.word,
+        ex,
+        v.exampleVi || v.meaningVi,
+        lesson.title.en,
+        lesson.title.vi
+      );
+      pushItem(derived.qEn, derived.qVi, derived.frameEn, derived.sampleEn);
+    }
+  }
+
+  // 4. Directly derive matching personal prompts from THIS lesson's own sentence patterns
+  for (const p of lesson.patterns) {
+    if (items.length >= 3) break;
+    const derived = deriveQuestionForPattern(
+      p.template,
+      p.exampleEn,
+      p.exampleVi,
+      lesson.title.en,
+      lesson.title.vi
+    );
+    pushItem(derived.qEn, derived.qVi, derived.frameEn, derived.sampleEn);
+  }
+
+  // 5. Derive from natural first-person / personal vocab examples (skip isolated drill fragments like "Fifteen minutes, fifty people.")
+  for (const v of lesson.vocab) {
+    if (items.length >= 3) break;
+    const ex = v.exampleEn?.trim() || '';
+    if (ex.split(/\s+/).length < 3 || v.word.includes('/')) continue;
+    if (!/\b(i|i'm|i’m|my|we|you)\b/i.test(ex)) continue;
+    const derived = deriveQuestionForPattern(
+      v.word,
+      ex,
+      v.exampleVi || v.meaningVi,
+      lesson.title.en,
+      lesson.title.vi
+    );
+    pushItem(derived.qEn, derived.qVi, derived.frameEn, derived.sampleEn);
+  }
+
+  // 6. Final slot: Today's own Daily Voice Mission (100% matched to THIS day!)
+  if (items.length < 3 && lesson.dailyMission?.voicePromptEn) {
+    const vp = lesson.dailyMission.voicePromptEn.trim();
+    const rawFallbackSample = lesson.patterns[0]?.exampleEn || vp;
+    const cleanFallbackSample = rawFallbackSample.includes('·')
+      ? rawFallbackSample.split(/\s*·\s*/)[0].trim()
+      : rawFallbackSample;
+    pushItem(
+      `Put today’s lesson together: ${lesson.title.en}`,
+      lesson.dailyMission.voicePromptVi || `Ghép hoàn chỉnh mẫu nói của bài "${lesson.title.vi}"`,
+      vp,
+      cleanFallbackSample
+    );
+  }
+
+  return items.slice(0, 3);
 }
 
 // ============================================================
@@ -3096,9 +3989,28 @@ export function buildExtendedDiscussion(
   const sec = profile.followUpSec || 35;
   const scene = getLessonScene(lesson);
   const pack = DOMAIN_PACKS[scene.key] || DOMAIN_PACKS.meeting;
+  const keyTerms = lesson.vocab
+    .slice(0, 3)
+    .map((v) => v.word.split('/')[0].trim())
+    .filter(Boolean);
 
-  return pack.s4Prompts.map((p, idx) => ({
-    id: `${lesson.id}-s4-${idx + 1}`,
+  // Anchor Prompt 1 directly to THIS specific lesson's topic, goal & vocabulary
+  const lessonSpecificPrompt: ExtendedDiscussionPrompt = {
+    id: `${lesson.id}-s4-1`,
+    tagEn: 'Today’s Topic',
+    tagVi: 'Trọng tâm bài hôm nay',
+    questionEn: `In your real work or daily life, what matters most when dealing with ${lesson.title.en.toLowerCase()}? Give a concrete example.`,
+    questionVi: `Trong công việc hoặc đời sống thực tế của bạn, điều gì quan trọng nhất khi xử lý chủ đề "${lesson.title.vi}"? Nêu 1 ví dụ cụ thể.`,
+    angleHintsEn: [
+      `Goal focus: ${lesson.goal.en}`,
+      keyTerms.length > 0 ? `Weave in naturally: ${keyTerms.join(' · ')}` : 'Share one real example from experience',
+      'Weigh one clear upside and one realistic trade-off',
+    ],
+    targetSec: sec,
+  };
+
+  const domainFollowUps = pack.s4Prompts.slice(0, 2).map((p, idx) => ({
+    id: `${lesson.id}-s4-${idx + 2}`,
     tagEn: p.tagEn,
     tagVi: p.tagVi,
     questionEn: p.questionEn,
@@ -3106,4 +4018,6 @@ export function buildExtendedDiscussion(
     angleHintsEn: p.anglesEn,
     targetSec: sec,
   }));
+
+  return [lessonSpecificPrompt, ...domainFollowUps];
 }

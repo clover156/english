@@ -25,7 +25,7 @@ const WEEK_2: LessonDay[] = buildWeekLessons({
         { template: 'I go to work at [giờ].', exampleEn: 'I have breakfast at 7 AM, and I go to work at 8 AM.', exampleVi: 'Mình ăn sáng lúc 7 giờ và đi làm lúc 8 giờ.', note: { vi: 'Không nói “go to the work”, dùng gọn “go to work”.', en: 'Say “go to work” without “the”.' } },
       ],
       pronunciation: [
-        { target: 'breakfast', ipa: '/ˈbrek.fəst/', commonMistake: { vi: 'Hay đọc thành “brếch-phát” hoặc mất âm cuối /st/.', en: 'Stressing the second syllable or dropping final /st/.' }, howToFix: { vi: 'Nhấn âm đầu BREK, lướt nhẹ -fəst và xì gọn âm /st/ ở cuối.', en: 'Stress BREK, keep -fəst light, and release a crisp /st/.' }, practiceWords: ['breakfast', 'fast', 'first', 'at'] },
+        { target: 'breakfast', ipa: '/ˈbrek.fəst/', commonMistake: { vi: 'Hay đọc thành “brếch-phát” hoặc mất âm cuối /st/.', en: 'Stressing the second syllable or dropping final /st/.' }, howToFix: { vi: 'Nhấn âm đầu BREK, lướt nhẹ -fəst và xì gọn âm /st/ ở cuối.', en: 'Stress BREK, keep -fəst light, and release a crisp /st/.' }, practiceWords: ['breakfast', 'have breakfast', 'at 7 AM'] },
       ],
       audioLines: ['Get up.', 'Have breakfast.', 'Go to work.', 'I get up at 6 AM.', 'I have breakfast at 7 AM.', 'I go to work at 8 AM.', 'I get up at 6 AM and go to work at 8 AM.'],
       missionSteps: [
@@ -53,7 +53,7 @@ const WEEK_2: LessonDay[] = buildWeekLessons({
         { template: 'I have dinner at [giờ] and go to bed at [giờ].', exampleEn: 'I have dinner at 7 PM and go to bed at 11 PM.', exampleVi: 'Mình ăn tối lúc 7 giờ và đi ngủ lúc 11 giờ.', note: { vi: 'Dùng “go to bed” (không thêm “the”).', en: 'Say “go to bed” without “the”.' } },
       ],
       pronunciation: [
-        { target: 'finish', ipa: '/ˈfɪn.ɪʃ/', commonMistake: { vi: 'Hay đọc thành “phi-nít” mất âm chu môi /ʃ/.', en: 'Replacing final /ʃ/ with /t/ or /s/.' }, howToFix: { vi: 'Chu tròn môi và đẩy hơi gió nhẹ như khi ra hiệu “suỵt”: /ˈfɪn.ɪʃ/.', en: 'Round your lips slightly and push air out softly for /ʃ/.' }, practiceWords: ['finish', 'wash', 'English', 'fish'] },
+        { target: 'finish', ipa: '/ˈfɪn.ɪʃ/', commonMistake: { vi: 'Hay đọc thành “phi-nít” mất âm chu môi /ʃ/.', en: 'Replacing final /ʃ/ with /t/ or /s/.' }, howToFix: { vi: 'Chu tròn môi và đẩy hơi gió nhẹ như khi ra hiệu “suỵt”: /ˈfɪn.ɪʃ/.', en: 'Round your lips slightly and push air out softly for /ʃ/.' }, practiceWords: ['finish', 'finish work', 'at 5:30 PM'] },
       ],
       audioLines: ['Finish work.', 'Have dinner.', 'Go to bed.', 'I finish work at 5:30 PM.', 'I have dinner at 7 PM.', 'I go to bed at 11 PM.', 'I finish work at 5:30 PM and go to bed at 11 PM.'],
       missionSteps: [
@@ -338,7 +338,7 @@ const WEEK_3: LessonDay[] = buildWeekLessons({
         { template: 'Staff: What would you like? → You: I’d like…, please.', exampleEn: "Hi. What would you like? — I'd like a coffee, please.", exampleVi: 'Chào bạn, bạn dùng gì? — Cho mình một ly cà phê nhé.', note: { vi: 'Nghe “Anything else?” nếu không gọi thêm thì đáp gọn “No, thank you.”', en: 'When asked “Anything else?”, reply “No, thank you.” if you are done.' } },
       ],
       pronunciation: [
-        { target: 'thank / anything', ipa: '/θæŋk/ · /ˈen.i.θɪŋ/', commonMistake: { vi: 'Đọc “thank” thành “thành” hoặc “sank”.', en: 'Replacing /θ/ with /t/ or /s/.' }, howToFix: { vi: 'Đặt nhẹ đầu lưỡi giữa hai hàm răng rồi thổi hơi nhẹ ra cho âm /θ/.', en: 'Rest your tongue tip gently between your teeth and blow soft air for /θ/.' }, practiceWords: ['thank', 'thank you', 'anything', 'thing'] },
+        { target: 'thank / anything', ipa: '/θæŋk/ · /ˈen.i.θɪŋ/', commonMistake: { vi: 'Đọc “thank” thành “thành” hoặc “sank”.', en: 'Replacing /θ/ with /t/ or /s/.' }, howToFix: { vi: 'Đặt nhẹ đầu lưỡi giữa hai hàm răng rồi thổi hơi nhẹ ra cho âm /θ/.', en: 'Rest your tongue tip gently between your teeth and blow soft air for /θ/.' }, practiceWords: ['thank', 'thank you', 'anything', 'anything else'] },
       ],
       audioLines: [
         { speaker: 'A', speakerLabel: 'Staff', text: 'Hi! What would you like?' },

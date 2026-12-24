@@ -566,14 +566,33 @@ function normalizePatternWithContext(
 }
 
 function extractPracticeWords(example: string, fallback: string): string[] {
-  const cleaned = example
+  const normalized = example
     // First convert rhythm pause markers "//" into clean separators before stripping IPA /.../
     .replace(/\s*\/\/\s*/g, ' · ')
     // Only strip actual IPA/phoneme slashes (no spaces inside, <= 18 chars)
     .replace(/\/[^/\s]{1,18}\//g, ' ')
-    .split(/[·,|;]/)
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  // Only split on commas if it looks like a short word list (no sentence-ending !/? and parts are short 1-2 words)
+  const hasExplicitSeparator = /[·|;]/.test(normalized);
+  const commaParts = normalized.split(',').map((s) => s.trim()).filter(Boolean);
+  const isWordList =
+    !hasExplicitSeparator &&
+    commaParts.length >= 2 &&
+    !/[!?]/.test(normalized) &&
+    commaParts.every((p) => p.split(/\s+/).length <= 3);
+
+  const rawParts = hasExplicitSeparator
+    ? normalized.split(/[·|;]/)
+    : isWordList
+      ? commaParts
+      : [normalized];
+
+  const cleaned = rawParts
     .map((s) => s.trim())
-    .filter((s) => s.length > 0 && s.length <= 48 && /[a-zA-Z]/.test(s));
+    .filter((s) => s.length > 0 && s.length <= 64 && /[a-zA-Z]/.test(s));
+
   if (cleaned.length > 0) return cleaned.slice(0, 4);
   return [fallback];
 }

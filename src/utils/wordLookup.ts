@@ -28,6 +28,8 @@ export interface WordLookupEntry {
   source: 'lesson' | 'builtin' | 'api';
   ipaDerived?: boolean;
   pronunciations?: HeteronymVariant[];
+  contextual?: boolean;
+  contextCue?: string;
 }
 
 export function mapStringPosToVocabPos(rawPos?: string): VocabPos | null {
@@ -60,7 +62,7 @@ interface CompactBuiltInEntry {
   senses?: WordSense[];
 }
 
-const STORAGE_CACHE_KEY = 'escapeless-word-lookup-cache-v7';
+const STORAGE_CACHE_KEY = 'escapeless-word-lookup-cache-v9';
 const MAX_CACHE_ENTRIES = 500;
 
 function sanitizeGloss(raw?: string): string | undefined {
@@ -1009,11 +1011,331 @@ const BUILTIN_DICT: Record<string, CompactBuiltInEntry> = {
       },
     ],
   },
+  sharp: {
+    ipa: '/ʃɑːrp/',
+    pos: 'adjective/adverb',
+    vi: 'sắc bén / rõ nét / nhạy bén · đúng giờ (sau mốc giờ)',
+    en: 'having a keen edge, clear, or quick-minded; exactly at the stated time',
+    senses: [
+      {
+        pos: 'adverb',
+        meaningVi: 'đúng giờ / đúng boong (đi sau mốc giờ, vd: 10:30 AM sharp)',
+        meaningEn: 'exactly at the stated time, not a minute late',
+      },
+      {
+        pos: 'adjective',
+        meaningVi: 'sắc bén / rõ nét / đột ngột (mạnh) / nhạy bén',
+        meaningEn: 'having a sharp edge; sudden and noticeable; quick-minded',
+      },
+    ],
+  },
+  log: {
+    ipa: '/lɔːɡ/',
+    pos: 'verb/noun',
+    vi: 'đăng nhập (log in) / ghi nhận · khúc gỗ / nhật ký hệ thống',
+    en: 'to sign in ("log in") or record details; a written record or piece of wood',
+    senses: [
+      {
+        pos: 'verb',
+        meaningVi: 'đăng nhập (log in) / đăng xuất (log out) / ghi chép lại',
+        meaningEn: 'to sign in or out of an app/meeting, or officially record data',
+      },
+      {
+        pos: 'noun',
+        meaningVi: 'nhật ký ghi chép / khúc gỗ',
+        meaningEn: 'an official record of events, or a cut piece of tree trunk',
+      },
+    ],
+  },
+  early: {
+    ipa: '/ˈɜːr.li/',
+    pos: 'adverb/adjective',
+    vi: 'sớm (trước giờ hẹn / đầu buổi)',
+    en: 'before the usual or scheduled time; near the beginning of a period',
+    senses: [
+      {
+        pos: 'adverb',
+        meaningVi: 'sớm (trước giờ hẹn / trước dự kiến)',
+        meaningEn: 'before the scheduled or expected time',
+      },
+      {
+        pos: 'adjective',
+        meaningVi: 'sớm / đầu (đầu buổi sáng, giai đoạn đầu)',
+        meaningEn: 'happening near the start of a period or earlier than usual',
+      },
+    ],
+  },
+  late: {
+    ipa: '/leɪt/',
+    pos: 'adverb/adjective',
+    vi: 'muộn / trễ giờ',
+    en: 'after the expected or scheduled time; near the end of a period',
+    senses: [
+      {
+        pos: 'adverb',
+        meaningVi: 'muộn / trễ (sau giờ hẹn)',
+        meaningEn: 'after the scheduled or expected time',
+      },
+      {
+        pos: 'adjective',
+        meaningVi: 'trễ / muộn / cuối (cuối buổi chiều)',
+        meaningEn: 'delayed, or near the end of a period',
+      },
+    ],
+  },
+  free: {
+    ipa: '/friː/',
+    pos: 'adjective',
+    vi: 'rảnh rỗi / miễn phí / tự do',
+    en: 'available (not busy); costing nothing; able to act freely',
+    senses: [
+      {
+        pos: 'adjective',
+        meaningVi: 'rảnh rỗi (có thời gian) / miễn phí / tự do',
+        meaningEn: 'available and not busy; costing no money; unrestricted',
+      },
+    ],
+  },
+  pretty: {
+    ipa: '/ˈprɪt.i/',
+    pos: 'adverb/adjective',
+    vi: 'khá là / tương đối · xinh đẹp',
+    en: 'fairly or quite (in speech); attractive and pleasant',
+    senses: [
+      {
+        pos: 'adverb',
+        meaningVi: 'khá là / tương đối (vd: pretty good, pretty busy)',
+        meaningEn: 'fairly; to a moderate degree in everyday speech',
+      },
+      {
+        pos: 'adjective',
+        meaningVi: 'xinh đẹp / dễ thương / đẹp mắt',
+        meaningEn: 'attractive or pleasant to look at',
+      },
+    ],
+  },
+  tight: {
+    ipa: '/taɪt/',
+    pos: 'adjective',
+    vi: 'chật / khít / gấp gáp (lịch trình, ngân sách)',
+    en: 'firmly fixed or close-fitting; having very little extra time or money',
+  },
+  rough: {
+    ipa: '/rʌf/',
+    pos: 'adjective',
+    vi: 'vất vả, khó khăn / sơ bộ (ước chừng) / thô ráp',
+    en: 'difficult or stressful; approximate; not smooth',
+  },
+  solid: {
+    ipa: '/ˈsɑː.lɪd/',
+    pos: 'adjective',
+    vi: 'vững chắc / đáng tin cậy / rất ổn',
+    en: 'strong, reliable, and well-founded; firm and not liquid',
+  },
+  spot: {
+    ipa: '/spɑːt/',
+    pos: 'noun/verb',
+    vi: 'vị trí, chỗ / điểm · nhận ra, phát hiện',
+    en: 'a particular place or mark; to notice or see someone/something',
+    senses: [
+      {
+        pos: 'noun',
+        meaningVi: 'chỗ / địa điểm / vị trí / đốm nhỏ',
+        meaningEn: 'a particular place, location, or small mark',
+      },
+      {
+        pos: 'verb',
+        meaningVi: 'nhận ra / phát hiện thấy',
+        meaningEn: 'to notice or recognize someone or something',
+      },
+    ],
+  },
+  deal: {
+    ipa: '/diːl/',
+    pos: 'noun/verb',
+    vi: 'thỏa thuận / món hời · xử lý, đối phó (deal with)',
+    en: 'an agreement or good bargain; to handle a situation ("deal with")',
+    senses: [
+      {
+        pos: 'verb',
+        meaningVi: 'xử lý / giải quyết / đối phó (deal with)',
+        meaningEn: 'to handle or take action on a task or problem',
+      },
+      {
+        pos: 'noun',
+        meaningVi: 'thỏa thuận / hợp đồng / món hời / chuyện (big deal)',
+        meaningEn: 'a business agreement, a bargain, or an important matter',
+      },
+    ],
+  },
+  case: {
+    ipa: '/keɪs/',
+    pos: 'noun',
+    vi: 'trường hợp (in case: phòng khi) / vụ việc / hộp đựng',
+    en: 'a specific situation ("in case"); a container or legal matter',
+  },
+  unwind: {
+    ipa: '/ʌnˈwaɪnd/',
+    pos: 'verb',
+    vi: 'thư giãn / xả hơi / thả lỏng đầu óc',
+    en: 'to relax and let go of stress after work or a busy period',
+  },
+  recharge: {
+    ipa: '/ˌriːˈtʃɑːrdʒ/',
+    pos: 'verb',
+    vi: 'nạp lại năng lượng / nghỉ ngơi lấy lại sức · sạc lại pin',
+    en: 'to rest and regain energy; to charge a battery again',
+  },
+  lean: {
+    ipa: '/liːn/',
+    pos: 'verb',
+    vi: 'nghiêng về / thiên về (lean toward) · tựa vào',
+    en: 'to tend to prefer ("lean toward"); to rest against something',
+  },
+  grab: {
+    ipa: '/ɡræb/',
+    pos: 'verb',
+    vi: 'ghé mua nhanh / ăn vội / lấy nhanh (bữa ăn, ly cà phê)',
+    en: 'to quickly get or pick up something casually (like food or coffee)',
+  },
+  wrap: {
+    ipa: '/ræp/',
+    pos: 'verb',
+    vi: 'kết lại / hoàn tất (wrap up) · gói, bọc lại',
+    en: 'to finish or summarize ("wrap up"); to cover or fold around',
+  },
+  tiring: {
+    ipa: '/ˈtaɪə.rɪŋ/',
+    pos: 'adjective',
+    vi: 'gây mệt mỏi / tốn sức / căng thẳng',
+    en: 'making you feel tired or drained of energy',
+  },
+  commute: {
+    ipa: '/kəˈmjuːt/',
+    pos: 'noun/verb',
+    vi: 'quãng đường đi làm hằng ngày / việc đi lại giữa nhà và nơi làm',
+    en: 'the regular daily journey between home and work',
+  },
+  tackle: {
+    ipa: '/ˈtæk.əl/',
+    pos: 'verb',
+    vi: 'giải quyết / bắt tay xử lý (vấn đề, nhiệm vụ khó)',
+    en: 'to deal with or take on a difficult task or problem',
+  },
+  handle: {
+    ipa: '/ˈhæn.dəl/',
+    pos: 'verb',
+    vi: 'xử lý / xoay xở / đảm nhận',
+    en: 'to manage, deal with, or take care of a situation',
+  },
+  vibe: {
+    ipa: '/vaɪb/',
+    pos: 'noun',
+    vi: 'không khí / cảm giác / phong cách (của một nơi hay ai đó)',
+    en: 'the mood, atmosphere, or feeling of a place or person',
+  },
+  chill: {
+    ipa: '/tʃɪl/',
+    pos: 'verb/adjective',
+    vi: 'thư giãn, nghỉ ngơi thoải mái / dễ chịu, không căng thẳng',
+    en: 'to relax casually; calm and easygoing',
+  },
+  rush: {
+    ipa: '/rʌʃ/',
+    pos: 'verb/noun',
+    vi: 'vội vã / gấp rút / giờ cao điểm (rush hour)',
+    en: 'to hurry or move quickly; a busy period',
+  },
+  stuck: {
+    ipa: '/stʌk/',
+    pos: 'adjective',
+    vi: 'bị kẹt / bí ý tưởng / mắc kẹt (kẹt xe, kẹt việc)',
+    en: 'unable to move forward, or caught in traffic or a problem',
+  },
+  skip: {
+    ipa: '/skɪp/',
+    pos: 'verb',
+    vi: 'bỏ qua / nhịn (bỏ bữa, bỏ qua một bước)',
+    en: 'to leave out, miss, or decide not to do something',
+  },
+  split: {
+    ipa: '/splɪt/',
+    pos: 'verb',
+    vi: 'chia đôi / chia đều (chia tiền, chia việc)',
+    en: 'to divide or share equally (such as a bill or tasks)',
+  },
+  swap: {
+    ipa: '/swɑːp/',
+    pos: 'verb',
+    vi: 'đổi / trao đổi cho nhau',
+    en: 'to exchange one thing for another',
+  },
+  nail: {
+    ipa: '/neɪl/',
+    pos: 'verb',
+    vi: 'làm xuất sắc / làm chuẩn không cần chỉnh (nail it)',
+    en: 'to do something extremely well or get it completely right',
+  },
+  boost: {
+    ipa: '/buːst/',
+    pos: 'verb/noun',
+    vi: 'tăng cường / thúc đẩy / cú hích tinh thần',
+    en: 'to increase, improve, or give extra energy and confidence',
+  },
+  tweak: {
+    ipa: '/twiːk/',
+    pos: 'verb/noun',
+    vi: 'chỉnh sửa nhẹ / tinh chỉnh cho ổn hơn',
+    en: 'to make a small adjustment to improve something',
+  },
+  polish: {
+    ipa: '/ˈpɑː.lɪʃ/',
+    pos: 'verb',
+    vi: 'trau chuốt / hoàn thiện cho mượt mà hơn',
+    en: 'to refine and improve the final details of something',
+  },
+  shift: {
+    ipa: '/ʃɪft/',
+    pos: 'noun/verb',
+    vi: 'ca làm việc · sự thay đổi / chuyển hướng',
+    en: 'a scheduled work period; a change in direction or focus',
+  },
+  stretch: {
+    ipa: '/stretʃ/',
+    pos: 'verb/noun',
+    vi: 'giãn cơ / vươn vai · quãng thời gian liên tục',
+    en: 'to extend your body or muscles; a continuous period of time',
+  },
+  hang: {
+    ipa: '/hæŋ/',
+    pos: 'verb',
+    vi: 'đi chơi tụ tập (hang out) · chờ chút (hang on) · treo lên',
+    en: 'to spend relaxed time ("hang out"); to wait ("hang on"); to suspend',
+  },
+  treat: {
+    ipa: '/triːt/',
+    pos: 'verb/noun',
+    vi: 'đãi, mời (ai ăn/uống) · tự thưởng cho bản thân · đối xử',
+    en: 'to pay for someone as a gift, reward yourself, or behave toward someone',
+  },
 };
 
 const memoryCache = new Map<string, WordLookupEntry>();
+const contextMemoryCache = new Map<string, WordLookupEntry>();
 const inFlight = new Map<string, Promise<WordLookupEntry | null>>();
 let storageHydrated = false;
+
+function normalizeContextCacheKey(wordKey: string, sentenceContext?: string): string | null {
+  if (!sentenceContext) return null;
+  const norm = sentenceContext
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 220)
+    .toLowerCase();
+  if (!norm || norm.split(' ').length < 2) return null;
+  return `${wordKey}|${norm}`;
+}
 
 function hydrateCacheFromStorage() {
   if (storageHydrated || typeof window === 'undefined') return;
@@ -1166,11 +1488,19 @@ function withHeteronyms(key: string, entry: WordLookupEntry): WordLookupEntry {
 
 export function lookupWordInstant(
   rawWord: string,
-  lessonMap?: Map<string, WordLookupEntry>
+  lessonMap?: Map<string, WordLookupEntry>,
+  sentenceContext?: string
 ): WordLookupEntry | null {
   hydrateCacheFromStorage();
   const key = normalizeLookupKey(rawWord);
   if (!key) return null;
+
+  // 0. Exact sentence-specific cached contextual lookup (0ms instant on re-tap!)
+  const ctxCacheKey = normalizeContextCacheKey(key, sentenceContext);
+  if (ctxCacheKey) {
+    const ctxCached = contextMemoryCache.get(ctxCacheKey);
+    if (ctxCached) return withHeteronyms(key, ctxCached);
+  }
 
   // 1. Exact active lesson vocabulary
   if (lessonMap) {
@@ -1265,23 +1595,37 @@ export function lookupWordInstant(
 
 export async function lookupWordAsync(
   rawWord: string,
-  lessonMap?: Map<string, WordLookupEntry>
+  lessonMap?: Map<string, WordLookupEntry>,
+  sentenceContext?: string,
+  preferContextual = false
 ): Promise<WordLookupEntry | null> {
-  const instant = lookupWordInstant(rawWord, lessonMap);
-  // If we already have exact/verified IPA + both VI and EN glosses, return immediately.
-  if (instant && instant.ipa && instant.meaningVi && instant.meaningEn) {
-    return instant;
-  }
-
+  const instant = lookupWordInstant(rawWord, lessonMap, sentenceContext);
   const key = normalizeLookupKey(rawWord);
   if (!key) return instant;
 
-  const existingPromise = inFlight.get(key);
+  const ctxCacheKey = normalizeContextCacheKey(key, sentenceContext);
+  const shouldFetchContext = Boolean(preferContextual && ctxCacheKey && !instant?.contextual);
+
+  // If we already have exact/verified IPA + both VI and EN glosses AND don't need contextual upgrade, return immediately.
+  if (!shouldFetchContext && instant && instant.ipa && instant.meaningVi && instant.meaningEn) {
+    return instant;
+  }
+
+  const flightKey = shouldFetchContext && ctxCacheKey ? ctxCacheKey : key;
+  const existingPromise = inFlight.get(flightKey);
   if (existingPromise) return existingPromise;
 
   const promise = (async (): Promise<WordLookupEntry | null> => {
     try {
-      const resp = await fetch(`/api/word-lookup?word=${encodeURIComponent(key)}`);
+      const cleanContext =
+        shouldFetchContext && sentenceContext
+          ? sentenceContext.replace(/\s+/g, ' ').trim().slice(0, 240)
+          : '';
+      const url = cleanContext
+        ? `/api/word-lookup?word=${encodeURIComponent(key)}&context=${encodeURIComponent(cleanContext)}`
+        : `/api/word-lookup?word=${encodeURIComponent(key)}`;
+
+      const resp = await fetch(url);
       if (!resp.ok) return instant;
       const data = (await resp.json()) as {
         word?: string;
@@ -1291,6 +1635,8 @@ export async function lookupWordAsync(
         meaningEn?: string;
         meaningVi?: string;
         senses?: WordSense[];
+        contextual?: boolean;
+        contextCue?: string;
       };
 
       // Prefer exact curated IPA from our instant engine; if our instant IPA was
@@ -1313,29 +1659,53 @@ export async function lookupWordAsync(
             .filter((s) => s.pos && (s.meaningVi || s.meaningEn))
         : undefined;
 
-      const resolvedPos = instant?.partOfSpeech || data.partOfSpeech || cleanedApiSenses?.[0]?.pos;
+      const isContextualResp = Boolean(data.contextual && (data.meaningVi || data.meaningEn));
+
+      const resolvedPos = isContextualResp
+        ? data.partOfSpeech || cleanedApiSenses?.[0]?.pos || instant?.partOfSpeech
+        : instant?.partOfSpeech || data.partOfSpeech || cleanedApiSenses?.[0]?.pos;
       const resolvedPosCode =
-        instant?.posCode || mapStringPosToVocabPos(resolvedPos) || undefined;
+        mapStringPosToVocabPos(resolvedPos) || instant?.posCode || undefined;
 
       const merged: WordLookupEntry = withHeteronyms(key, {
         word: instant?.word || data.word || key,
         ipa: resolvedIpa,
         posCode: resolvedPosCode,
         partOfSpeech: resolvedPos || undefined,
-        meaningVi: sanitizeGloss(instant?.meaningVi || data.meaningVi),
-        meaningEn: sanitizeGloss(data.meaningEn || instant?.meaningEn),
-        senses:
-          instant?.senses && instant.senses.length > 0
+        meaningVi: isContextualResp
+          ? sanitizeGloss(data.meaningVi || instant?.meaningVi)
+          : sanitizeGloss(instant?.meaningVi || data.meaningVi),
+        meaningEn: isContextualResp
+          ? sanitizeGloss(data.meaningEn || instant?.meaningEn)
+          : sanitizeGloss(data.meaningEn || instant?.meaningEn),
+        senses: isContextualResp
+          ? cleanedApiSenses && cleanedApiSenses.length > 0
+            ? cleanedApiSenses
+            : [
+                {
+                  pos: resolvedPos || '',
+                  meaningVi: sanitizeGloss(data.meaningVi),
+                  meaningEn: sanitizeGloss(data.meaningEn),
+                },
+              ]
+          : instant?.senses && instant.senses.length > 0
             ? instant.senses
             : cleanedApiSenses && cleanedApiSenses.length > 0
               ? cleanedApiSenses
               : undefined,
-        source: instant?.source || 'api',
+        source: isContextualResp ? 'api' : instant?.source || 'api',
+        contextual: isContextualResp ? true : undefined,
+        contextCue: isContextualResp ? sanitizeGloss(data.contextCue) : undefined,
       });
 
-      // Only persist entries that have a valid IPA so transient API timeouts never
-      // leave a word permanently missing IPA in localStorage.
-      if (merged.ipa) {
+      if (isContextualResp && ctxCacheKey) {
+        if (contextMemoryCache.size > 600) {
+          const oldest = contextMemoryCache.keys().next().value;
+          if (oldest) contextMemoryCache.delete(oldest);
+        }
+        contextMemoryCache.set(ctxCacheKey, merged);
+      } else if (merged.ipa) {
+        // Only persist non-contextual generic entries in localStorage
         memoryCache.set(key, merged);
         persistCacheToStorage();
       }
@@ -1343,11 +1713,11 @@ export async function lookupWordAsync(
     } catch {
       return instant;
     } finally {
-      inFlight.delete(key);
+      inFlight.delete(flightKey);
     }
   })();
 
-  inFlight.set(key, promise);
+  inFlight.set(flightKey, promise);
   return promise;
 }
 

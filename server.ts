@@ -956,11 +956,110 @@ Rules:
     meaningEn: string;
     meaningVi: string;
     senses?: WordSense[];
+    contextual?: boolean;
+    contextCue?: string;
   }
   const wordLookupCache = new Map<string, { data: WordLookupResult; expiresAt: number }>();
+  const contextWordCache = new Map<string, { data: WordLookupResult; expiresAt: number }>();
   const WORD_LOOKUP_TTL_MS = 24 * 60 * 60 * 1000;
   const WORD_LOOKUP_RETRY_TTL_MS = 60 * 1000;
   const WORD_LOOKUP_RE = /^[a-zA-Z][a-zA-Z0-9' -]{0,47}$/;
+
+  interface GeminiContextualWordPayload {
+    pos: string;
+    meaningVi: string;
+    meaningEn: string;
+    contextCue?: string;
+    otherPos?: string;
+    otherMeaningVi?: string;
+    otherMeaningEn?: string;
+    ipa?: string;
+  }
+
+  async function resolveContextualWordWithGemini(
+    word: string,
+    sentence: string
+  ): Promise<GeminiContextualWordPayload | null> {
+    const apiKey =
+      process.env.GEMINI_API_KEY ||
+      process.env.API_KEY ||
+      process.env.GOOGLE_API_KEY ||
+      '';
+    if (!apiKey) return null;
+
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    });
+
+    const systemInstruction = `You are a concise, practical English-Vietnamese dictionary for Vietnamese learners reading real everyday English sentences.
+Given a target English word and the exact sentence it appears in:
+1. Return the EXACT modern, natural meaning of the word AS IT IS USED IN THIS SENTENCE (never archaic, literal, or obscure specialist meanings like "tháo cuộn chỉ" for "unwind", "tầng ngậm nước" for "recharge", "chỗ nạc" for "lean toward", "khăn choàng" for "wrap up", or "kim khâu mũi nhọn" for "sharp").
+2. If the word is part of a phrasal verb, idiom, or collocation in the sentence (e.g. "AM sharp", "lean toward", "wrap up", "log in", "grab a meal", "make it", "catch up"), set "contextCue" to that short 2-4 word phrase from the sentence and explain that contextual meaning naturally. Otherwise set "contextCue" to "".
+3. Keep "meaningVi" super clear, natural Vietnamese (3-14 words) and "meaningEn" simple everyday English (4-16 words).
+4. Set "pos" to the exact part of speech in this sentence (e.g. "verb", "phrasal verb", "adjective", "adverb", "noun", "idiom", "phrase").
+5. Fill "otherPos", "otherMeaningVi", "otherMeaningEn" ONLY if the word also has a very common, genuinely everyday second meaning worth knowing; otherwise leave all three as "".
+6. Provide accurate US English IPA in slashes (e.g. "/ʌnˈwaɪnd/") in "ipa".`;
+
+    const schema = {
+      type: 'object',
+      properties: {
+        pos: { type: 'string' },
+        meaningVi: { type: 'string' },
+        meaningEn: { type: 'string' },
+        contextCue: { type: 'string' },
+        otherPos: { type: 'string' },
+        otherMeaningVi: { type: 'string' },
+        otherMeaningEn: { type: 'string' },
+        ipa: { type: 'string' },
+      },
+      required: ['pos', 'meaningVi', 'meaningEn', 'contextCue', 'otherPos', 'otherMeaningVi', 'otherMeaningEn', 'ipa'],
+    };
+
+    const timeoutMs = 4500;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    try {
+      const callPromise = ai.interactions.create({
+        model: 'gemini-3.5-flash-lite',
+        system_instruction: systemInstruction,
+        input: `Word: "${word}"\nSentence: "${sentence}"`,
+        generation_config: { thinking_level: 'minimal' },
+        store: false,
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema,
+        },
+      });
+      const timeoutPromise = new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => reject(new Error('contextual-lookup-timeout')), timeoutMs);
+      });
+
+      const interaction = await Promise.race([callPromise, timeoutPromise]);
+      const rawText = (interaction.output_text ?? '').trim();
+      if (!rawText) return null;
+      const cleaned = rawText
+        .replace(/^```(?:json)?\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .trim();
+      const parsed = JSON.parse(cleaned) as Partial<GeminiContextualWordPayload>;
+      if (!parsed.meaningVi?.trim() || !parsed.meaningEn?.trim()) return null;
+      return {
+        pos: String(parsed.pos || '').trim().toLowerCase() || 'word',
+        meaningVi: sanitizeTranslationText(String(parsed.meaningVi)),
+        meaningEn: sanitizeTranslationText(String(parsed.meaningEn)),
+        contextCue: parsed.contextCue ? sanitizeTranslationText(String(parsed.contextCue)).slice(0, 48) : '',
+        otherPos: parsed.otherPos ? String(parsed.otherPos).trim().toLowerCase() : '',
+        otherMeaningVi: parsed.otherMeaningVi ? sanitizeTranslationText(String(parsed.otherMeaningVi)) : '',
+        otherMeaningEn: parsed.otherMeaningEn ? sanitizeTranslationText(String(parsed.otherMeaningEn)) : '',
+        ipa: typeof parsed.ipa === 'string' && /^\/[^/]{1,40}\/$/.test(parsed.ipa.trim()) ? parsed.ipa.trim() : '',
+      };
+    } catch {
+      return null;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
 
   function normalizeApiPos(raw: string): string {
     const p = raw.trim().toLowerCase();
@@ -979,7 +1078,7 @@ Rules:
 
   const WIKTIONARY_UA = 'EscapelessEnglish/1.0 (https://escapelessenglish.netlify.app)';
   const SPECIALIZED_TERM_RE =
-    /\{\{\s*(?:term|context|lb|label|qualifier)\s*\|[^}]*(?:Rađiô|Quân sự|Hàng hải|Kỹ thuật|Toán học|Y học|Hóa học|Vật lý|Sinh vật|Địa chất|Thiên văn|từ cổ|nghĩa cổ|Hàng không|Giải phẫu|Thực vật|Động vật|Tôn giáo|Sử học|Kiến trúc|Điện học|Cơ khí|Luật|Pháp lý|Âm nhạc|Hội họa|Triết học|Tin học|Tech|Thông tục)/i;
+    /\{\{\s*(?:term|context|lb|label|qualifier)\s*\|[^}]*(?:Rađiô|Quân sự|Hàng hải|Kỹ thuật|Toán học|Y học|Hóa học|Vật lý|Sinh vật|Địa chất|Thiên văn|từ cổ|nghĩa cổ|Hàng không|Giải phẫu|Thực vật|Động vật|Tôn giáo|Sử học|Kiến trúc|Điện học|Cơ khí|Luật|Pháp lý|Âm nhạc|Hội họa|Triết học|Tin học|Tech|Thông tục|Ngôn ngữ học|Thơ ca|In ấn|Kim hoàn)/i;
   const INFLECTION_STUB_RE =
     /^\{\{\s*(?:plural of|past of|third-person|present participle|inflection of|infl of|form of|en-third-person|en-past|en-simple|alternative form|alt form|misspelling|obsolete)/i;
   const VI_DIACRITIC_RE =
@@ -1136,7 +1235,7 @@ Rules:
     let currentPos = '';
     let sectionSpecialized = false;
     const ARCHAIC_GLOSS_RE =
-      /^\s*\((?:từ cổ|nghĩa cổ|cổ|cũ|hiếm|từ hiếm|sử học|hàng hải|quân sự|toán học|y học|hóa học|vật lý|địa chất|thiên văn|ngành mỏ|kỹ thuật|cơ khí|điện học|điện tử|tech|tin học|công nghệ|công nghiệp|nông nghiệp|dệt|xây dựng|hàng không|sinh học|thú y|thực vật|động vật|giải phẫu|tôn giáo|pháp lý|kiến trúc|âm nhạc|hội họa|bóng chày|quần vợt|đánh bài|bi-a|đánh bạc|thông tục)\b|xe vực ngựa|xe ngựa không mui/i;
+      /^\s*\((?:từ cổ|nghĩa cổ|cổ|cũ|hiếm|từ hiếm|ngôn ngữ học|sử học|hàng hải|quân sự|toán học|y học|hóa học|vật lý|địa chất|thiên văn|ngành mỏ|kỹ thuật|cơ khí|điện học|điện tử|tech|tin học|công nghệ|công nghiệp|nông nghiệp|dệt|xây dựng|hàng không|sinh học|thú y|thực vật|động vật|giải phẫu|tôn giáo|pháp lý|kiến trúc|âm nhạc|hội họa|bóng chày|quần vợt|đánh bài|bi-a|đánh bạc|thông tục|thơ ca|in ấn|kim hoàn)\b|xe vực ngựa|xe ngựa không mui|kim khâu mũi thật nhọn|phụ âm điếc/i;
     const senses: Array<{ pos: string; text: string; specialized: boolean }> = [];
 
     for (const rawLine of lines) {
@@ -1369,16 +1468,96 @@ Rules:
 
   app.get('/api/word-lookup', async (req, res) => {
     const rawWord = typeof req.query.word === 'string' ? req.query.word : '';
+    const rawContext = typeof req.query.context === 'string' ? req.query.context : '';
     const normalized = rawWord
       .replace(/[\u2018\u2019]/g, "'")
       .trim()
       .replace(/\s+/g, ' ');
+    const normalizedContext = rawContext
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/[\u201C\u201D]/g, '"')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 260);
 
     if (!normalized || !WORD_LOOKUP_RE.test(normalized)) {
       return res.status(400).json({ error: 'Invalid word parameter.' });
     }
 
     const cacheKey = normalized.toLowerCase();
+    const hasSentenceContext =
+      normalizedContext.length >= 8 &&
+      normalizedContext.split(/\s+/).length >= 2 &&
+      normalizedContext.toLowerCase().includes(cacheKey.split(' ')[0]);
+
+    // Fast context-aware path: resolves the EXACT in-sentence meaning for ANY English word
+    if (hasSentenceContext) {
+      const ctxCacheKey = `${cacheKey}|${normalizedContext.toLowerCase()}`;
+      const ctxCached = contextWordCache.get(ctxCacheKey);
+      if (ctxCached && ctxCached.expiresAt > Date.now()) {
+        res.setHeader('Cache-Control', 'public, max-age=86400');
+        return res.json(ctxCached.data);
+      }
+
+      const localMorph = resolveMorphologicalIpa(cacheKey, lookupCoreLexicon);
+      const localIpa = IRREGULAR_AFFIX_IPA[cacheKey] || (localMorph?.exact ? localMorph.ipa : '');
+
+      const [geminiCtx, dictRawForIpa] = await Promise.all([
+        resolveContextualWordWithGemini(normalized, normalizedContext),
+        localIpa
+          ? Promise.resolve(null)
+          : fetchJsonWithTimeout(
+              `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(cacheKey)}`,
+              2000
+            ),
+      ]);
+
+      if (geminiCtx) {
+        const dictIpa = dictRawForIpa ? extractDictionaryInfo(dictRawForIpa).ipa : '';
+        const finalIpa = localIpa || dictIpa || localMorph?.ipa || geminiCtx.ipa || '';
+        const finalIpaExact = Boolean(localIpa || dictIpa);
+
+        const senses: WordSense[] = [
+          {
+            pos: normalizeApiPos(geminiCtx.pos) || geminiCtx.pos,
+            meaningVi: geminiCtx.meaningVi,
+            meaningEn: geminiCtx.meaningEn,
+          },
+        ];
+        if (geminiCtx.otherMeaningVi && geminiCtx.otherMeaningEn) {
+          senses.push({
+            pos: normalizeApiPos(geminiCtx.otherPos || '') || geminiCtx.otherPos || 'other',
+            meaningVi: geminiCtx.otherMeaningVi,
+            meaningEn: geminiCtx.otherMeaningEn,
+          });
+        }
+
+        const ctxResult: WordLookupResult = {
+          word: cacheKey,
+          ipa: finalIpa,
+          ipaExact: finalIpaExact,
+          partOfSpeech: senses[0].pos,
+          meaningVi: geminiCtx.meaningVi,
+          meaningEn: geminiCtx.meaningEn,
+          senses,
+          contextual: true,
+          ...(geminiCtx.contextCue ? { contextCue: geminiCtx.contextCue } : {}),
+        };
+
+        if (contextWordCache.size >= 4000) {
+          const oldest = contextWordCache.keys().next().value;
+          if (oldest) contextWordCache.delete(oldest);
+        }
+        contextWordCache.set(ctxCacheKey, {
+          data: ctxResult,
+          expiresAt: Date.now() + WORD_LOOKUP_TTL_MS,
+        });
+
+        res.setHeader('Cache-Control', 'public, max-age=86400');
+        return res.json(ctxResult);
+      }
+    }
+
     const cached = wordLookupCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {
       res.setHeader('Cache-Control', 'public, max-age=86400');

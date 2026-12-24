@@ -482,87 +482,248 @@ export function getLessonDifficultyProfile(lesson: LessonDay): LessonDifficultyP
   const matchingDistractors =
     stageIndex >= 5 ? 2 : stageIndex === 4 ? (phaseIndex >= 1 ? 2 : 1) : stageIndex === 3 ? (phaseIndex >= 3 ? 2 : 1) : 0;
 
-  // Smart Level × Day (1–7) × Week rotation across all 19 Listening & Speaking formats.
-  // Keeps every single day clean (3–4 tabs: 2 Listening + 2 Speaking) while rotating
-  // formats so consecutive days and weeks stay fresh, practical, and CEFR-matched.
+  // Content-aware, CEFR-matched practice tab selection.
+  // Golden rule: NEVER force or pad unnatural/off-topic formats just to look varied.
+  // Every tab shown must genuinely fit THIS lesson's topic, audioScript, and CEFR level!
   const day = Math.max(1, Math.min(7, lesson.dayNumber || 1));
-  // Shift Days 1–5 by week parity so consecutive weeks don't open with the exact same pair
   const rotIdx = day <= 5 ? (day - 1 + (lesson.weekNumber % 5)) % 5 : day - 1;
-  const matchOr = (fallback: LabTabId): LabTabId => (hasRichDialogue ? 'l5_match' : fallback);
+
+  // Lightweight content signals derived strictly from THIS lesson
+  const seenAudio = new Set<string>();
+  const distinctLongAudio = lesson.audioScript.filter((b) => {
+    const t = b.text.trim();
+    const norm = t.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (t.split(/\s+/).length < 4 || seenAudio.has(norm)) return false;
+    seenAudio.add(norm);
+    return true;
+  });
+  const hasRichNarrative = distinctLongAudio.length >= 4;
+  const hasImpliedDepth = distinctLongAudio.filter((b) => b.text.split(/\s+/).length >= 6).length >= 3;
+  const hasRealQuestions =
+    (lesson.speedDrill && lesson.speedDrill.length >= 2) ||
+    lesson.audioScript.filter((b) => b.text.trim().endsWith('?')).length >= 2 ||
+    lesson.vocab.filter((v) => v.word.includes('?') || (v.exampleEn.includes('?') && /[—–-]/.test(v.exampleEn))).length >= 2;
+
+  const fullText = [
+    lesson.title.en,
+    lesson.goal.en,
+    ...lesson.vocab.map((v) => `${v.word} ${v.exampleEn}`),
+    ...lesson.patterns.map((p) => `${p.template} ${p.exampleEn}`),
+    ...lesson.audioScript.map((b) => b.text),
+  ].join(' ');
+
+  const hasNumericFocus =
+    /\b(1[0-2]|0?[1-9]):[0-5]\d\b/.test(fullText) ||
+    /\b\d+\s*(a\.?m\.?|p\.?m\.?|dollars?|euros?|pounds?|years?\s+old|minutes?|hours?|percent|%)\b/i.test(fullText) ||
+    /[$£€]\s*\d+/.test(fullText) ||
+    /\b(thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty)(?:-(?:one|two|three|four|five|six|seven|eight|nine))?\b/i.test(fullText);
+
+  const hasVisualConcrete =
+    /\b(1[0-2]|0?[1-9]):[0-5]\d\b|\b(1[0-2]|[1-9])\s*(a\.?m\.?|p\.?m\.?|o['’]?clock)\b/i.test(fullText) ||
+    /[$£€]\s*\d+|\b\d+\s*(dollars?|euros?|pounds?)\b/i.test(fullText) ||
+    /\b(coffee|cafe|restaurant|dinner|lunch|breakfast|airport|flight|passport|hotel|street|subway|bus|doctor|clinic|hospital|office|laptop|meeting|interview|park|weather|rain|umbrella|supermarket|jacket|shirt|apartment|kitchen|bedroom|pharmacy|library)\b/i.test(
+      fullText
+    );
+
+  const isStoryFriendlyTopic =
+    stageIndex >= 1 &&
+    /\b(story|weekend|yesterday|last\s+(?:week|month|year|night)|past|trip|travel|memory|experience|event|incident|challenge|mistake|routine|vacation|holiday|visit|visited|went|happened|problem|fix|delay)\b/i.test(
+      `${lesson.title.en} ${lesson.goal.en} ${lesson.audioScript.map((b) => b.text).join(' ')}`
+    );
+
+  const hasWordVocab = lesson.vocab.length >= 3;
+
+  // Filter any candidate tab against its strict naturalness gate
+  const isTabNatural = (tab: LabTabId): boolean => {
+    switch (tab) {
+      case 'l6_numbers':
+        return hasNumericFocus;
+      case 'l1_photo':
+        return hasVisualConcrete;
+      case 'l9_order':
+        return hasRichNarrative && stageIndex >= 1;
+      case 'l5_match':
+        return hasRichDialogue && distinctLongAudio.length >= 4 && stageIndex >= 1;
+      case 'l11_tfng':
+        return distinctLongAudio.length >= 4 && stageIndex >= 1;
+      case 'l_odd_one':
+        return hasWordVocab && stageIndex <= 1;
+      case 'l_decision':
+        return distinctLongAudio.length >= 3 && stageIndex >= 2;
+      case 'l13_implied':
+        return hasImpliedDepth && stageIndex >= 2;
+      case 's8_missing':
+        return hasRealQuestions;
+      case 's9_story':
+        return isStoryFriendlyTopic;
+      case 's10_transfer':
+        return distinctLongAudio.length >= 3 && stageIndex >= 2;
+      case 's2_photo':
+        return hasVisualConcrete && stageIndex >= 2;
+      case 's3_pair':
+        return hasVisualConcrete && stageIndex >= 1 && stageIndex <= 4;
+      case 's12_present':
+        return stageIndex >= 3;
+      case 's4_discuss':
+        return stageIndex >= 3;
+      default:
+        return true; // l2_mcq, l3_notes, l7_sound, s1_qa are ALWAYS 100% derived from the lesson
+    }
+  };
+
+  // Pick up to `maxL` natural listening tabs + up to `maxS` natural speaking tabs (deduped, NEVER padded!)
+  const pickNaturalTabs = (
+    preferredListening: LabTabId[],
+    preferredSpeaking: LabTabId[],
+    maxL: number,
+    maxS: number
+  ): LabTabId[] => {
+    const lOut: LabTabId[] = [];
+    for (const t of preferredListening) {
+      if (lOut.length >= maxL) break;
+      if (!lOut.includes(t) && isTabNatural(t)) lOut.push(t);
+    }
+    // Always guarantee at least 1 crisp on-topic listening drill
+    if (lOut.length === 0) lOut.push('l3_notes');
+
+    const sOut: LabTabId[] = [];
+    for (const t of preferredSpeaking) {
+      if (sOut.length >= maxS) break;
+      if (!sOut.includes(t) && isTabNatural(t)) sOut.push(t);
+    }
+    // Always guarantee at least 1 crisp on-topic speaking drill
+    if (sOut.length === 0) sOut.push('s1_qa');
+
+    return [...lOut, ...sOut];
+  };
 
   let labTabs: LabTabId[];
   if (stageIndex === 0) {
-    // A0 -> A1: gentle, visual, ear-building & confidence-first (3–4 tabs/day)
-    const schedule: LabTabId[][] = [
-      ['l1_photo', 'l_odd_one', 's1_qa'],
-      ['l7_sound', 'l3_notes', 's1_qa'],
-      ['l1_photo', 'l6_numbers', 's8_missing'],
-      ['l_odd_one', 'l9_order', 's1_qa', 's9_story'],
-      ['l7_sound', 'l3_notes', 's8_missing'],
-      ['l1_photo', 'l6_numbers', 's1_qa'],
-      ['l1_photo', 'l3_notes', 's1_qa', 's9_story'],
+    // A0 -> A1: Clean, confidence-first, 100% on-topic (2 Listening + 1 Speaking = 3 tabs max; zero forced 4-step stories or sequence drills!)
+    const lPriorities: LabTabId[][] = [
+      ['l6_numbers', 'l1_photo', 'l7_sound', 'l3_notes', 'l2_mcq'],
+      ['l6_numbers', 'l7_sound', 'l3_notes', 'l2_mcq', 'l1_photo'],
+      ['l6_numbers', 'l1_photo', 'l2_mcq', 'l7_sound', 'l3_notes'],
+      ['l6_numbers', 'l7_sound', 'l3_notes', 'l_odd_one', 'l2_mcq'],
+      ['l6_numbers', 'l3_notes', 'l7_sound', 'l2_mcq', 'l1_photo'],
+      ['l6_numbers', 'l7_sound', 'l2_mcq', 'l3_notes'],
+      ['l1_photo', 'l3_notes', 'l2_mcq', 'l7_sound'],
     ];
-    labTabs = schedule[rotIdx] || schedule[0];
+    const sPriorities: LabTabId[][] = [
+      ['s1_qa', 's8_missing'],
+      ['s1_qa', 's8_missing'],
+      ['s8_missing', 's1_qa'],
+      ['s1_qa', 's8_missing'],
+      ['s1_qa', 's8_missing'],
+      ['s1_qa', 's8_missing'],
+      ['s1_qa', 's8_missing'],
+    ];
+    labTabs = pickNaturalTabs(lPriorities[rotIdx] || lPriorities[0], sPriorities[rotIdx] || ['s1_qa'], 2, 1);
   } else if (stageIndex === 1) {
-    // A1 -> A2: practical everyday listening & pair/gap speaking
-    const schedule: LabTabId[][] = [
-      ['l1_photo', 'l7_sound', 's1_qa', 's8_missing'],
-      ['l6_numbers', 'l3_notes', 's9_story', 's1_qa'],
-      ['l_odd_one', 'l9_order', 's3_pair', 's1_qa'],
-      ['l2_mcq', 'l11_tfng', 's8_missing', 's3_pair'],
-      ['l_decision', 'l3_notes', 's9_story', 's3_pair'],
-      ['l7_sound', 'l6_numbers', 's1_qa', 's3_pair'],
-      ['l2_mcq', matchOr('l3_notes'), 's8_missing', 's3_pair'],
+    // A1 -> A2: Practical everyday listening & focused speaking (2 Listening + 1–2 Speaking)
+    const lPriorities: LabTabId[][] = [
+      ['l6_numbers', 'l1_photo', 'l7_sound', 'l3_notes', 'l2_mcq'],
+      ['l6_numbers', 'l3_notes', 'l2_mcq', 'l7_sound'],
+      ['l9_order', 'l2_mcq', 'l3_notes', 'l_odd_one', 'l7_sound'],
+      ['l2_mcq', 'l11_tfng', 'l3_notes', 'l7_sound'],
+      ['l3_notes', 'l7_sound', 'l1_photo', 'l2_mcq'],
+      ['l6_numbers', 'l7_sound', 'l2_mcq', 'l3_notes'],
+      ['l2_mcq', 'l5_match', 'l3_notes', 'l9_order'],
     ];
-    labTabs = schedule[rotIdx] || schedule[0];
+    const sPriorities: LabTabId[][] = [
+      ['s1_qa', 's8_missing'],
+      ['s9_story', 's1_qa'],
+      ['s3_pair', 's1_qa'],
+      ['s8_missing', 's1_qa', 's3_pair'],
+      ['s9_story', 's3_pair', 's1_qa'],
+      ['s1_qa', 's8_missing'],
+      ['s3_pair', 's1_qa'],
+    ];
+    labTabs = pickNaturalTabs(lPriorities[rotIdx] || lPriorities[0], sPriorities[rotIdx] || ['s1_qa'], 2, 2);
   } else if (stageIndex === 2) {
-    // A2 -> B1: full bridge with S2 1-photo solo talk, S10 Info Transfer, Make a Decision, L7 connected speech
-    const schedule: LabTabId[][] = [
-      ['l2_mcq', 'l7_sound', 's2_photo', 's8_missing'],
-      ['l6_numbers', 'l3_notes', 's9_story', 's1_qa'],
-      ['l9_order', 'l11_tfng', 's10_transfer', 's3_pair'],
-      ['l_decision', 'l3_notes', 's2_photo', 's8_missing'],
-      ['l1_photo', 'l13_implied', 's9_story', 's3_pair'],
-      ['l7_sound', 'l2_mcq', 's10_transfer', 's2_photo'],
-      ['l_decision', 'l3_notes', 's3_pair', 's12_present'],
+    // A2 -> B1: Bridge with S2 1-photo talk, S10 Info Transfer, L7 connected speech, L11 TFNG, L12/L13 when rich
+    const lPriorities: LabTabId[][] = [
+      ['l2_mcq', 'l7_sound', 'l3_notes'],
+      ['l6_numbers', 'l3_notes', 'l2_mcq', 'l7_sound'],
+      ['l9_order', 'l11_tfng', 'l3_notes', 'l2_mcq'],
+      ['l_decision', 'l3_notes', 'l2_mcq', 'l7_sound'],
+      ['l13_implied', 'l1_photo', 'l3_notes', 'l2_mcq'],
+      ['l7_sound', 'l2_mcq', 'l3_notes'],
+      ['l_decision', 'l3_notes', 'l5_match', 'l2_mcq'],
     ];
-    labTabs = schedule[rotIdx] || schedule[0];
+    const sPriorities: LabTabId[][] = [
+      ['s2_photo', 's1_qa', 's8_missing'],
+      ['s9_story', 's1_qa', 's10_transfer'],
+      ['s10_transfer', 's3_pair', 's1_qa'],
+      ['s2_photo', 's10_transfer', 's1_qa'],
+      ['s9_story', 's3_pair', 's1_qa'],
+      ['s10_transfer', 's2_photo', 's1_qa'],
+      ['s3_pair', 's10_transfer', 's1_qa'],
+    ];
+    labTabs = pickNaturalTabs(lPriorities[rotIdx] || lPriorities[0], sPriorities[rotIdx] || ['s1_qa'], 2, 2);
   } else if (stageIndex === 3) {
-    // B1 -> B2: workplace & real fluency — 2-photo S2, collocation L3, L11 TFNG, L12 Decision, L13 Implied, S10 Transfer, S12 PREP/STAR, S4
-    const schedule: LabTabId[][] = [
-      ['l2_mcq', 'l3_notes', 's2_photo', 's10_transfer'],
-      ['l11_tfng', 'l_decision', 's8_missing', 's3_pair'],
-      ['l7_sound', 'l9_order', 's9_story', 's12_present'],
-      ['l13_implied', 'l3_notes', 's10_transfer', 's4_discuss'],
-      [matchOr('l2_mcq'), 'l_decision', 's2_photo', 's12_present'],
-      ['l11_tfng', 'l3_notes', 's3_pair', 's4_discuss'],
-      ['l13_implied', matchOr('l3_notes'), 's10_transfer', 's12_present'],
+    // B1 -> B2: Workplace & real fluency — 2-photo S2, collocation L3, L11 TFNG, L12 Decision, L13 Implied, S10 Transfer, S12 PREP/STAR, S4
+    const lPriorities: LabTabId[][] = [
+      ['l2_mcq', 'l3_notes', 'l7_sound'],
+      ['l11_tfng', 'l_decision', 'l3_notes', 'l2_mcq'],
+      ['l7_sound', 'l9_order', 'l3_notes', 'l2_mcq'],
+      ['l13_implied', 'l3_notes', 'l2_mcq'],
+      ['l5_match', 'l_decision', 'l3_notes', 'l2_mcq'],
+      ['l11_tfng', 'l3_notes', 'l2_mcq'],
+      ['l13_implied', 'l5_match', 'l3_notes', 'l2_mcq'],
     ];
-    labTabs = schedule[rotIdx] || schedule[0];
+    const sPriorities: LabTabId[][] = [
+      ['s2_photo', 's10_transfer', 's12_present'],
+      ['s3_pair', 's8_missing', 's10_transfer', 's4_discuss'],
+      ['s9_story', 's12_present', 's10_transfer'],
+      ['s10_transfer', 's4_discuss', 's12_present'],
+      ['s2_photo', 's12_present', 's4_discuss'],
+      ['s3_pair', 's4_discuss', 's10_transfer'],
+      ['s10_transfer', 's12_present', 's4_discuss'],
+    ];
+    labTabs = pickNaturalTabs(lPriorities[rotIdx] || lPriorities[0], sPriorities[rotIdx] || ['s10_transfer'], 2, 2);
   } else if (stageIndex === 4) {
-    // B2 -> C1: zero basic drills — nuanced L3, L5 + distractors, L11 TFNG, L12 Decision/Action, L13 Implied, S10 Retell, S12 Executive + Q&A, S2/S3/S4
-    const schedule: LabTabId[][] = [
-      ['l3_notes', 'l13_implied', 's10_transfer', 's2_photo'],
-      ['l_decision', matchOr('l2_mcq'), 's12_present', 's3_pair'],
-      ['l11_tfng', 'l3_notes', 's2_photo', 's4_discuss'],
-      ['l13_implied', 'l_decision', 's10_transfer', 's12_present'],
-      [matchOr('l11_tfng'), 'l3_notes', 's3_pair', 's4_discuss'],
-      ['l13_implied', 'l11_tfng', 's10_transfer', 's4_discuss'],
-      ['l_decision', matchOr('l3_notes'), 's12_present', 's4_discuss'],
+    // B2 -> C1: Nuanced L3, L5, L11 TFNG, L12 Decision, L13 Implied, S10 Retell, S12 Executive + Q&A, S2/S3/S4
+    const lPriorities: LabTabId[][] = [
+      ['l3_notes', 'l13_implied', 'l2_mcq'],
+      ['l_decision', 'l5_match', 'l3_notes', 'l2_mcq'],
+      ['l11_tfng', 'l3_notes', 'l2_mcq'],
+      ['l13_implied', 'l_decision', 'l3_notes'],
+      ['l5_match', 'l11_tfng', 'l3_notes'],
+      ['l13_implied', 'l11_tfng', 'l3_notes'],
+      ['l_decision', 'l5_match', 'l3_notes'],
     ];
-    labTabs = schedule[rotIdx] || schedule[0];
+    const sPriorities: LabTabId[][] = [
+      ['s10_transfer', 's2_photo', 's4_discuss'],
+      ['s12_present', 's3_pair', 's4_discuss'],
+      ['s2_photo', 's4_discuss', 's12_present'],
+      ['s10_transfer', 's12_present', 's4_discuss'],
+      ['s3_pair', 's4_discuss', 's10_transfer'],
+      ['s10_transfer', 's4_discuss', 's12_present'],
+      ['s12_present', 's4_discuss', 's10_transfer'],
+    ];
+    labTabs = pickNaturalTabs(lPriorities[rotIdx] || lPriorities[0], sPriorities[rotIdx] || ['s4_discuss'], 2, 2);
   } else {
-    // C1 -> C2: mastery pragmatics — L13 Implied/Subtext, L12 Strategic Decision, L5 + 2 distractors, L11 TFNG, L3 nuance, S10 Synthesis, S12 Keynote + Q&A, S4 Pushback
-    const schedule: LabTabId[][] = [
-      ['l13_implied', 'l3_notes', 's10_transfer', 's4_discuss'],
-      ['l_decision', matchOr('l11_tfng'), 's12_present', 's2_photo'],
-      ['l11_tfng', 'l13_implied', 's10_transfer', 's12_present'],
-      ['l3_notes', 'l_decision', 's2_photo', 's4_discuss'],
-      [matchOr('l11_tfng'), 'l13_implied', 's12_present', 's4_discuss'],
-      ['l_decision', 'l3_notes', 's10_transfer', 's4_discuss'],
-      ['l13_implied', matchOr('l3_notes'), 's12_present', 's4_discuss'],
+    // C1 -> C2: Mastery pragmatics — L13 Subtext, L12 Strategic Decision, L5, L11 TFNG, L3 nuance, S10 Synthesis, S12 Keynote + Q&A, S4 Pushback
+    const lPriorities: LabTabId[][] = [
+      ['l13_implied', 'l3_notes', 'l2_mcq'],
+      ['l_decision', 'l5_match', 'l11_tfng', 'l3_notes'],
+      ['l11_tfng', 'l13_implied', 'l3_notes'],
+      ['l3_notes', 'l_decision', 'l13_implied'],
+      ['l5_match', 'l11_tfng', 'l13_implied', 'l3_notes'],
+      ['l_decision', 'l3_notes', 'l13_implied'],
+      ['l13_implied', 'l5_match', 'l3_notes'],
     ];
-    labTabs = schedule[rotIdx] || schedule[0];
+    const sPriorities: LabTabId[][] = [
+      ['s10_transfer', 's4_discuss', 's12_present'],
+      ['s12_present', 's2_photo', 's4_discuss'],
+      ['s10_transfer', 's12_present', 's4_discuss'],
+      ['s2_photo', 's4_discuss', 's12_present'],
+      ['s12_present', 's4_discuss', 's10_transfer'],
+      ['s10_transfer', 's4_discuss', 's12_present'],
+      ['s12_present', 's4_discuss', 's10_transfer'],
+    ];
+    labTabs = pickNaturalTabs(lPriorities[rotIdx] || lPriorities[0], sPriorities[rotIdx] || ['s4_discuss'], 2, 2);
   }
 
   // Primary activity labels aligned with the first listening & speaking tab of today

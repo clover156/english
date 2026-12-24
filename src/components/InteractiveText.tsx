@@ -7,7 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Eye, Loader2, Volume2, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Eye, Loader2, Sparkles, Volume2, X } from 'lucide-react';
 import { LanguageMode, VocabItem } from '../types/curriculum';
 import { speakText } from '../utils/speech';
 import { VOCAB_POS_META, formatPosBadge } from '../utils/vocabPos';
@@ -20,6 +20,10 @@ import {
   normalizeLookupKey,
 } from '../utils/wordLookup';
 import { getDefaultOxfordVariant } from '../utils/heteronyms';
+import {
+  needsContextualLookup,
+  resolvePopoverSenses,
+} from '../utils/contextualWordSense';
 
 interface AnchorRect {
   top: number;
@@ -32,6 +36,7 @@ interface AnchorRect {
 interface PopoverState {
   query: string;
   displayWord: string;
+  sentenceContext?: string;
   rect: AnchorRect;
   pinned: boolean;
   entry: WordLookupEntry | null;
@@ -41,9 +46,9 @@ interface PopoverState {
 interface WordLookupContextValue {
   languageMode: LanguageMode;
   lessonPhrases: string[];
-  openOnHover: (word: string, el: HTMLElement) => void;
+  openOnHover: (word: string, el: HTMLElement, sentenceContext?: string) => void;
   cancelHover: () => void;
-  openOnClick: (word: string, el: HTMLElement) => void;
+  openOnClick: (word: string, el: HTMLElement, sentenceContext?: string) => void;
 }
 
 const WordLookupContext = createContext<WordLookupContextValue | null>(null);
@@ -142,11 +147,26 @@ function isUnicodeWordChar(ch: string): boolean {
 const INTERACTIVE_SKIP_SELECTOR =
   'button, a, input, textarea, select, label, summary, canvas, svg, code, pre, [role="button"], [role="tab"], [role="option"], [role="menuitem"], [data-no-word-lookup="true"]';
 
+function extractSentenceAroundOffset(fullText: string, offset: number): string {
+  const clean = fullText.replace(/\s+/g, ' ');
+  if (clean.length <= 240) return clean.trim();
+  const safeOffset = Math.max(0, Math.min(offset, clean.length));
+  let start = safeOffset;
+  let end = safeOffset;
+  while (start > 0 && safeOffset - start < 140 && !/[.!?\n]/.test(clean[start - 1])) {
+    start -= 1;
+  }
+  while (end < clean.length && end - safeOffset < 140 && !/[.!?\n]/.test(clean[end])) {
+    end += 1;
+  }
+  return clean.slice(start, end + 1).trim();
+}
+
 function extractEnglishWordAtPoint(
   x: number,
   y: number,
   lessonMap: Map<string, WordLookupEntry>
-): { word: string; rect: AnchorRect } | null {
+): { word: string; rect: AnchorRect; sentenceContext?: string } | null {
   const el = document.elementFromPoint(x, y) as HTMLElement | null;
   if (!el) return null;
   if (
@@ -255,8 +275,20 @@ function extractEnglishWordAtPoint(
     return null;
   }
 
+  const containerBlock = node.parentElement?.closest('p, li, h1, h2, h3, h4, blockquote, td, div');
+  const rawContextSource =
+    containerBlock && (containerBlock.textContent?.length || 0) <= 420
+      ? containerBlock.textContent || text
+      : node.parentElement?.textContent || text;
+  const wordPosInContext = rawContextSource.toLowerCase().indexOf(rawWord.toLowerCase());
+  const sentenceContext = extractSentenceAroundOffset(
+    rawContextSource,
+    wordPosInContext >= 0 ? wordPosInContext : start
+  );
+
   return {
     word: rawWord,
+    sentenceContext,
     rect: {
       top: domRect.top,
       bottom: domRect.bottom,
@@ -294,6 +326,7 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
 
   const [popover, setPopover] = useState<PopoverState | null>(null);
   const [peekVi, setPeekVi] = useState(false);
+  const [showOtherSenses, setShowOtherSenses] = useState(false);
   const [globalHighlight, setGlobalHighlight] = useState<{
     word: string;
     rect: AnchorRect;
@@ -319,18 +352,22 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
   }, []);
 
   const triggerLookupAtRect = useCallback(
-    (rawWord: string, rect: AnchorRect, pinned: boolean) => {
+    (rawWord: string, rect: AnchorRect, pinned: boolean, sentenceContext?: string) => {
       const clean = normalizeLookupKey(rawWord);
       if (!clean || clean.length < 1) return;
 
-      const instant = lookupWordInstant(rawWord, lessonMap);
-      const needsEnrich = !instant || !instant.ipa || !instant.meaningEn || !instant.meaningVi;
+      const instant = lookupWordInstant(rawWord, lessonMap, sentenceContext);
+      const wantsContext = needsContextualLookup(rawWord, instant, sentenceContext);
+      const needsEnrich =
+        !instant || !instant.ipa || !instant.meaningEn || !instant.meaningVi || wantsContext;
       const seq = ++requestSeqRef.current;
 
       setPeekVi(false);
+      setShowOtherSenses(false);
       setPopover({
         query: clean,
         displayWord: instant?.word || rawWord.trim(),
+        sentenceContext,
         rect,
         pinned,
         entry: instant,
@@ -338,7 +375,7 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
       });
 
       if (needsEnrich) {
-        void lookupWordAsync(rawWord, lessonMap).then((resolved) => {
+        void lookupWordAsync(rawWord, lessonMap, sentenceContext, wantsContext).then((resolved) => {
           if (requestSeqRef.current !== seq) return;
           setPopover((prev) =>
             prev && prev.query === clean
@@ -357,7 +394,7 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
   );
 
   const openOnHoverRect = useCallback(
-    (word: string, rect: AnchorRect) => {
+    (word: string, rect: AnchorRect, sentenceContext?: string) => {
       if (pinnedRef.current) return;
       if (hoverCloseTimerRef.current !== null) {
         window.clearTimeout(hoverCloseTimerRef.current);
@@ -368,15 +405,15 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
       }
       hoverOpenTimerRef.current = window.setTimeout(() => {
         hoverOpenTimerRef.current = null;
-        triggerLookupAtRect(word, rect, false);
+        triggerLookupAtRect(word, rect, false, sentenceContext);
       }, 220);
     },
     [triggerLookupAtRect]
   );
 
   const openOnHover = useCallback(
-    (word: string, el: HTMLElement) => {
-      openOnHoverRect(word, elementToAnchorRect(el));
+    (word: string, el: HTMLElement, sentenceContext?: string) => {
+      openOnHoverRect(word, elementToAnchorRect(el), sentenceContext);
     },
     [openOnHoverRect]
   );
@@ -397,21 +434,24 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
   }, []);
 
   const openOnClickRect = useCallback(
-    (word: string, rect: AnchorRect) => {
+    (word: string, rect: AnchorRect, sentenceContext?: string) => {
       clearTimers();
-      triggerLookupAtRect(word, rect, true);
+      triggerLookupAtRect(word, rect, true, sentenceContext);
       const clean = normalizeLookupKey(word);
       if (clean) {
-        const oxfordVariant = getDefaultOxfordVariant(clean);
+        const instant = lookupWordInstant(word, lessonMap, sentenceContext);
+        const contextual = resolvePopoverSenses(word, instant, sentenceContext);
+        const oxfordVariant =
+          contextual?.oxfordVariantOverride ?? getDefaultOxfordVariant(clean);
         speakText(clean, { rate: 1.0, speaker: 'A', oxfordVariant });
       }
     },
-    [clearTimers, triggerLookupAtRect]
+    [clearTimers, lessonMap, triggerLookupAtRect]
   );
 
   const openOnClick = useCallback(
-    (word: string, el: HTMLElement) => {
-      openOnClickRect(word, elementToAnchorRect(el));
+    (word: string, el: HTMLElement, sentenceContext?: string) => {
+      openOnClickRect(word, elementToAnchorRect(el), sentenceContext);
     },
     [openOnClickRect]
   );
@@ -451,7 +491,7 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
         if (lastHoverKeyRef.current !== key) {
           lastHoverKeyRef.current = key;
           setGlobalHighlight(hit);
-          openOnHoverRect(hit.word, hit.rect);
+          openOnHoverRect(hit.word, hit.rect, hit.sentenceContext);
         }
       } else if (lastHoverKeyRef.current !== '') {
         lastHoverKeyRef.current = '';
@@ -495,7 +535,7 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
       const hit = extractEnglishWordAtPoint(e.clientX, e.clientY, lessonMap);
       if (hit) {
         setGlobalHighlight(hit);
-        openOnClickRect(hit.word, hit.rect);
+        openOnClickRect(hit.word, hit.rect, hit.sentenceContext);
       }
     };
 
@@ -595,6 +635,24 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
     return { width: cardWidth, left, top };
   }, [popover]);
 
+  const resolvedContextual = useMemo(
+    () =>
+      popover
+        ? resolvePopoverSenses(popover.displayWord, popover.entry, popover.sentenceContext)
+        : null,
+    [popover]
+  );
+
+  const orderedPronunciations = useMemo(() => {
+    const list = popover?.entry?.pronunciations;
+    if (!list || list.length < 2) return list;
+    const preferredVariant = resolvedContextual?.oxfordVariantOverride;
+    if (!preferredVariant) return list;
+    return [...list].sort((a, b) =>
+      a.oxfordVariant === preferredVariant ? -1 : b.oxfordVariant === preferredVariant ? 1 : 0
+    );
+  }, [popover?.entry?.pronunciations, resolvedContextual?.oxfordVariantOverride]);
+
   return (
     <WordLookupContext.Provider value={contextValue}>
       {children}
@@ -632,7 +690,7 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
           }}
           className="fixed z-50 max-h-[min(400px,58vh)] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl shadow-slate-900/15 dark:shadow-black/40 p-3.5 space-y-2.5 text-left"
         >
-          {/* Header: word + POS + close */}
+          {/* Header: word + active POS + close */}
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
@@ -640,45 +698,18 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
                   {popover.displayWord}
                 </span>
                 {(() => {
-                  if (popover.entry?.pronunciations && popover.entry.pronunciations.length > 1) {
+                  if (orderedPronunciations && orderedPronunciations.length > 1) {
                     return (
                       <span className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-semibold rounded border bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800 leading-tight">
                         {languageMode === 'en' ? '2 pronunciations' : '2 cách đọc'}
                       </span>
                     );
                   }
-                  if (popover.entry?.senses && popover.entry.senses.length > 1) {
-                    return (
-                      <span className="inline-flex items-center gap-1">
-                        {popover.entry.senses.map((s, idx) => {
-                          const code = mapStringPosToVocabPos(s.pos);
-                          if (code) {
-                            return (
-                              <span
-                                key={`${s.pos}-${idx}`}
-                                className={`inline-flex items-center px-1.5 py-0.5 text-[10px] font-semibold rounded border leading-tight ${VOCAB_POS_META[code].badgeClass}`}
-                              >
-                                {VOCAB_POS_META[code].shortLabel}
-                              </span>
-                            );
-                          }
-                          return (
-                            <span
-                              key={`${s.pos}-${idx}`}
-                              className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-semibold rounded border leading-tight text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700"
-                            >
-                              {s.pos}
-                            </span>
-                          );
-                        })}
-                      </span>
-                    );
-                  }
+                  const activePosRaw =
+                    resolvedContextual?.primary.pos ||
+                    popover.entry?.partOfSpeech;
                   const singlePosCode =
-                    popover.entry?.posCode ||
-                    mapStringPosToVocabPos(
-                      popover.entry?.senses?.[0]?.pos || popover.entry?.partOfSpeech
-                    );
+                    mapStringPosToVocabPos(activePosRaw) || popover.entry?.posCode;
                   if (singlePosCode) {
                     return (
                       <span
@@ -690,13 +721,13 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
                       </span>
                     );
                   }
-                  if (popover.entry?.partOfSpeech) {
+                  if (activePosRaw) {
                     const label =
-                      popover.entry.partOfSpeech === 'contraction'
+                      activePosRaw === 'contraction'
                         ? languageMode === 'en'
                           ? 'contraction'
                           : 'viết tắt'
-                        : popover.entry.partOfSpeech;
+                        : activePosRaw;
                     return (
                       <span className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-semibold rounded border leading-tight text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700">
                         {label}
@@ -706,10 +737,10 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
                   return null;
                 })()}
               </div>
-              {!(popover.entry?.pronunciations && popover.entry.pronunciations.length > 1) && (
-                popover.entry?.ipa ? (
+              {!(orderedPronunciations && orderedPronunciations.length > 1) && (
+                (resolvedContextual?.ipaOverride || popover.entry?.ipa) ? (
                   <div className="text-xs font-mono text-[#0D8A6B] dark:text-emerald-400 mt-0.5">
-                    {popover.entry.ipa}
+                    {resolvedContextual?.ipaOverride || popover.entry?.ipa}
                   </div>
                 ) : popover.loading ? (
                   <div className="inline-flex items-center gap-1 text-[11px] text-slate-400 mt-0.5">
@@ -730,78 +761,92 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
             </button>
           </div>
 
-          {/* Dual-pronunciation heteronym view (each pronunciation has its own IPA + meaning + Listen / 0.75x) */}
-          {popover.entry?.pronunciations && popover.entry.pronunciations.length > 1 ? (
+          {/* Dual-pronunciation heteronym view (context-matched pronunciation ranked first) */}
+          {orderedPronunciations && orderedPronunciations.length > 1 ? (
             <div className="space-y-2">
-              {popover.entry.pronunciations.map((variant, idx) => (
-                <div
-                  key={`${variant.pos}-${variant.oxfordVariant}-${idx}`}
-                  className="rounded-xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 p-2.5 space-y-1.5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide rounded bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shrink-0">
-                        {variant.posShort}
-                      </span>
-                      <span className="text-xs font-mono font-semibold text-[#0D8A6B] dark:text-emerald-400 truncate">
-                        {variant.ipa}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPopover((prev) => (prev ? { ...prev, pinned: true } : prev));
-                          speakText(popover.displayWord, {
-                            rate: 1.0,
-                            speaker: 'A',
-                            oxfordVariant: variant.oxfordVariant,
-                          });
-                        }}
-                        className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-[#047857] dark:text-emerald-300 bg-[#ECFDF5] dark:bg-emerald-950/70 hover:bg-[#D1FAE5] dark:hover:bg-emerald-900/70 border border-[#A7F3D0] dark:border-emerald-800 rounded-lg transition-colors"
-                        title={
-                          languageMode === 'en'
-                            ? `Listen (${variant.pos}: ${variant.ipa})`
-                            : `Nghe dạng ${variant.pos} (${variant.ipa})`
-                        }
-                      >
-                        <Volume2 className="w-3 h-3 shrink-0" />
-                        <span>{languageMode === 'en' ? 'Listen' : 'Nghe'}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPopover((prev) => (prev ? { ...prev, pinned: true } : prev));
-                          speakText(popover.displayWord, {
-                            rate: 0.75,
-                            speaker: 'A',
-                            oxfordVariant: variant.oxfordVariant,
-                          });
-                        }}
-                        className="px-1.5 py-1 text-[10px] font-mono font-semibold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors"
-                        title={languageMode === 'en' ? 'Slow speed (0.75x)' : 'Nghe chậm 0.75x'}
-                      >
-                        0.75x
-                      </button>
-                    </div>
-                  </div>
-                  <div className="text-[11px] leading-snug">
-                    {languageMode === 'en' ? (
-                      <>
-                        <p className="text-slate-700 dark:text-slate-200 font-medium">{variant.en}</p>
-                        {peekVi && (
-                          <p className="text-slate-500 dark:text-slate-400 mt-0.5">VI: {variant.vi}</p>
+              {orderedPronunciations.map((variant, idx) => {
+                const isContextMatch =
+                  idx === 0 &&
+                  resolvedContextual?.oxfordVariantOverride === variant.oxfordVariant;
+                return (
+                  <div
+                    key={`${variant.pos}-${variant.oxfordVariant}-${idx}`}
+                    className={`rounded-xl border p-2.5 space-y-1.5 ${
+                      isContextMatch
+                        ? 'bg-[#ECFDF5]/70 dark:bg-emerald-950/35 border-[#A7F3D0] dark:border-emerald-800/80'
+                        : 'bg-slate-50/90 dark:bg-slate-800/60 border-slate-200/80 dark:border-slate-700/80'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                        <span className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide rounded bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shrink-0">
+                          {variant.posShort}
+                        </span>
+                        <span className="text-xs font-mono font-semibold text-[#0D8A6B] dark:text-emerald-400 truncate">
+                          {variant.ipa}
+                        </span>
+                        {isContextMatch && (
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-bold rounded bg-[#10A37F]/15 text-[#047857] dark:text-emerald-300">
+                            {languageMode === 'en' ? 'In this sentence' : 'Trong câu này'}
+                          </span>
                         )}
-                      </>
-                    ) : (
-                      <>
-                        <p className="text-slate-800 dark:text-slate-100 font-semibold">{variant.vi}</p>
-                        <p className="text-slate-500 dark:text-slate-400 mt-0.5">{variant.en}</p>
-                      </>
-                    )}
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPopover((prev) => (prev ? { ...prev, pinned: true } : prev));
+                            speakText(popover.displayWord, {
+                              rate: 1.0,
+                              speaker: 'A',
+                              oxfordVariant: variant.oxfordVariant,
+                            });
+                          }}
+                          className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-semibold text-[#047857] dark:text-emerald-300 bg-[#ECFDF5] dark:bg-emerald-950/70 hover:bg-[#D1FAE5] dark:hover:bg-emerald-900/70 border border-[#A7F3D0] dark:border-emerald-800 rounded-lg transition-colors"
+                          title={
+                            languageMode === 'en'
+                              ? `Listen (${variant.pos}: ${variant.ipa})`
+                              : `Nghe dạng ${variant.pos} (${variant.ipa})`
+                          }
+                        >
+                          <Volume2 className="w-3 h-3 shrink-0" />
+                          <span>{languageMode === 'en' ? 'Listen' : 'Nghe'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPopover((prev) => (prev ? { ...prev, pinned: true } : prev));
+                            speakText(popover.displayWord, {
+                              rate: 0.75,
+                              speaker: 'A',
+                              oxfordVariant: variant.oxfordVariant,
+                            });
+                          }}
+                          className="px-1.5 py-1 text-[10px] font-mono font-semibold text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors"
+                          title={languageMode === 'en' ? 'Slow speed (0.75x)' : 'Nghe chậm 0.75x'}
+                        >
+                          0.75x
+                        </button>
+                      </div>
+                    </div>
+                    <div className="text-[11px] leading-snug">
+                      {languageMode === 'en' ? (
+                        <>
+                          <p className="text-slate-700 dark:text-slate-200 font-medium">{variant.en}</p>
+                          {peekVi && (
+                            <p className="text-slate-500 dark:text-slate-400 mt-0.5">VI: {variant.vi}</p>
+                          )}
+                        </>
+                      ) : (
+                        <>
+                          <p className="text-slate-800 dark:text-slate-100 font-semibold">{variant.vi}</p>
+                          <p className="text-slate-500 dark:text-slate-400 mt-0.5">{variant.en}</p>
+                        </>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
               {languageMode === 'en' && (
                 <button
                   type="button"
@@ -819,162 +864,204 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
             </div>
           ) : (
             <>
-              {/* Meaning (multi-POS grouped senses or single sense, respecting languageMode) */}
-              {popover.entry ? (
-                popover.entry.senses && popover.entry.senses.length > 1 ? (
-                  <div className="space-y-1.5 text-xs leading-snug">
-                    {popover.entry.senses.map((sense, idx) => {
-                      const code = mapStringPosToVocabPos(sense.pos);
-                      const badgeText = code
-                        ? formatPosBadge(code, languageMode)
-                        : sense.pos;
-                      const badgeCls = code
-                        ? VOCAB_POS_META[code].badgeClass
-                        : 'text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700';
-                      return (
-                        <div
-                          key={`${sense.pos}-${idx}`}
-                          className="rounded-xl bg-slate-50/85 dark:bg-slate-800/55 border border-slate-200/75 dark:border-slate-700/75 px-2.5 py-2 space-y-1"
-                        >
-                          <span
-                            className={`inline-flex items-center px-1.5 py-0.5 text-[10px] font-semibold rounded border leading-tight ${badgeCls}`}
-                          >
-                            {badgeText}
+              {/* Context-first primary meaning + collapsible secondary meanings */}
+              {resolvedContextual ? (
+                <div className="space-y-2 text-xs leading-snug">
+                  <div
+                    className={`rounded-xl border px-2.5 py-2 space-y-1.5 ${
+                      resolvedContextual.isContextSpecific || resolvedContextual.isLessonVocab
+                        ? 'bg-[#ECFDF5]/75 dark:bg-emerald-950/35 border-[#A7F3D0] dark:border-emerald-800/80'
+                        : 'bg-slate-50/85 dark:bg-slate-800/55 border-slate-200/75 dark:border-slate-700/75'
+                    }`}
+                  >
+                    {(resolvedContextual.isContextSpecific || resolvedContextual.isLessonVocab) ? (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#047857] dark:text-emerald-300">
+                          <Sparkles className="w-2.5 h-2.5" />
+                          {resolvedContextual.isLessonVocab
+                            ? languageMode === 'en'
+                              ? 'In this lesson'
+                              : 'Trong bài học này'
+                            : languageMode === 'en'
+                              ? 'In this sentence'
+                              : 'Nghĩa trong câu này'}
+                        </span>
+                        {resolvedContextual.contextCue && (
+                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/85 dark:bg-slate-900/80 text-slate-600 dark:text-slate-300 border border-emerald-200/80 dark:border-emerald-800/70">
+                            “{resolvedContextual.contextCue}”
                           </span>
-                          {languageMode === 'en' ? (
-                            <>
-                              {sense.meaningEn ? (
-                                <p className="text-slate-700 dark:text-slate-200 font-medium">
-                                  {sense.meaningEn}
-                                </p>
-                              ) : sense.meaningVi ? (
-                                <p className="text-slate-700 dark:text-slate-200 font-medium">
-                                  VI: {sense.meaningVi}
-                                </p>
-                              ) : null}
-                              {peekVi && sense.meaningEn && sense.meaningVi && (
-                                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                                  VI: {sense.meaningVi}
-                                </p>
-                              )}
-                            </>
-                          ) : (
-                            <>
-                              {sense.meaningVi && (
-                                <p className="text-slate-800 dark:text-slate-100 font-semibold">
-                                  {sense.meaningVi}
-                                </p>
-                              )}
-                              {sense.meaningEn && (
-                                <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                                  {sense.meaningEn}
-                                </p>
-                              )}
-                            </>
-                          )}
-                        </div>
-                      );
-                    })}
-                    {languageMode === 'en' &&
-                      popover.entry.senses.some((s) => s.meaningEn && s.meaningVi) && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setPeekVi((prev) => !prev);
-                            setPopover((prev) => (prev ? { ...prev, pinned: true } : prev));
-                          }}
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-[#00897B] dark:hover:text-emerald-400 transition-colors"
-                        >
-                          <Eye className="w-3 h-3" />
-                          <span>{peekVi ? 'Hide VI hints' : 'Show VI hints'}</span>
-                        </button>
-                      )}
-                  </div>
-                ) : (
-                  <div className="space-y-1.5 text-xs leading-relaxed">
+                        )}
+                      </div>
+                    ) : popover.loading && popover.sentenceContext ? (
+                      <div className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-400">
+                        <Loader2 className="w-2.5 h-2.5 animate-spin" />
+                        <span>
+                          {languageMode === 'en' ? 'Matching sentence…' : 'Đang khớp nghĩa theo câu…'}
+                        </span>
+                      </div>
+                    ) : null}
+
                     {languageMode === 'en' ? (
                       <>
-                        {popover.entry.meaningEn ? (
-                          <p className="text-slate-700 dark:text-slate-200 font-medium">
-                            {popover.entry.meaningEn}
+                        {resolvedContextual.primary.meaningEn ? (
+                          <p className="text-slate-800 dark:text-slate-100 font-medium leading-relaxed">
+                            {resolvedContextual.primary.meaningEn}
                           </p>
-                        ) : popover.loading ? (
-                          <p className="text-slate-400">Loading definition…</p>
-                        ) : !popover.entry.meaningVi ? (
-                          <p className="text-slate-500 dark:text-slate-400 italic">
-                            Tap Listen to hear pronunciation.
+                        ) : resolvedContextual.primary.meaningVi ? (
+                          <p className="text-slate-800 dark:text-slate-100 font-medium leading-relaxed">
+                            VI: {resolvedContextual.primary.meaningVi}
                           </p>
                         ) : null}
 
-                        {(popover.entry.meaningVi || popover.loading) && (
-                          <div>
-                            {peekVi || !popover.entry.meaningEn ? (
-                              <div className="flex items-start justify-between gap-2 text-[11px] text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700 rounded-lg px-2.5 py-1.5">
-                                <span className="leading-snug">
-                                  {popover.entry.meaningVi
-                                    ? `VI: ${popover.entry.meaningVi}`
-                                    : 'Loading Vietnamese hint…'}
-                                </span>
-                                {popover.entry.meaningEn && (
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setPeekVi(false);
-                                    }}
-                                    className="text-[10px] font-semibold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 shrink-0"
-                                  >
-                                    Hide
-                                  </button>
-                                )}
-                              </div>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setPeekVi(true);
-                                  setPopover((prev) => (prev ? { ...prev, pinned: true } : prev));
-                                }}
-                                className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-[#00897B] dark:hover:text-emerald-400 transition-colors"
-                              >
-                                <Eye className="w-3 h-3" />
-                                <span>Show VI hint</span>
-                              </button>
-                            )}
-                          </div>
+                        {resolvedContextual.primary.meaningVi && resolvedContextual.primary.meaningEn && (
+                          peekVi ? (
+                            <p className="text-[11px] text-slate-600 dark:text-slate-300 pt-0.5">
+                              VI: {resolvedContextual.primary.meaningVi}
+                            </p>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setPeekVi(true);
+                                setPopover((prev) => (prev ? { ...prev, pinned: true } : prev));
+                              }}
+                              className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-[#00897B] dark:hover:text-emerald-400 transition-colors pt-0.5"
+                            >
+                              <Eye className="w-3 h-3" />
+                              <span>Show VI meaning</span>
+                            </button>
+                          )
                         )}
                       </>
                     ) : (
                       <>
-                        {popover.entry.meaningVi && (
-                          <p className="text-slate-800 dark:text-slate-100 font-semibold">
-                            {popover.entry.meaningVi}
+                        {resolvedContextual.primary.meaningVi && (
+                          <p className="text-slate-900 dark:text-white font-semibold leading-relaxed">
+                            {resolvedContextual.primary.meaningVi}
                           </p>
                         )}
-                        {popover.entry.meaningEn && (
-                          <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                            {popover.entry.meaningEn}
+                        {resolvedContextual.primary.meaningEn && (
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
+                            {resolvedContextual.primary.meaningEn}
                           </p>
                         )}
                       </>
                     )}
                   </div>
-                )
-              ) : !popover.loading ? (
+
+                  {/* Secondary / other common meanings tucked neatly behind a toggle */}
+                  {resolvedContextual.secondary.length > 0 && (
+                    <div className="space-y-1.5">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setShowOtherSenses((prev) => !prev);
+                          setPopover((prev) => (prev ? { ...prev, pinned: true } : prev));
+                        }}
+                        className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors"
+                      >
+                        {showOtherSenses ? (
+                          <ChevronUp className="w-3 h-3" />
+                        ) : (
+                          <ChevronDown className="w-3 h-3" />
+                        )}
+                        <span>
+                          {languageMode === 'en'
+                            ? showOtherSenses
+                              ? 'Hide other meanings'
+                              : `Other meaning${resolvedContextual.secondary.length > 1 ? 's' : ''} (${resolvedContextual.secondary.length})`
+                            : showOtherSenses
+                              ? 'Ẩn nghĩa khác'
+                              : `Xem nghĩa khác (${resolvedContextual.secondary.length})`}
+                        </span>
+                      </button>
+
+                      {showOtherSenses && (
+                        <div className="space-y-1.5">
+                          {resolvedContextual.secondary.map((sense, idx) => {
+                            const code = mapStringPosToVocabPos(sense.pos);
+                            const badgeText = code
+                              ? formatPosBadge(code, languageMode)
+                              : sense.pos;
+                            const badgeCls = code
+                              ? VOCAB_POS_META[code].badgeClass
+                              : 'text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700';
+                            return (
+                              <div
+                                key={`${sense.pos}-${idx}`}
+                                className="rounded-xl bg-slate-50/75 dark:bg-slate-800/45 border border-slate-200/70 dark:border-slate-700/70 px-2.5 py-1.5 space-y-1"
+                              >
+                                {badgeText && (
+                                  <span
+                                    className={`inline-flex items-center px-1.5 py-0.5 text-[10px] font-semibold rounded border leading-tight ${badgeCls}`}
+                                  >
+                                    {badgeText}
+                                  </span>
+                                )}
+                                {languageMode === 'en' ? (
+                                  <>
+                                    {sense.meaningEn ? (
+                                      <p className="text-slate-700 dark:text-slate-200 font-medium">
+                                        {sense.meaningEn}
+                                      </p>
+                                    ) : sense.meaningVi ? (
+                                      <p className="text-slate-700 dark:text-slate-200 font-medium">
+                                        VI: {sense.meaningVi}
+                                      </p>
+                                    ) : null}
+                                    {peekVi && sense.meaningEn && sense.meaningVi && (
+                                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                        VI: {sense.meaningVi}
+                                      </p>
+                                    )}
+                                  </>
+                                ) : (
+                                  <>
+                                    {sense.meaningVi && (
+                                      <p className="text-slate-800 dark:text-slate-100 font-medium">
+                                        {sense.meaningVi}
+                                      </p>
+                                    )}
+                                    {sense.meaningEn && (
+                                      <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                        {sense.meaningEn}
+                                      </p>
+                                    )}
+                                  </>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ) : popover.loading ? (
+                <p className="text-xs text-slate-400">
+                  {languageMode === 'en' ? 'Loading definition…' : 'Đang tra nghĩa…'}
+                </p>
+              ) : (
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   {languageMode === 'en'
                     ? 'Tap Listen to hear how this word sounds.'
                     : 'Bấm Nghe để luyện phát âm từ này.'}
                 </p>
-              ) : null}
+              )}
 
               {/* Audio actions */}
               <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => speakText(popover.displayWord, { rate: 1.0, speaker: 'A' })}
+                  onClick={() =>
+                    speakText(popover.displayWord, {
+                      rate: 1.0,
+                      speaker: 'A',
+                      oxfordVariant: resolvedContextual?.oxfordVariantOverride,
+                    })
+                  }
                   className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[#047857] dark:text-emerald-300 bg-[#ECFDF5] dark:bg-emerald-950/60 hover:bg-[#D1FAE5] dark:hover:bg-emerald-900/70 border border-[#A7F3D0] dark:border-emerald-800 rounded-xl transition-colors"
                 >
                   <Volume2 className="w-3.5 h-3.5 shrink-0" />
@@ -982,7 +1069,13 @@ export const WordLookupProvider: React.FC<WordLookupProviderProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => speakText(popover.displayWord, { rate: 0.75, speaker: 'A' })}
+                  onClick={() =>
+                    speakText(popover.displayWord, {
+                      rate: 0.75,
+                      speaker: 'A',
+                      oxfordVariant: resolvedContextual?.oxfordVariantOverride,
+                    })
+                  }
                   className="px-2.5 py-1.5 text-xs font-mono font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-colors"
                   title={languageMode === 'en' ? 'Slow speed (0.75x)' : 'Nghe chậm 0.75x'}
                 >
@@ -1085,7 +1178,7 @@ export const InteractiveText: React.FC<InteractiveTextProps> = ({ text, classNam
             tabIndex={0}
             onPointerEnter={(e) => {
               if (e.pointerType !== 'touch') {
-                ctx.openOnHover(seg.lookup!, e.currentTarget);
+                ctx.openOnHover(seg.lookup!, e.currentTarget, text);
               }
             }}
             onPointerLeave={(e) => {
@@ -1095,13 +1188,13 @@ export const InteractiveText: React.FC<InteractiveTextProps> = ({ text, classNam
             }}
             onClick={(e) => {
               e.stopPropagation();
-              ctx.openOnClick(seg.lookup!, e.currentTarget);
+              ctx.openOnClick(seg.lookup!, e.currentTarget, text);
             }}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
                 e.stopPropagation();
-                ctx.openOnClick(seg.lookup!, e.currentTarget);
+                ctx.openOnClick(seg.lookup!, e.currentTarget, text);
               }
             }}
             className={`cursor-pointer rounded-xs transition-colors hover:bg-[#ECFDF5] dark:hover:bg-emerald-950/60 hover:text-[#00796B] dark:hover:text-emerald-300 hover:underline hover:decoration-dotted hover:underline-offset-4 ${

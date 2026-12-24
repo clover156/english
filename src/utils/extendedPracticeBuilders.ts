@@ -23,8 +23,47 @@ function cleanPhrase(raw: string): string {
     .trim();
 }
 
+function getDistinctAudioLines(lesson: LessonDay): Array<{ text: string; speaker: 'A' | 'B'; speakerLabel?: string }> {
+  const seen = new Set<string>();
+  const out: Array<{ text: string; speaker: 'A' | 'B'; speakerLabel?: string }> = [];
+  for (const b of lesson.audioScript || []) {
+    const t = b.text.trim();
+    const norm = t.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (t.length >= 3 && !seen.has(norm)) {
+      seen.add(norm);
+      out.push({ text: t, speaker: b.speaker, speakerLabel: b.speakerLabel });
+    }
+  }
+  return out;
+}
+
+function getLessonSentences(lesson: LessonDay): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  const push = (raw?: string) => {
+    const t = (raw || '').trim();
+    if (!t || t.split(/\s+/).length < 2) return;
+    if (/[·→]|->/.test(t)) return;
+    const norm = t.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!seen.has(norm)) {
+      seen.add(norm);
+      out.push(t);
+    }
+  };
+  for (const b of lesson.audioScript || []) push(b.text);
+  for (const p of lesson.patterns || []) {
+    const isStrippedSkeleton =
+      p.template?.includes('[') &&
+      p.template.replace(/\[([^\]]+)\]/g, '$1').replace(/\s*(?:…|\.\.\.)\s*$/, '.').trim().toLowerCase() ===
+        (p.exampleEn || '').trim().toLowerCase();
+    if (!isStrippedSkeleton) push(p.exampleEn);
+  }
+  for (const v of lesson.vocab || []) push(v.exampleEn);
+  return out;
+}
+
 // ============================================================
-// 1. FIND THE ODD ONE OUT (Listening · A0–A2)
+// 1. FIND THE ODD ONE OUT (100% Lesson-Grounded · A0–A2)
 // ============================================================
 export interface OddOneOutChoice {
   id: string;
@@ -44,179 +83,63 @@ export interface OddOneOutItem {
   choices: OddOneOutChoice[];
 }
 
-interface OddCategory {
-  key: string;
-  labelEn: string;
-  labelVi: string;
-  items: Array<{ en: string; vi: string }>;
+interface OutsiderWord {
+  en: string;
+  vi: string;
+  catKey: string;
+  catEn: string;
+  catVi: string;
 }
 
-const ODD_OUT_CATEGORIES: OddCategory[] = [
-  {
-    key: 'food_drink',
-    labelEn: 'Food & Drinks',
-    labelVi: 'Đồ ăn & thức uống',
-    items: [
-      { en: 'iced coffee', vi: 'cà phê đá' },
-      { en: 'orange juice', vi: 'nước cam' },
-      { en: 'chicken soup', vi: 'súp gà' },
-      { en: 'grilled sandwich', vi: 'bánh mì nướng' },
-    ],
-  },
-  {
-    key: 'transport',
-    labelEn: 'Travel & Getting Around',
-    labelVi: 'Đi lại & phương tiện',
-    items: [
-      { en: 'boarding pass', vi: 'thẻ lên máy bay' },
-      { en: 'train station', vi: 'ga tàu hỏa' },
-      { en: 'bus ticket', vi: 'vé xe buýt' },
-      { en: 'window seat', vi: 'ghế cạnh cửa sổ' },
-    ],
-  },
-  {
-    key: 'work_office',
-    labelEn: 'Office & Meetings',
-    labelVi: 'Công việc & cuộc họp',
-    items: [
-      { en: 'project deadline', vi: 'hạn chót dự án' },
-      { en: 'meeting agenda', vi: 'chương trình họp' },
-      { en: 'weekly report', vi: 'báo cáo tuần' },
-      { en: 'team feedback', vi: 'phản hồi nhóm' },
-    ],
-  },
-  {
-    key: 'health_body',
-    labelEn: 'Health & Rest',
-    labelVi: 'Sức khỏe & nghỉ ngơi',
-    items: [
-      { en: 'take some medicine', vi: 'uống thuốc' },
-      { en: 'get enough sleep', vi: 'ngủ đủ giấc' },
-      { en: 'see a doctor', vi: 'đi khám bác sĩ' },
-      { en: 'drink warm water', vi: 'uống nước ấm' },
-    ],
-  },
-  {
-    key: 'shopping_money',
-    labelEn: 'Shopping & Prices',
-    labelVi: 'Mua sắm & giá cả',
-    items: [
-      { en: 'pay by card', vi: 'trả bằng thẻ' },
-      { en: 'ask for a receipt', vi: 'xin hóa đơn' },
-      { en: 'check the discount', vi: 'xem giảm giá' },
-      { en: 'try a medium size', vi: 'thử cỡ vừa' },
-    ],
-  },
-  {
-    key: 'weather_outdoors',
-    labelEn: 'Weather & Outdoors',
-    labelVi: 'Thời tiết & ngoài trời',
-    items: [
-      { en: 'heavy rain', vi: 'mưa to' },
-      { en: 'sunny afternoon', vi: 'chiều nắng đẹp' },
-      { en: 'cool breeze', vi: 'gió mát' },
-      { en: 'cloudy morning', vi: 'sáng nhiều mây' },
-    ],
-  },
+// Simple, universally recognizable concrete words used strictly as the single contrasting outsider
+const SIMPLE_OUTSIDERS: OutsiderWord[] = [
+  { en: 'umbrella', vi: 'cái ô / cây dù', catKey: 'weather', catEn: 'Weather & Rain', catVi: 'Thời tiết' },
+  { en: 'banana', vi: 'quả chuối', catKey: 'food', catEn: 'Fruit & Food', catVi: 'Đồ ăn' },
+  { en: 'bicycle', vi: 'xe đạp', catKey: 'directions', catEn: 'Transport', catVi: 'Phương tiện' },
+  { en: 'elephant', vi: 'con voi', catKey: 'animals', catEn: 'Animals', catVi: 'Động vật' },
+  { en: 'guitar', vi: 'đàn ghi-ta', catKey: 'hobbies', catEn: 'Music & Instruments', catVi: 'Âm nhạc' },
+  { en: 'passport', vi: 'hộ chiếu', catKey: 'airport', catEn: 'Airport Travel', catVi: 'Sân bay' },
+  { en: 'hospital', vi: 'bệnh viện', catKey: 'health', catEn: 'Health & Clinic', catVi: 'Y tế' },
+  { en: 'kitchen', vi: 'nhà bếp', catKey: 'home', catEn: 'Rooms at Home', catVi: 'Nhà cửa' },
 ];
 
-const SOUND_ODD_SETS: Array<{
-  groupEn: string;
-  groupVi: string;
-  same: Array<{ en: string; vi: string }>;
-  odd: { en: string; vi: string };
-  whyEn: string;
-  whyVi: string;
-}> = [
-  {
-    groupEn: 'long /iː/ vowel sound',
-    groupVi: 'nguyên âm dài /iː/',
-    same: [
-      { en: 'seat', vi: 'chỗ ngồi /siːt/' },
-      { en: 'leave', vi: 'rời đi /liːv/' },
-      { en: 'cheap', vi: 'rẻ /tʃiːp/' },
-    ],
-    odd: { en: 'sit', vi: 'ngồi /sɪt/ (âm ngắn /ɪ/)' },
-    whyEn: 'Seat, leave, and cheap all have the long /iː/ sound, while "sit" uses the short /ɪ/.',
-    whyVi: 'Seat, leave và cheap đều có âm /iː/ kéo dài, còn "sit" là âm ngắn /ɪ/.',
-  },
-  {
-    groupEn: 'polite requests',
-    groupVi: 'câu nhờ vả lịch sự',
-    same: [
-      { en: 'Could you help me for a second?', vi: 'Bạn giúp mình một chút được không?' },
-      { en: 'Would you mind repeating that?', vi: 'Bạn nhắc lại giúp mình nhé?' },
-      { en: 'Can I get a glass of water, please?', vi: 'Cho mình xin một ly nước nhé?' },
-    ],
-    odd: { en: 'The train leaves at half past eight.', vi: 'Chuyến tàu rời bến lúc 8:30.' },
-    whyEn: 'Three clips are polite requests; the odd one simply states a schedule fact.',
-    whyVi: '3 câu là lời nhờ vả lịch sự, chỉ có 1 câu đang thông báo giờ tàu chạy.',
-  },
-  {
-    groupEn: 'agreeing warmly',
-    groupVi: 'câu đồng tình',
-    same: [
-      { en: 'That sounds like a great plan.', vi: 'Nghe kế hoạch hay lắm.' },
-      { en: 'I totally agree with you.', vi: 'Mình hoàn toàn đồng ý.' },
-      { en: 'Sure, let’s go with that.', vi: 'Chắc chắn rồi, chốt phương án đó nhé.' },
-    ],
-    odd: { en: 'I am afraid I cannot make it.', vi: 'Mình e là không tham gia được.' },
-    whyEn: 'Three speakers agree enthusiastically, while the odd speaker politely declines.',
-    whyVi: '3 người nói đều đồng ý, chỉ có 1 người đang từ chối lịch sự.',
-  },
-  {
-    groupEn: 'past-tense -ed ending',
-    groupVi: 'động từ kể chuyện quá khứ',
-    same: [
-      { en: 'We visited the museum yesterday.', vi: 'Hôm qua tụi mình ghé bảo tàng.' },
-      { en: 'She finished the project last night.', vi: 'Tối qua cô ấy xong dự án.' },
-      { en: 'I walked home in the rain.', vi: 'Mình đã đi bộ về dưới mưa.' },
-    ],
-    odd: { en: 'They are going to fly tomorrow.', vi: 'Ngày mai họ sẽ bay.' },
-    whyEn: 'Three sentences describe completed past events; the odd one talks about a future plan.',
-    whyVi: '3 câu kể chuyện đã xảy ra trong quá khứ, còn câu lạc nhịp nói về kế hoạch tương lai.',
-  },
-  {
-    groupEn: 'voiceless /ʃ/ ("sh") sound',
-    groupVi: 'âm đầu /ʃ/ ("sh")',
-    same: [
-      { en: 'shop', vi: 'cửa hàng /ʃɒp/' },
-      { en: 'share', vi: 'chia sẻ /ʃer/' },
-      { en: 'short', vi: 'ngắn /ʃɔːrt/' },
-    ],
-    odd: { en: 'same', vi: 'giống nhau /seɪm/ (âm /s/)' },
-    whyEn: 'Shop, share, and short begin with /ʃ/ ("sh"), whereas "same" starts with crisp /s/.',
-    whyVi: 'Shop, share và short bắt đầu bằng âm /ʃ/ (chu môi nhẹ), còn "same" bắt đầu bằng âm /s/.',
-  },
-];
+function pickCleanOutsider(lesson: LessonDay, sceneKey: SceneAsset['key'], salt: string, excludeWords: Set<string>): OutsiderWord {
+  const corpus = [
+    lesson.title.en,
+    lesson.subtitle.en,
+    lesson.vocab.map((v) => `${v.word} ${v.exampleEn}`).join(' '),
+    lesson.audioScript.map((a) => a.text).join(' '),
+  ]
+    .join(' ')
+    .toLowerCase();
+
+  const safe = SIMPLE_OUTSIDERS.filter(
+    (o) =>
+      o.catKey !== sceneKey &&
+      !corpus.includes(o.en.toLowerCase()) &&
+      !excludeWords.has(o.en.toLowerCase())
+  );
+  return pickSeeded(safe.length > 0 ? safe : SIMPLE_OUTSIDERS, `${lesson.id}-${salt}`);
+}
 
 export function buildOddOneOut(lesson: LessonDay): OddOneOutItem[] {
   const scene = getLessonScene(lesson);
   const items: OddOneOutItem[] = [];
+  const usedOutsiders = new Set<string>();
 
-  // Item 1: 3 vocabulary phrases from TODAY'S lesson vs 1 out-of-topic phrase
+  // Item 1: 3 vocabulary words/phrases from TODAY'S lesson vs 1 unmistakable outsider
   const lessonVocab = lesson.vocab
     .map((v) => ({ en: cleanPhrase(v.word), vi: v.meaningVi.split(/[;(]/)[0].trim() }))
-    .filter((v) => v.en.length >= 2)
-    .slice(0, 3);
-
-  const contrastingCat = ODD_OUT_CATEGORIES.find((c) => {
-    const k = scene.key;
-    if ((k === 'food' || k === 'cafe') && c.key === 'food_drink') return false;
-    if ((k === 'airport' || k === 'directions') && c.key === 'transport') return false;
-    if ((k === 'office' || k === 'meeting' || k === 'interview') && c.key === 'work_office') return false;
-    if (k === 'health' && c.key === 'health_body') return false;
-    if ((k === 'shopping' || k === 'finance') && c.key === 'shopping_money') return false;
-    if (k === 'weather' && c.key === 'weather_outdoors') return false;
-    return true;
-  }) || ODD_OUT_CATEGORIES[0];
-
-  const outsider = pickSeeded(contrastingCat.items, `${lesson.id}-odd-1`);
+    .filter((v) => v.en.length >= 2);
 
   if (lessonVocab.length >= 3) {
+    const pickedVocab = lessonVocab.slice(0, 3);
+    const outsider = pickCleanOutsider(lesson, scene.key, 'odd-1', usedOutsiders);
+    usedOutsiders.add(outsider.en.toLowerCase());
+
     const rawChoices = deterministicShuffle(
       [
-        ...lessonVocab.map((v, i) => ({
+        ...pickedVocab.map((v, i) => ({
           id: `odd1-s-${i}`,
           audioText: v.en,
           displayHintVi: v.vi,
@@ -235,51 +158,89 @@ export function buildOddOneOut(lesson: LessonDay): OddOneOutItem[] {
     items.push({
       id: `${lesson.id}-odd-1`,
       index: 1,
-      promptEn: 'Listen to 4 phrases. Which ONE does NOT belong to today’s topic?',
-      promptVi: 'Nghe 4 cụm từ. Cụm nào KHÔNG thuộc chủ điểm bài học hôm nay?',
-      explanationEn: `Three phrases come directly from "${lesson.title.en}". "${outsider.en}" belongs to ${contrastingCat.labelEn}.`,
-      explanationVi: `3 cụm thuộc trực tiếp chủ đề "${lesson.title.vi}". Riêng "${outsider.en}" thuộc nhóm ${contrastingCat.labelVi}.`,
+      promptEn: `Which ONE does NOT belong to today’s lesson (“${lesson.title.en}”)?`,
+      promptVi: `Nghe 4 từ/cụm sau. Cụm nào KHÔNG thuộc bài học hôm nay (“${lesson.title.vi}”)?`,
+      explanationEn: `Three phrases come directly from “${lesson.title.en}”. Only “${outsider.en}” belongs to ${outsider.catEn}.`,
+      explanationVi: `3 cụm nằm trong bài “${lesson.title.vi}”. Riêng “${outsider.en}” (${outsider.vi}) thuộc nhóm ${outsider.catVi}.`,
       choices: rawChoices,
     });
   }
 
-  // Items 2 & 3: Sound / Function odd-one-out rotating cleanly by week & day
-  const shuffledSets = deterministicShuffle(SOUND_ODD_SETS, `${lesson.id}-odd-fn`);
-  shuffledSets.slice(0, 2).forEach((s, idx) => {
+  // Item 2: Question vs. Statement contrast built 100% from THIS lesson's own real sentences!
+  const sentences = getLessonSentences(lesson);
+  const questions = sentences.filter((s) => s.endsWith('?'));
+  const statements = sentences.filter((s) => !s.endsWith('?') && s.split(/\s+/).length >= 3);
+
+  if (questions.length >= 1 && statements.length >= 3) {
+    const qOne = questions[0];
+    const sThree = statements.slice(0, 3);
     const rawChoices = deterministicShuffle(
       [
-        ...s.same.map((x, i) => ({
-          id: `odd${idx + 2}-s-${i}`,
-          audioText: x.en,
-          displayHintVi: x.vi,
+        ...sThree.map((s, i) => ({
+          id: `odd2-st-${i}`,
+          audioText: s,
+          displayHintVi: 'Câu kể / câu trả lời trong bài',
           isOdd: false,
         })),
         {
-          id: `odd${idx + 2}-out`,
-          audioText: s.odd.en,
-          displayHintVi: s.odd.vi,
+          id: 'odd2-q-out',
+          audioText: qOne,
+          displayHintVi: 'Câu hỏi trong bài',
           isOdd: true,
         },
       ],
-      `${lesson.id}-odd-set-${idx + 2}`
-    ).map((c, i) => ({ ...c, letter: String.fromCharCode(65 + i) }));
+      `${lesson.id}-odd-set2`
+    ).map((c, idx) => ({ ...c, letter: String.fromCharCode(65 + idx) }));
 
     items.push({
-      id: `${lesson.id}-odd-${idx + 2}`,
+      id: `${lesson.id}-odd-2`,
       index: items.length + 1,
-      promptEn: 'Listen to A, B, C, and D. Which ONE sounds or functions differently?',
-      promptVi: 'Nghe cả 4 câu A, B, C, D rồi chọn 1 đáp án khác nhóm âm hoặc khác mục đích giao tiếp.',
-      explanationEn: s.whyEn,
-      explanationVi: s.whyVi,
+      promptEn: 'Listen to 4 lines from today’s lesson. Which ONE is a question instead of a statement?',
+      promptVi: 'Nghe 4 câu trong bài hôm nay. Câu nào là CÂU HỎI (khác 3 câu trả lời còn lại)?',
+      explanationEn: `“${qOne}” asks a question, while the other three lines give statements or answers from today’s lesson.`,
+      explanationVi: `“${qOne}” là câu hỏi, còn 3 câu kia đều là câu khẳng định/trả lời trong bài.`,
       choices: rawChoices,
     });
-  });
+  } else if (lessonVocab.length >= 4) {
+    // Second vocab-focused item using remaining lesson words vs another clean outsider
+    const secondSet = [...lessonVocab.slice(1, 4)];
+    const outsider2 = pickCleanOutsider(lesson, scene.key, 'odd-2', usedOutsiders);
+    usedOutsiders.add(outsider2.en.toLowerCase());
+
+    const rawChoices = deterministicShuffle(
+      [
+        ...secondSet.map((v, i) => ({
+          id: `odd2-v-${i}`,
+          audioText: v.en,
+          displayHintVi: v.vi,
+          isOdd: false,
+        })),
+        {
+          id: 'odd2-v-out',
+          audioText: outsider2.en,
+          displayHintVi: outsider2.vi,
+          isOdd: true,
+        },
+      ],
+      `${lesson.id}-odd-set2v`
+    ).map((c, idx) => ({ ...c, letter: String.fromCharCode(65 + idx) }));
+
+    items.push({
+      id: `${lesson.id}-odd-2`,
+      index: items.length + 1,
+      promptEn: `Spot the word that is unrelated to “${lesson.title.en}”.`,
+      promptVi: `Chọn 1 từ KHÔNG liên quan tới chủ điểm “${lesson.title.vi}”.`,
+      explanationEn: `Three items are key vocabulary in today’s lesson; “${outsider2.en}” is from ${outsider2.catEn}.`,
+      explanationVi: `3 cụm là từ vựng trọng tâm hôm nay; riêng “${outsider2.en}” thuộc nhóm ${outsider2.catVi}.`,
+      choices: rawChoices,
+    });
+  }
 
   return items;
 }
 
 // ============================================================
-// 2. L7: SOUND DISCRIMINATION & CONNECTED SPEECH (A0–B1)
+// 2. L7: SOUND DISCRIMINATION & CONNECTED SPEECH (100% Lesson-Grounded)
 // ============================================================
 export interface SoundDrillItem {
   id: string;
@@ -301,155 +262,280 @@ export interface SoundDrillItem {
   tipVi: string;
 }
 
-const MINIMAL_PAIR_BANK = [
+interface LessonPairEntry {
+  matchRe: RegExp;
+  focusEn: string;
+  focusVi: string;
+  target: { w: string; ipa: string; vi: string };
+  contrast: { w: string; ipa: string; vi: string };
+  tipEn: string;
+  tipVi: string;
+}
+
+// Used ONLY when the target word actually appears inside THIS lesson's own sentences!
+const LESSON_SOUND_CONTRASTS: LessonPairEntry[] = [
   {
-    focusEn: 'Short /ɪ/ vs Long /iː/',
-    focusVi: 'Âm ngắn /ɪ/ vs Âm dài /iː/',
-    wordA: { w: 'ship', ipa: '/ʃɪp/', vi: 'con tàu' },
-    wordB: { w: 'sheep', ipa: '/ʃiːp/', vi: 'con cừu' },
-    sentA: 'We saw a big ship near the harbor.',
-    sentB: 'We saw a white sheep on the hill.',
-    tipEn: 'Stretch /iː/ slightly with a smile (sheep); keep /ɪ/ short and relaxed (ship).',
-    tipVi: 'Âm /iː/ căng miệng kéo nhẹ (sheep); âm /ɪ/ thả lỏng, dứt nhanh (ship).',
-  },
-  {
-    focusEn: 'Short /ɪ/ vs Long /iː/',
-    focusVi: 'Âm ngắn /ɪ/ vs Âm dài /iː/',
-    wordA: { w: 'live', ipa: '/lɪv/', vi: 'sống ở' },
-    wordB: { w: 'leave', ipa: '/liːv/', vi: 'rời đi' },
-    sentA: 'I live ten minutes from the office.',
-    sentB: 'I leave ten minutes before the meeting.',
-    tipEn: '"Leave" holds the vowel noticeably longer than "live".',
-    tipVi: '"Leave" kéo dài nguyên âm rõ hơn hẳn "live".',
-  },
-  {
-    focusEn: 'Open /æ/ vs Mid /e/',
-    focusVi: 'Âm mở rộng /æ/ vs /e/',
-    wordA: { w: 'bad', ipa: '/bæd/', vi: 'tệ / xấu' },
-    wordB: { w: 'bed', ipa: '/bed/', vi: 'cái giường' },
-    sentA: 'That was a really bad day at work.',
-    sentB: 'That is a really soft bed in the hotel.',
-    tipEn: 'Drop your jaw wider for /æ/ in "bad"; keep lips narrower for /e/ in "bed".',
-    tipVi: 'Hạ hàm mở rộng cho âm /æ/ (bad); âm /e/ (bed) mở miệng gọn hơn.',
-  },
-  {
-    focusEn: 'Crisp /s/ vs Soft /ʃ/',
-    focusVi: 'Âm /s/ vs /ʃ/ ("sh")',
-    wordA: { w: 'seat', ipa: '/siːt/', vi: 'chỗ ngồi' },
-    wordB: { w: 'sheet', ipa: '/ʃiːt/', vi: 'tờ giấy / ga giường' },
-    sentA: 'Please take a seat near the window.',
-    sentB: 'Please hand me a sheet of clean paper.',
-    tipEn: 'For /ʃ/, round your lips forward gently like saying "shh".',
-    tipVi: 'Khi nói /ʃ/ (sheet), hơi chu môi về trước như tiếng "suỵt".',
-  },
-  {
-    focusEn: 'Dental /θ/ vs /t/',
-    focusVi: 'Âm "th" /θ/ vs /t/',
-    wordA: { w: 'three', ipa: '/θriː/', vi: 'số ba' },
-    wordB: { w: 'tree', ipa: '/triː/', vi: 'cái cây' },
-    sentA: 'We ordered three cups of coffee.',
-    sentB: 'We sat under a large tree in the park.',
-    tipEn: 'Place the tip of your tongue gently between your teeth for /θ/ in "three".',
-    tipVi: 'Đặt nhẹ đầu lưỡi giữa hai hàm răng rồi đẩy hơi cho âm /θ/ (three).',
-  },
-  {
-    focusEn: 'Final /t/ vs /d/',
-    focusVi: 'Âm cuối /t/ vs /d/',
-    wordA: { w: 'wrote', ipa: '/roʊt/', vi: 'đã viết' },
-    wordB: { w: 'road', ipa: '/roʊd/', vi: 'con đường' },
-    sentA: 'She wrote a quick note before lunch.',
-    sentB: 'She crossed the quiet road near home.',
-    tipEn: 'Vowels before voiced /d/ ("road") sound slightly longer than before /t/ ("wrote").',
-    tipVi: 'Nguyên âm trước âm hữu thanh /d/ (road) nghe dài và êm hơn trước /t/ (wrote).',
-  },
-  {
+    matchRe: /\bthirteen\b/i,
     focusEn: 'Numbers: -teen vs -ty',
-    focusVi: 'Phân biệt đuôi -teen và -ty',
-    wordA: { w: 'fifteen', ipa: '/ˌfɪfˈtiːn/', vi: '15 (nhấn cuối)' },
-    wordB: { w: 'fifty', ipa: '/ˈfɪf.ti/', vi: '50 (nhấn đầu)' },
-    sentA: 'The ticket costs fifteen dollars total.',
-    sentB: 'The ticket costs fifty dollars total.',
-    tipEn: '"Fifteen" stresses the second syllable (-TEEN); "fifty" stresses the first (FIF-ty).',
-    tipVi: '"Fifteen" nhấn âm sau (-TEEN), còn "fifty" nhấn mạnh âm đầu (FIF-ty).',
+    focusVi: 'Trọng âm -teen vs -ty',
+    target: { w: 'thirteen', ipa: '/ˌθɜːrˈtiːn/', vi: '13 (nhấn cuối)' },
+    contrast: { w: 'thirty', ipa: '/ˈθɜːr.t̬i/', vi: '30 (nhấn đầu)' },
+    tipEn: 'ThirTEEN stresses the second syllable; THIRty stresses the first.',
+    tipVi: 'ThirTEEN nhấn mạnh âm sau, còn THIRty nhấn âm đầu.',
   },
   {
-    focusEn: 'Aspirated /p/ vs Voiced /b/',
-    focusVi: 'Âm bật hơi /p/ vs /b/',
-    wordA: { w: 'pack', ipa: '/pæk/', vi: 'đóng gói' },
-    wordB: { w: 'back', ipa: '/bæk/', vi: 'quay lại / phía sau' },
-    sentA: 'Let’s pack everything tonight.',
-    sentB: 'Let’s head back before sunset.',
-    tipEn: '/p/ releases a clear puff of air; /b/ vibrates your throat with no puff.',
-    tipVi: 'Âm /p/ bật luồng hơi rõ ra ngoài, còn /b/ rung cổ họng nhẹ.',
+    matchRe: /\bthirty\b/i,
+    focusEn: 'Numbers: -ty vs -teen',
+    focusVi: 'Trọng âm -ty vs -teen',
+    target: { w: 'thirty', ipa: '/ˈθɜːr.t̬i/', vi: '30 (nhấn đầu)' },
+    contrast: { w: 'thirteen', ipa: '/ˌθɜːrˈtiːn/', vi: '13 (nhấn cuối)' },
+    tipEn: 'THIRty hits strong on syllable 1 and drops gently on -ty.',
+    tipVi: 'THIRty nhấn rõ âm đầu và hạ nhẹ đuôi -ty.',
+  },
+  {
+    matchRe: /\bfourteen\b/i,
+    focusEn: 'Numbers: -teen vs -ty',
+    focusVi: 'Trọng âm -teen vs -ty',
+    target: { w: 'fourteen', ipa: '/ˌfɔːrˈtiːn/', vi: '14 (nhấn cuối)' },
+    contrast: { w: 'forty', ipa: '/ˈfɔːr.t̬i/', vi: '40 (nhấn đầu)' },
+    tipEn: 'FourTEEN stretches the final /iːn/; FORty stresses the first syllable.',
+    tipVi: 'FourTEEN kéo dài âm cuối /iːn/; FORty nhấn gọn âm đầu.',
+  },
+  {
+    matchRe: /\bforty\b/i,
+    focusEn: 'Numbers: -ty vs -teen',
+    focusVi: 'Trọng âm -ty vs -teen',
+    target: { w: 'forty', ipa: '/ˈfɔːr.t̬i/', vi: '40 (nhấn đầu)' },
+    contrast: { w: 'fourteen', ipa: '/ˌfɔːrˈtiːn/', vi: '14 (nhấn cuối)' },
+    tipEn: 'FORty stresses syllable 1 clearly, unlike fourTEEN.',
+    tipVi: 'FORty nhấn rõ âm đầu, khác với fourTEEN kéo dài âm sau.',
+  },
+  {
+    matchRe: /\bfifteen\b/i,
+    focusEn: 'Numbers: -teen vs -ty',
+    focusVi: 'Trọng âm -teen vs -ty',
+    target: { w: 'fifteen', ipa: '/ˌfɪfˈtiːn/', vi: '15 (nhấn cuối)' },
+    contrast: { w: 'fifty', ipa: '/ˈfɪf.ti/', vi: '50 (nhấn đầu)' },
+    tipEn: 'FifTEEN stresses -TEEN; FIFty stresses FIF-.',
+    tipVi: 'FifTEEN nhấn -TEEN, còn FIFty nhấn âm đầu FIF-.',
+  },
+  {
+    matchRe: /\bfifty\b/i,
+    focusEn: 'Numbers: -ty vs -teen',
+    focusVi: 'Trọng âm -ty vs -teen',
+    target: { w: 'fifty', ipa: '/ˈfɪf.ti/', vi: '50 (nhấn đầu)' },
+    contrast: { w: 'fifteen', ipa: '/ˌfɪfˈtiːn/', vi: '15 (nhấn cuối)' },
+    tipEn: 'FIFty puts primary stress on the first syllable.',
+    tipVi: 'FIFty nhấn mạnh âm đầu FIF- và lướt nhẹ -ty.',
+  },
+  {
+    matchRe: /\byears old\b/i,
+    focusEn: 'Linking /z/ + /oʊld/',
+    focusVi: 'Nối âm /z/ ở “years old”',
+    target: { w: 'years old', ipa: '/jɪrz oʊld/', vi: 'tuổi (có /z/ + /ld/)' },
+    contrast: { w: 'year ago', ipa: '/jɪr əˈɡoʊ/', vi: 'năm trước' },
+    tipEn: 'Buzz /z/ at the end of “years” and glide right into “old”.',
+    tipVi: 'Rung nhẹ /z/ cuối “years” rồi nối mượt sang “old”.',
+  },
+  {
+    matchRe: /\blive\b/i,
+    focusEn: 'Short /ɪ/ vs Long /iː/',
+    focusVi: 'Âm ngắn /ɪ/ vs Âm dài /iː/',
+    target: { w: 'live', ipa: '/lɪv/', vi: 'sống ở' },
+    contrast: { w: 'leave', ipa: '/liːv/', vi: 'rời đi' },
+    tipEn: '“Live” uses a quick, relaxed /ɪ/; “leave” stretches /iː/.',
+    tipVi: '“Live” đọc âm /ɪ/ ngắn gọn; “leave” kéo dài /iː/.',
+  },
+  {
+    matchRe: /\bleave\b/i,
+    focusEn: 'Long /iː/ vs Short /ɪ/',
+    focusVi: 'Âm dài /iː/ vs Âm ngắn /ɪ/',
+    target: { w: 'leave', ipa: '/liːv/', vi: 'rời đi' },
+    contrast: { w: 'live', ipa: '/lɪv/', vi: 'sống ở' },
+    tipEn: 'Stretch /iː/ clearly in “leave” so it doesn’t sound like “live”.',
+    tipVi: 'Kéo nhẹ âm /iː/ ở “leave” để không nhầm sang “live”.',
+  },
+  {
+    matchRe: /\bwork\b/i,
+    focusEn: 'Vowel /ɜːr/ vs /ɔː/',
+    focusVi: 'Phân biệt “work” và “walk”',
+    target: { w: 'work', ipa: '/wɜːrk/', vi: 'làm việc' },
+    contrast: { w: 'walk', ipa: '/wɔːk/', vi: 'đi bộ' },
+    tipEn: 'Curl the tongue slightly back for /ɜːr/ in “work”.',
+    tipVi: 'Cuộn nhẹ lưỡi cho âm /ɜːr/ trong “work” để khác “walk”.',
+  },
+  {
+    matchRe: /\bwalk\b/i,
+    focusEn: 'Vowel /ɔː/ vs /ɜːr/',
+    focusVi: 'Phân biệt “walk” và “work”',
+    target: { w: 'walk', ipa: '/wɔːk/', vi: 'đi bộ' },
+    contrast: { w: 'work', ipa: '/wɜːrk/', vi: 'làm việc' },
+    tipEn: 'Round lips for /ɔː/ in “walk” — the “l” is silent.',
+    tipVi: 'Tròn môi cho âm /ɔː/ ở “walk”, chữ “l” hoàn toàn câm.',
+  },
+  {
+    matchRe: /\bname\b/i,
+    focusEn: 'Final /m/ vs /n/',
+    focusVi: 'Khép môi âm cuối /m/',
+    target: { w: 'name', ipa: '/neɪm/', vi: 'tên' },
+    contrast: { w: 'main', ipa: '/meɪn/', vi: 'chính' },
+    tipEn: 'Close both lips cleanly for final /m/ in “name”.',
+    tipVi: 'Khép gọn hai môi cho âm /m/ cuối từ “name”.',
+  },
+  {
+    matchRe: /\bmeet\b/i,
+    focusEn: 'Long /iː/ + Final /t/',
+    focusVi: 'Âm dài /iː/ và bật /t/',
+    target: { w: 'meet', ipa: '/miːt/', vi: 'gặp gỡ' },
+    contrast: { w: 'mid', ipa: '/mɪd/', vi: 'giữa' },
+    tipEn: 'Keep /iː/ long and release a crisp /t/ in “meet”.',
+    tipVi: 'Giữ nguyên âm /iː/ rõ và chạm nhẹ /t/ cuối “meet”.',
+  },
+  {
+    matchRe: /\brice\b/i,
+    focusEn: 'Final /s/ vs /t/',
+    focusVi: 'Âm cuối /s/ trong “rice”',
+    target: { w: 'rice', ipa: '/raɪs/', vi: 'cơm / gạo' },
+    contrast: { w: 'right', ipa: '/raɪt/', vi: 'đúng / bên phải' },
+    tipEn: 'Release a crisp /s/ hiss at the end of “rice”.',
+    tipVi: 'Xì nhẹ âm /s/ ở cuối “rice” để không nghe thành “right”.',
+  },
+  {
+    matchRe: /\bseat\b/i,
+    focusEn: 'Long /iː/ vs Short /ɪ/',
+    focusVi: 'Âm dài /iː/ vs Âm ngắn /ɪ/',
+    target: { w: 'seat', ipa: '/siːt/', vi: 'chỗ ngồi' },
+    contrast: { w: 'sit', ipa: '/sɪt/', vi: 'ngồi xuống' },
+    tipEn: 'Stretch /iː/ in “seat”; keep “sit” short and relaxed.',
+    tipVi: '“Seat” kéo dài /iː/; “sit” đọc gọn nhanh /ɪ/.',
+  },
+  {
+    matchRe: /\bthree\b/i,
+    focusEn: 'Dental /θ/ vs /t/',
+    focusVi: 'Âm “th” /θ/ vs /t/',
+    target: { w: 'three', ipa: '/θriː/', vi: 'số ba' },
+    contrast: { w: 'tree', ipa: '/triː/', vi: 'cái cây' },
+    tipEn: 'Place tongue tip gently between teeth for /θ/ in “three”.',
+    tipVi: 'Đặt nhẹ đầu lưỡi giữa hai hàm răng rồi thổi hơi cho “three”.',
+  },
+  {
+    matchRe: /\bcheap\b/i,
+    focusEn: 'Long /iː/ + /tʃ/',
+    focusVi: 'Âm /tʃ/ và /iː/ trong “cheap”',
+    target: { w: 'cheap', ipa: '/tʃiːp/', vi: 'rẻ' },
+    contrast: { w: 'chip', ipa: '/tʃɪp/', vi: 'khoai chiên / chip' },
+    tipEn: 'Stretch /iː/ in “cheap” so it contrasts cleanly with “chip”.',
+    tipVi: 'Kéo nhẹ /iː/ ở “cheap” để phân biệt với âm ngắn “chip”.',
+  },
+  {
+    matchRe: /\bcoffee\b/i,
+    focusEn: 'Syllable Stress & /f/',
+    focusVi: 'Âm /f/ rõ trong “coffee”',
+    target: { w: 'coffee', ipa: '/ˈkɔː.fi/', vi: 'cà phê' },
+    contrast: { w: 'copy', ipa: '/ˈkɑː.pi/', vi: 'bản sao' },
+    tipEn: 'Bite lower lip lightly for /f/ in “coffee”, not /p/ as in “copy”.',
+    tipVi: 'Chạm nhẹ răng trên vào môi dưới tạo âm /f/ ở “coffee”, tránh đọc thành “copy”.',
+  },
+  {
+    matchRe: /\bcan['’]?t\b/i,
+    focusEn: 'Can vs Can’t Stress',
+    focusVi: 'Nhấn rõ “can’t” vs “can”',
+    target: { w: "can't", ipa: '/kænt/', vi: 'không thể (nhấn mạnh)' },
+    contrast: { w: 'can', ipa: '/kən/', vi: 'có thể (đọc lướt)' },
+    tipEn: '“Can’t” keeps a full stressed /æ/ vowel; positive “can” often reduces to /kən/.',
+    tipVi: '“Can’t” luôn được nhấn rõ âm /æ/, còn “can” thường đọc lướt nhẹ /kən/.',
   },
 ];
 
-const CONNECTED_SPEECH_BANK = [
+interface LinkedMatchRule {
+  re: RegExp;
+  focusEn: string;
+  focusVi: string;
+  targetLabel: string;
+  targetVi: string;
+  distractorLabel: string;
+  distractorVi: string;
+  tipEn: string;
+  tipVi: string;
+}
+
+const CONNECTED_SPEECH_RULES: LinkedMatchRule[] = [
   {
-    focusEn: 'Reduction: "going to" → gonna',
-    focusVi: 'Giảm âm: "going to" → gonna',
-    audioText: 'We are going to review the client timeline right after lunch.',
-    targetLabel: 'going to (sounds like "gonna")',
+    re: /\bgoing to\b/i,
+    focusEn: 'Linking: “going to” → gonna',
+    focusVi: 'Giảm âm: “going to” → gonna',
+    targetLabel: 'going to (future plan)',
     targetVi: 'sắp / dự định làm gì',
-    distractorLabel: 'got to (sounds like "gotta")',
-    distractorVi: 'phải làm gì ngay',
-    tipEn: 'In fast speech, "going to + verb" links smoothly into "gonna".',
-    tipVi: 'Trong giao tiếp tự nhiên, "going to + V" thường lướt nhanh thành "gonna".',
+    distractorLabel: 'got to (obligation)',
+    distractorVi: 'phải làm ngay',
+    tipEn: 'In natural speech, “going to + verb” links smoothly into “gonna”.',
+    tipVi: 'Khi nói tự nhiên, “going to + V” thường lướt gọn thành “gonna”.',
   },
   {
-    focusEn: 'Reduction: "want to" → wanna',
-    focusVi: 'Giảm âm: "want to" → wanna',
-    audioText: 'Do you want to double-check the numbers before we send the email?',
-    targetLabel: 'want to (sounds like "wanna")',
+    re: /\bwant to\b/i,
+    focusEn: 'Linking: “want to” → wanna',
+    focusVi: 'Giảm âm: “want to” → wanna',
+    targetLabel: 'want to (desire)',
     targetVi: 'muốn làm gì',
-    distractorLabel: 'went to (past tense)',
+    distractorLabel: 'went to (past)',
     distractorVi: 'đã đi tới đâu',
-    tipEn: 'Native speakers soften the /t/ in "want to", making it sound like "wanna".',
-    tipVi: 'Người bản xứ nối nhẹ âm /t/ trong "want to" thành "wanna".',
+    tipEn: 'Native speakers soften /t/ in “want to” into “wanna”.',
+    tipVi: 'Âm /t/ trong “want to” thường nối nhẹ nghe như “wanna”.',
   },
   {
-    focusEn: 'Modal Reduction: "should have" → should’ve',
-    focusVi: 'Nối âm: "should have" → should’ve',
-    audioText: 'We should have confirmed the room booking yesterday afternoon.',
-    targetLabel: 'should have (sounds like "shoulda / should’ve")',
-    targetVi: 'lẽ ra nên làm (nhưng chưa làm)',
-    distractorLabel: 'should be (present/future)',
-    distractorVi: 'nên ở trạng thái hiện tại',
-    tipEn: '"Have" reduces to /əv/ after modals: should’ve, could’ve, would’ve.',
-    tipVi: '"Have" sau should/could/would rút gọn rất nhẹ thành /əv/ ("shoulda").',
-  },
-  {
-    focusEn: 'Linking: "did you" → didja',
-    focusVi: 'Nối âm: "did you" → didja',
-    audioText: 'Did you get a chance to look at the revised schedule?',
-    targetLabel: 'Did you (linked as "didja")',
-    targetVi: 'Bạn đã ... chưa?',
-    distractorLabel: 'Do you (present habit)',
-    distractorVi: 'Bạn có thường ... không?',
-    tipEn: '/d/ + /j/ blends into a soft /dʒ/ sound: "did you" → /ˈdɪdʒə/.',
-    tipVi: 'Âm /d/ gặp /j/ (you) nối thành âm /dʒ/: "did you" nghe như "đít-chờ".',
-  },
-  {
-    focusEn: 'Reduction: "have to" → hafta',
-    focusVi: 'Giảm âm: "have to" → hafta',
-    audioText: 'We have to wrap up the demo by three o’clock sharp.',
-    targetLabel: 'have to (sounds like "hafta")',
-    targetVi: 'phải làm gì (bắt buộc)',
-    distractorLabel: 'had to (past obligation)',
+    re: /\bhave to\b/i,
+    focusEn: 'Reduction: “have to” → hafta',
+    focusVi: 'Giảm âm: “have to” → hafta',
+    targetLabel: 'have to (must)',
+    targetVi: 'phải làm gì',
+    distractorLabel: 'had to (past)',
     distractorVi: 'đã phải làm (quá khứ)',
-    tipEn: 'Before voiceless /t/, the /v/ in "have to" becomes /f/: "hafta".',
-    tipVi: 'Trước âm /t/ vô thanh, âm /v/ trong "have to" đổi thành /f/ nghe như "haf-ta".',
+    tipEn: 'Before /t/, /v/ in “have to” softens into /f/: “hafta”.',
+    tipVi: 'Trước âm /t/, âm /v/ trong “have to” đổi sang /f/ nghe như “hafta”.',
   },
   {
-    focusEn: 'Softener: "kind of" → kinda',
-    focusVi: 'Giảm âm: "kind of" → kinda',
-    audioText: 'The new workflow is kind of confusing at first, but it saves time.',
-    targetLabel: 'kind of (sounds like "kinda")',
-    targetVi: 'hơi hơi / khá là',
-    distractorLabel: 'can’t have (impossibility)',
-    distractorVi: 'không thể nào đã',
-    tipEn: '"Of" drops its /f/ before consonants, turning "kind of" into "kinda".',
-    tipVi: 'Từ "of" lướt cực nhẹ nên "kind of" nghe liền mạch thành "kinda".',
+    re: /\bdid you\b/i,
+    focusEn: 'Linking: “did you” → didja',
+    focusVi: 'Nối âm: “did you” → didja',
+    targetLabel: 'did you (past question)',
+    targetVi: 'bạn đã ... chưa?',
+    distractorLabel: 'do you (habit)',
+    distractorVi: 'bạn có thường ... không?',
+    tipEn: '/d/ + /j/ blends into a soft /dʒ/: “did you” → /ˈdɪdʒə/.',
+    tipVi: 'Âm /d/ gặp /j/ nối mềm thành /dʒ/: “did you”.',
+  },
+  {
+    re: /\bcould you\b|\bwould you\b/i,
+    focusEn: 'Linking: “could/would you”',
+    focusVi: 'Nối âm lịch sự “could/would you”',
+    targetLabel: 'could you / would you (polite request)',
+    targetVi: 'lời nhờ lịch sự',
+    distractorLabel: 'should I (asking advice)',
+    distractorVi: 'hỏi xin lời khuyên',
+    tipEn: '/d/ + /j/ links softly into /dʒə/ in polite questions.',
+    tipVi: 'Âm /d/ + /j/ nối liền êm thành /dʒə/ trong câu nhờ lịch sự.',
+  },
+  {
+    re: /\bneed to\b/i,
+    focusEn: 'Reduction: “need to”',
+    focusVi: 'Lướt nhẹ “to” trong “need to”',
+    targetLabel: 'need to (requirement)',
+    targetVi: 'cần phải làm gì',
+    distractorLabel: 'used to (past habit)',
+    distractorVi: 'đã từng làm trước đây',
+    tipEn: '“To” reduces to /tə/ right after “need”, keeping rhythm smooth.',
+    tipVi: 'Từ “to” lướt nhẹ thành /tə/ ngay sau “need” để câu trôi chảy.',
+  },
+  {
+    re: /\bkind of\b|\bsort of\b|\ba lot of\b/i,
+    focusEn: 'Reduction of “of” → /ə/',
+    focusVi: 'Lướt nhẹ “of” trong cụm từ',
+    targetLabel: 'kind of / sort of / a lot of',
+    targetVi: 'cụm giảm âm chứa “of”',
+    distractorLabel: 'out of (running empty)',
+    distractorVi: 'hết sạch / ra khỏi',
+    tipEn: 'Unstressed “of” often drops /f/ before a consonant: “kinda”, “lotta”.',
+    tipVi: 'Từ “of” không nhấn thường lướt rất nhẹ trước phụ âm.',
   },
 ];
 
@@ -457,83 +543,181 @@ export function buildSoundDiscrimination(
   lesson: LessonDay,
   profile: LessonDifficultyProfile
 ): SoundDrillItem[] {
-  const isConnected = profile.stageIndex >= 2;
-  if (!isConnected) {
-    const picked = deterministicShuffle(MINIMAL_PAIR_BANK, `${lesson.id}-l7-mp`).slice(0, 3);
-    return picked.map((p, idx) => {
-      const useA = seedHash(`${lesson.id}-l7-ab-${idx}`) % 2 === 0;
+  const sentences = getLessonSentences(lesson);
+  const items: SoundDrillItem[] = [];
+  const usedSentences = new Set<string>();
+  const usedTargets = new Set<string>();
+
+  // 1. For B1+, first harvest REAL connected-speech lines directly from THIS lesson's audioScript
+  if (profile.stageIndex >= 2) {
+    for (const rule of CONNECTED_SPEECH_RULES) {
+      if (items.length >= 2) break;
+      const line = sentences.find((s) => !usedSentences.has(s) && rule.re.test(s));
+      if (!line) continue;
+      usedSentences.add(line);
       const opts = deterministicShuffle(
         [
-          {
-            id: `mp-${idx}-a`,
-            labelEn: p.wordA.w,
-            ipa: p.wordA.ipa,
-            meaningVi: p.wordA.vi,
-            isCorrect: useA,
-          },
-          {
-            id: `mp-${idx}-b`,
-            labelEn: p.wordB.w,
-            ipa: p.wordB.ipa,
-            meaningVi: p.wordB.vi,
-            isCorrect: !useA,
-          },
+          { id: `cs-${items.length}-ok`, labelEn: rule.targetLabel, meaningVi: rule.targetVi, isCorrect: true },
+          { id: `cs-${items.length}-no`, labelEn: rule.distractorLabel, meaningVi: rule.distractorVi, isCorrect: false },
         ],
-        `${lesson.id}-l7-opt-${idx}`
+        `${lesson.id}-l7-cs-${items.length}`
       );
-      return {
-        id: `${lesson.id}-l7-${idx}`,
-        index: idx + 1,
-        mode: 'minimal_pair',
-        focusTagEn: p.focusEn,
-        focusTagVi: p.focusVi,
-        audioText: useA ? p.sentA : p.sentB,
-        questionEn: 'Listen to the sentence. Which word did the speaker actually say?',
-        questionVi: 'Nghe câu vừa rồi. Người nói đã đọc chính xác từ nào trong cặp dưới đây?',
+      items.push({
+        id: `${lesson.id}-l7-${items.length}`,
+        index: items.length + 1,
+        mode: 'connected_speech',
+        focusTagEn: rule.focusEn,
+        focusTagVi: rule.focusVi,
+        audioText: line,
+        questionEn: 'Listen to this line from today’s lesson. Which linked phrase did you hear?',
+        questionVi: 'Nghe câu trích từ bài học hôm nay. Người nói đã dùng cụm nối âm nào?',
         options: opts,
-        tipEn: p.tipEn,
-        tipVi: p.tipVi,
-      };
+        tipEn: rule.tipEn,
+        tipVi: rule.tipVi,
+      });
+    }
+  }
+
+  // 2. Match minimal pairs that ACTUALLY appear in THIS lesson's sentences!
+  for (const pair of LESSON_SOUND_CONTRASTS) {
+    if (items.length >= 3) break;
+    if (usedTargets.has(pair.target.w.toLowerCase())) continue;
+    const contrastRe = new RegExp(`\\b${pair.contrast.w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+    // First prefer a lesson sentence that has the target word WITHOUT the contrast word (100% unambiguous!)
+    const cleanLine = sentences.find(
+      (s) => !usedSentences.has(s) && pair.matchRe.test(s) && !contrastRe.test(s)
+    );
+    // If the lesson drills both words side-by-side (e.g. "Thirteen. Thirty."), play ONLY the unambiguous target word!
+    const pairDrillLine = !cleanLine
+      ? sentences.find((s) => !usedSentences.has(s) && pair.matchRe.test(s))
+      : undefined;
+
+    if (!cleanLine && !pairDrillLine) continue;
+    const audioLine = cleanLine || `${pair.target.w.charAt(0).toUpperCase()}${pair.target.w.slice(1)}.`;
+    if (cleanLine) usedSentences.add(cleanLine);
+    else if (pairDrillLine) usedSentences.add(pairDrillLine);
+
+    usedTargets.add(pair.target.w.toLowerCase());
+    usedTargets.add(pair.contrast.w.toLowerCase());
+
+    const opts = deterministicShuffle(
+      [
+        { id: `mp-${items.length}-ok`, labelEn: pair.target.w, ipa: pair.target.ipa, meaningVi: pair.target.vi, isCorrect: true },
+        { id: `mp-${items.length}-no`, labelEn: pair.contrast.w, ipa: pair.contrast.ipa, meaningVi: pair.contrast.vi, isCorrect: false },
+      ],
+      `${lesson.id}-l7-mp-${items.length}`
+    );
+    items.push({
+      id: `${lesson.id}-l7-${items.length}`,
+      index: items.length + 1,
+      mode: 'minimal_pair',
+      focusTagEn: pair.focusEn,
+      focusTagVi: pair.focusVi,
+      audioText: audioLine,
+      questionEn: cleanLine
+        ? 'Listen closely to this line from today’s lesson. Which word did the speaker say?'
+        : 'Listen carefully to the word. Which one did you hear?',
+      questionVi: cleanLine
+        ? 'Nghe kỹ câu trích từ bài hôm nay. Người nói đã đọc chính xác từ nào?'
+        : 'Nghe kỹ cách nhấn âm. Người nói vừa đọc từ nào trong cặp sau?',
+      options: opts,
+      tipEn: pair.tipEn,
+      tipVi: pair.tipVi,
     });
   }
 
-  const picked = deterministicShuffle(CONNECTED_SPEECH_BANK, `${lesson.id}-l7-cs`).slice(0, 3);
-  return picked.map((c, idx) => {
+  // 3. Fill remaining slots (up to 3) using THIS lesson's own vocabulary words in THIS lesson's sentences!
+  const lessonVocab = lesson.vocab.filter((v) => cleanPhrase(v.word).length >= 2);
+  for (let i = 0; i < lessonVocab.length && items.length < 3; i += 1) {
+    const v = lessonVocab[i];
+    const targetWord = cleanPhrase(v.word);
+    if (usedTargets.has(targetWord.toLowerCase())) continue;
+
+    const line =
+      sentences.find((s) => !usedSentences.has(s) && s.toLowerCase().includes(targetWord.toLowerCase())) ||
+      v.exampleEn?.trim();
+    if (!line || usedSentences.has(line)) continue;
+
+    const distractorVocab = lessonVocab.find(
+      (ov, oi) => oi !== i && !line.toLowerCase().includes(cleanPhrase(ov.word).toLowerCase())
+    );
+    if (!distractorVocab) continue;
+
+    usedSentences.add(line);
+    usedTargets.add(targetWord.toLowerCase());
+
+    const distWord = cleanPhrase(distractorVocab.word);
+    const pronTip = lesson.pronunciation?.[0];
     const opts = deterministicShuffle(
       [
         {
-          id: `cs-${idx}-ok`,
-          labelEn: c.targetLabel,
-          meaningVi: c.targetVi,
+          id: `lv-${items.length}-ok`,
+          labelEn: targetWord,
+          ipa: v.ipa,
+          meaningVi: v.meaningVi.split(/[;(]/)[0].trim(),
           isCorrect: true,
         },
         {
-          id: `cs-${idx}-no`,
-          labelEn: c.distractorLabel,
-          meaningVi: c.distractorVi,
+          id: `lv-${items.length}-no`,
+          labelEn: distWord,
+          ipa: distractorVocab.ipa,
+          meaningVi: distractorVocab.meaningVi.split(/[;(]/)[0].trim(),
           isCorrect: false,
         },
       ],
-      `${lesson.id}-l7-csopt-${idx}`
+      `${lesson.id}-l7-lv-${items.length}`
     );
-    return {
-      id: `${lesson.id}-l7-${idx}`,
-      index: idx + 1,
-      mode: 'connected_speech',
-      focusTagEn: c.focusEn,
-      focusTagVi: c.focusVi,
-      audioText: c.audioText,
-      questionEn: 'Listen at natural speed. Which linked structure did you hear?',
-      questionVi: 'Nghe ở tốc độ tự nhiên. Người nói đã dùng cụm nối âm nào?',
+
+    items.push({
+      id: `${lesson.id}-l7-${items.length}`,
+      index: items.length + 1,
+      mode: profile.stageIndex >= 2 ? 'connected_speech' : 'minimal_pair',
+      focusTagEn: pronTip ? `Lesson Sound: ${pronTip.target}` : `Key Phrase Recognition`,
+      focusTagVi: pronTip ? `Âm trọng tâm: ${pronTip.target}` : `Nhận diện cụm từ bài học`,
+      audioText: line,
+      questionEn: 'Listen to the clip from today’s lesson. Which target phrase did you hear?',
+      questionVi: 'Nghe đoạn đọc từ bài học hôm nay. Bạn nghe thấy cụm từ nào trong 2 lựa chọn sau?',
       options: opts,
-      tipEn: c.tipEn,
-      tipVi: c.tipVi,
-    };
-  });
+      tipEn: pronTip?.howToFix.en || `Listen for the stressed syllables in “${targetWord}”.`,
+      tipVi: pronTip?.howToFix.vi || `Chú ý trọng âm và âm cuối của cụm “${targetWord}”.`,
+    });
+  }
+
+  // 4. Fallback for Review/Clinic days (Day 6) with empty vocab: use lesson's own distinct audio lines!
+  if (items.length === 0 && sentences.length >= 2) {
+    const pronTip = lesson.pronunciation?.[0];
+    for (let i = 0; i < Math.min(2, sentences.length - 1); i += 1) {
+      const targetLine = sentences[i];
+      const otherLine = sentences[(i + 1) % sentences.length];
+      if (!targetLine || !otherLine || targetLine.toLowerCase() === otherLine.toLowerCase()) continue;
+      const opts = deterministicShuffle(
+        [
+          { id: `rv-${i}-ok`, labelEn: targetLine, meaningVi: 'Câu đúng vừa nghe', isCorrect: true },
+          { id: `rv-${i}-no`, labelEn: otherLine, meaningVi: 'Câu khác trong bài', isCorrect: false },
+        ],
+        `${lesson.id}-l7-rv-${i}`
+      );
+      items.push({
+        id: `${lesson.id}-l7-${items.length}`,
+        index: items.length + 1,
+        mode: 'minimal_pair',
+        focusTagEn: pronTip ? `Review Focus: ${pronTip.target}` : 'Listening Accuracy Check',
+        focusTagVi: pronTip ? `Ôn âm: ${pronTip.target}` : 'Nghe nhận diện chính xác',
+        audioText: targetLine,
+        questionEn: 'Listen closely. Which exact sentence from today’s review did you hear?',
+        questionVi: 'Nghe kỹ và chọn đúng câu vừa được đọc trong bài ôn hôm nay.',
+        options: opts,
+        tipEn: pronTip?.howToFix.en || 'Focus on the stressed keywords and ending sounds.',
+        tipVi: pronTip?.howToFix.vi || 'Nghe kỹ từ khóa được nhấn và âm cuối.',
+      });
+    }
+  }
+
+  return items;
 }
 
 // ============================================================
-// 3. L6: NUMBERS, TIMES, PRICES & SPELLING (A0–B1)
+// 3. L6: NUMBERS, AGES, TIMES, PRICES & SPELLING (100% Lesson-Grounded)
 // ============================================================
 export interface NumberSpellingItem {
   id: string;
@@ -550,108 +734,191 @@ export interface NumberSpellingItem {
   acceptedAnswers: string[];
 }
 
-const SPELL_NAMES = [
-  'MARTIN', 'CLAIRE', 'DANIEL', 'SOPHIE', 'HANNAH', 'LUCAS', 'MEGAN',
-  'OLIVER', 'RACHEL', 'VICTOR', 'GRACE', 'HENRY', 'JULIA', 'KEVIN',
-];
+const WORD_TO_NUM: Record<string, number> = {
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+  eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17,
+  eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60,
+  seventy: 70, eighty: 80, ninety: 90,
+};
+
+function parseWordOrDigitNumber(raw: string): number | null {
+  const clean = raw.toLowerCase().trim().replace(/\s+/g, '-');
+  if (/^\d+$/.test(clean)) return Number(clean);
+  if (WORD_TO_NUM[clean] !== undefined) return WORD_TO_NUM[clean];
+  const parts = clean.split('-');
+  if (parts.length === 2 && WORD_TO_NUM[parts[0]] && WORD_TO_NUM[parts[1]]) {
+    return WORD_TO_NUM[parts[0]] + WORD_TO_NUM[parts[1]];
+  }
+  return null;
+}
 
 function spellOutForTts(word: string): string {
-  return word.split('').join(', ');
+  return word.toUpperCase().split('').join(', ');
+}
+
+export function hasLessonNumericContent(lesson: LessonDay): boolean {
+  const corpus = [
+    lesson.title.en,
+    lesson.goal.en,
+    ...lesson.vocab.map((v) => `${v.word} ${v.exampleEn}`),
+    ...lesson.audioScript.map((b) => b.text),
+  ].join(' ');
+
+  return (
+    /\b(1[0-2]|0?[1-9]):[0-5]\d\b/.test(corpus) ||
+    /\b\d+\s*(a\.?m\.?|p\.?m\.?|dollars?|euros?|pounds?|years?\s+old|minutes?|hours?|percent|%)\b/i.test(corpus) ||
+    /[$£€]\s*\d+/.test(corpus) ||
+    /\b(thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty)(?:-(?:one|two|three|four|five|six|seven|eight|nine))?\b/i.test(corpus)
+  );
 }
 
 export function buildNumbersSpelling(lesson: LessonDay): NumberSpellingItem[] {
-  const scene = getLessonScene(lesson);
-  const h = seedHash(`${lesson.id}-l6`);
-  const hours = [8, 9, 10, 11, 2, 3, 4, 6, 7];
-  const mins = [15, 30, 45];
-  const hour = hours[h % hours.length];
-  const min = mins[(h >>> 3) % mins.length];
-  const meridiem = hour >= 8 && hour <= 11 ? 'AM' : 'PM';
-  const timeStr = `${hour}:${String(min).padStart(2, '0')}`;
+  const sentences = getLessonSentences(lesson);
+  const items: NumberSpellingItem[] = [];
+  const usedSentences = new Set<string>();
+  const usedAnswers = new Set<string>();
 
-  const prices = [14, 18, 25, 32, 45, 58, 65, 74, 85];
-  const price = prices[(h >>> 5) % prices.length];
-  const usePrice = (h % 2 === 1) && (scene.key === 'shopping' || scene.key === 'food' || scene.key === 'cafe' || scene.key === 'finance');
-
-  const d1 = 2 + (h % 7);
-  const d2 = 1 + ((h >>> 2) % 8);
-  const d3 = 3 + ((h >>> 4) % 6);
-  const d4 = 1 + ((h >>> 6) % 8);
-  const codeNum = `${d1}${d2}${d3}${d4}`;
-  const codeSpoken = `${d1}, ${d2}, ${d3}, ${d4}`;
-
-  const name = SPELL_NAMES[(h >>> 7) % SPELL_NAMES.length];
-
-  const item1: NumberSpellingItem = usePrice
-    ? {
-        id: `${lesson.id}-l6-1`,
-        index: 1,
+  // 1. Extract concrete times (e.g., "6:30", "5:30 PM", "9 a.m.") directly from THIS lesson
+  for (const s of sentences) {
+    if (items.length >= 2) break;
+    if (usedSentences.has(s)) continue;
+    const tm = /\b(1[0-2]|0?[1-9]):([0-5]\d)\s*(a\.?m\.?|p\.?m\.?)?/i.exec(s);
+    if (tm) {
+      const timeStr = `${Number(tm[1])}:${tm[2]}`;
+      const mer = tm[3] ? tm[3].replace(/\./g, '').toUpperCase() : '';
+      if (usedAnswers.has(timeStr)) continue;
+      usedSentences.add(s);
+      usedAnswers.add(timeStr);
+      items.push({
+        id: `${lesson.id}-l6-${items.length + 1}`,
+        index: items.length + 1,
         kind: 'time_price',
-        badgeEn: 'Price',
-        badgeVi: 'Giá tiền',
-        audioText: `Your total comes to ${price} dollars, including service.`,
-        promptEn: 'Write the exact total price (number only or with $).',
-        promptVi: 'Gõ chính xác tổng số tiền bạn nghe được (chỉ cần số hoặc kèm $).',
-        placeholderEn: 'e.g. 25 or $25',
-        placeholderVi: 'VD: 25 hoặc $25',
-        answer: `$${price}`,
-        acceptedAnswers: [`${price}`, `$${price}`, `${price} dollars`],
-      }
-    : {
-        id: `${lesson.id}-l6-1`,
-        index: 1,
-        kind: 'time_price',
-        badgeEn: 'Schedule Time',
-        badgeVi: 'Giờ hẹn',
-        audioText: `Let’s meet at ${timeStr} ${meridiem} sharp so we can finish on time.`,
-        promptEn: 'Write the exact time mentioned (e.g. 9:30).',
-        promptVi: 'Gõ chính xác giờ hẹn bạn nghe được (VD: 9:30).',
-        placeholderEn: 'e.g. 9:30',
-        placeholderVi: 'VD: 9:30',
-        answer: `${timeStr} ${meridiem}`,
+        badgeEn: 'Time in Lesson',
+        badgeVi: 'Giờ trong bài',
+        audioText: s,
+        promptEn: 'Listen to the line from today’s lesson and write the exact time.',
+        promptVi: 'Nghe câu trích từ bài học hôm nay và gõ đúng mốc giờ.',
+        placeholderEn: 'e.g. 6:30',
+        placeholderVi: 'VD: 6:30',
+        answer: mer ? `${timeStr} ${mer}` : timeStr,
         acceptedAnswers: [
           timeStr,
           `0${timeStr}`,
-          `${timeStr} ${meridiem.toLowerCase()}`,
-          `${timeStr}${meridiem.toLowerCase()}`,
+          ...(mer ? [`${timeStr} ${mer.toLowerCase()}`, `${timeStr}${mer.toLowerCase()}`] : []),
         ],
-      };
+      });
+    }
+  }
 
-  const item2: NumberSpellingItem = {
-    id: `${lesson.id}-l6-2`,
-    index: 2,
-    kind: 'code_phone',
-    badgeEn: 'Booking / Ext. Code',
-    badgeVi: 'Mã xác nhận / Số máy lẻ',
-    audioText: `Please note down confirmation number ${codeSpoken}. Again, that is ${codeSpoken}.`,
-    promptEn: 'Type the 4-digit confirmation number you heard.',
-    promptVi: 'Gõ đúng mã xác nhận gồm 4 chữ số vừa nghe.',
-    placeholderEn: '4 digits (e.g. 4825)',
-    placeholderVi: '4 chữ số (VD: 4825)',
-    answer: codeNum,
-    acceptedAnswers: [codeNum],
-  };
+  // 2. Extract prices (e.g. "$15", "20 dollars") directly from THIS lesson
+  for (const s of sentences) {
+    if (items.length >= 2) break;
+    if (usedSentences.has(s)) continue;
+    const pm = /([$£€])\s*(\d+(?:\.\d{1,2})?)|\b(\d{1,4})\s*(dollars?|euros?|pounds?)\b/i.exec(s);
+    if (pm) {
+      const val = pm[2] || pm[3];
+      const sym = pm[1] || '$';
+      if (!val || usedAnswers.has(val)) continue;
+      usedSentences.add(s);
+      usedAnswers.add(val);
+      items.push({
+        id: `${lesson.id}-l6-${items.length + 1}`,
+        index: items.length + 1,
+        kind: 'time_price',
+        badgeEn: 'Price in Lesson',
+        badgeVi: 'Giá tiền trong bài',
+        audioText: s,
+        promptEn: 'Write the exact price mentioned in this line.',
+        promptVi: 'Gõ chính xác số tiền bạn nghe được trong câu này.',
+        placeholderEn: 'e.g. 25 or $25',
+        placeholderVi: 'VD: 25 hoặc $25',
+        answer: `${sym}${val}`,
+        acceptedAnswers: [val, `${sym}${val}`, `${val} dollars`],
+      });
+    }
+  }
 
-  const item3: NumberSpellingItem = {
-    id: `${lesson.id}-l6-3`,
-    index: 3,
-    kind: 'spelling',
-    badgeEn: 'Name Spelling',
-    badgeVi: 'Đánh vần tên riêng',
-    audioText: `The booking is under ${name.charAt(0) + name.slice(1).toLowerCase()}. That is spelled ${spellOutForTts(name)}.`,
-    promptEn: 'Listen to the spelling and type the exact name.',
-    promptVi: 'Nghe đánh vần từng chữ cái và gõ đúng tên người liên hệ.',
-    placeholderEn: 'Type the spelled name…',
-    placeholderVi: 'Gõ tên vừa nghe đánh vần…',
-    answer: name.charAt(0) + name.slice(1).toLowerCase(),
-    acceptedAnswers: [name.toLowerCase()],
-  };
+  // 3. Extract ages & spoken/written numbers directly from THIS lesson (e.g., W1 D3 "twenty-six years old", "thirty", "fifteen")
+  const numRegex =
+    /\b(twenty-(?:one|two|three|four|five|six|seven|eight|nine)|thirty-(?:one|two|three|four|five|six|seven|eight|nine)|forty-(?:one|two|three|four|five|six|seven|eight|nine)|fifty-(?:one|two|three|four|five|six|seven|eight|nine)|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|\d{2,4})\b/i;
 
-  return [item1, item2, item3];
+  for (const s of sentences) {
+    if (items.length >= 3) break;
+    if (usedSentences.has(s)) continue;
+    const m = numRegex.exec(s);
+    if (!m) continue;
+    const rawWord = m[1];
+    const parsed = parseWordOrDigitNumber(rawWord);
+    if (parsed === null || usedAnswers.has(String(parsed))) continue;
+    // Skip confusing 2-word drills like "Thirteen. Thirty." so there is always ONE unambiguous answer
+    const allMatches = s.match(new RegExp(numRegex.source, 'gi')) || [];
+    if (allMatches.length > 1) continue;
+
+    usedSentences.add(s);
+    usedAnswers.add(String(parsed));
+    const isAge = /years?\s+old|brother|sister|age|i['’]?m\s+/i.test(s);
+    items.push({
+      id: `${lesson.id}-l6-${items.length + 1}`,
+      index: items.length + 1,
+      kind: 'code_phone',
+      badgeEn: isAge ? 'Age & Number' : 'Key Number',
+      badgeVi: isAge ? 'Tuổi & Số đếm' : 'Con số trong bài',
+      audioText: s,
+      promptEn: isAge
+        ? 'Listen to this line from today’s lesson and type the exact age (digits or words).'
+        : 'Listen to this line from today’s lesson and type the exact number you heard.',
+      promptVi: isAge
+        ? 'Nghe câu trích từ bài hôm nay và gõ đúng số tuổi bạn nghe được.'
+        : 'Nghe câu trích từ bài hôm nay và gõ chính xác con số bạn nghe được.',
+      placeholderEn: 'e.g. 26',
+      placeholderVi: 'VD: 26',
+      answer: String(parsed),
+      acceptedAnswers: [
+        String(parsed),
+        rawWord.toLowerCase(),
+        rawWord.toLowerCase().replace(/-/g, ' '),
+        ...(isAge ? [`${parsed} years old`] : []),
+      ],
+    });
+  }
+
+  // 4. Add a spelling check using an actual key word from THIS lesson's vocabulary or audioScript
+  if (items.length < 3) {
+    const vocabSpell = lesson.vocab
+      .map((v) => cleanPhrase(v.word).split(/\s+/)[0])
+      .find((w) => /^[A-Za-z]{4,9}$/.test(w) && !usedAnswers.has(w.toLowerCase()));
+    const audioSpell = !vocabSpell
+      ? sentences
+          .join(' ')
+          .split(/[^A-Za-z]+/)
+          .find((w) => w.length >= 5 && w.length <= 9 && !usedAnswers.has(w.toLowerCase()))
+      : undefined;
+    const spellCandidate = vocabSpell || audioSpell;
+    if (spellCandidate) {
+      const upper = spellCandidate.toUpperCase();
+      usedAnswers.add(spellCandidate.toLowerCase());
+      items.push({
+        id: `${lesson.id}-l6-${items.length + 1}`,
+        index: items.length + 1,
+        kind: 'spelling',
+        badgeEn: 'Lesson Word Spelling',
+        badgeVi: 'Đánh vần từ trong bài',
+        audioText: `Today’s key word is ${spellCandidate}. That is spelled ${spellOutForTts(upper)}.`,
+        promptEn: 'Listen to the letter-by-letter spelling and type the lesson word.',
+        promptVi: 'Nghe đánh vần từng chữ cái và gõ lại đúng từ vựng trong bài hôm nay.',
+        placeholderEn: 'Type the word…',
+        placeholderVi: 'Gõ từ vừa nghe…',
+        answer: spellCandidate,
+        acceptedAnswers: [spellCandidate.toLowerCase()],
+      });
+    }
+  }
+
+  return items;
 }
 
 // ============================================================
-// 4. L9: LISTEN & ORDER SEQUENCE (A0–B2)
+// 4. L9: LISTEN & ORDER SEQUENCE (100% Built from THIS Lesson's Audio!)
 // ============================================================
 export interface SequenceStep {
   id: string;
@@ -668,185 +935,51 @@ export interface SequenceOrderingTask {
   shuffledSteps: SequenceStep[];
 }
 
-const DOMAIN_SEQUENCES: Partial<
-  Record<
-    SceneAsset['key'],
-    {
-      contextEn: string;
-      contextVi: string;
-      audioText: string;
-      steps: Array<{ en: string; vi: string }>;
-    }
-  >
-> = {
-  airport: {
-    contextEn: 'Airport check-in & boarding instructions',
-    contextVi: 'Hướng dẫn làm thủ tục tại sân bay',
-    audioText:
-      'First, print your boarding pass at the kiosk. Next, drop off your suitcase at counter twelve. After that, walk through security screening. Finally, head to gate fourteen twenty minutes before departure.',
-    steps: [
-      { en: 'Print the boarding pass at the kiosk', vi: 'In thẻ lên máy bay tại máy tự động' },
-      { en: 'Drop off the suitcase at counter 12', vi: 'Gửi hành lý tại quầy số 12' },
-      { en: 'Go through security screening', vi: 'Đi qua cổng kiểm tra an ninh' },
-      { en: 'Head to gate 14 before departure', vi: 'Di chuyển ra cửa số 14 trước giờ bay' },
-    ],
-  },
-  cafe: {
-    contextEn: 'Ordering & picking up at a busy coffee shop',
-    contextVi: 'Quy trình gọi món tại quán cà phê đông khách',
-    audioText:
-      'First, scan the menu board by the entrance. Second, tell the barista your drink size and ice level. Then, tap your card to pay at the counter. Finally, wait by the pickup shelf for your name.',
-    steps: [
-      { en: 'Check the menu board by the entrance', vi: 'Xem bảng thực đơn gần cửa vào' },
-      { en: 'Choose drink size and ice level', vi: 'Chọn cỡ ly và lượng đá với nhân viên' },
-      { en: 'Pay by card at the counter', vi: 'Chạm thẻ thanh toán tại quầy' },
-      { en: 'Wait at the pickup shelf for your name', vi: 'Chờ gọi tên tại quầy nhận đồ' },
-    ],
-  },
-  food: {
-    contextEn: 'Booking and enjoying dinner with friends',
-    contextVi: 'Trình tự đặt bàn và dùng bữa tại nhà hàng',
-    audioText:
-      'First, call ahead to reserve a quiet corner table. Next, look over the seasonal specials when you arrive. After ordering, share two starters while waiting for the main dish. Finally, split the bill evenly at the table.',
-    steps: [
-      { en: 'Call ahead to reserve a quiet table', vi: 'Gọi trước để đặt bàn góc yên tĩnh' },
-      { en: 'Check the seasonal specials on arrival', vi: 'Xem thực đơn món đặc biệt theo mùa' },
-      { en: 'Share two starters before the main dish', vi: 'Dùng chung 2 món khai vị trước món chính' },
-      { en: 'Split the bill evenly at the end', vi: 'Chia đều hóa đơn vào cuối bữa' },
-    ],
-  },
-  office: {
-    contextEn: 'Running a smooth morning work routine',
-    contextVi: 'Trình tự xử lý công việc buổi sáng hiệu quả',
-    audioText:
-      'First, scan urgent client messages for five minutes. Second, pick the top two tasks for the morning. Next, silence notifications for a ninety-minute focus block. Finally, send a quick progress update before lunch.',
-    steps: [
-      { en: 'Check urgent messages for 5 minutes', vi: 'Lướt nhanh tin nhắn khẩn trong 5 phút' },
-      { en: 'Pick the top two morning priorities', vi: 'Chọn 2 đầu việc ưu tiên nhất buổi sáng' },
-      { en: 'Silence notifications for deep focus', vi: 'Tắt thông báo để tập trung làm sâu' },
-      { en: 'Send a quick update before lunch', vi: 'Gửi cập nhật tiến độ trước giờ trưa' },
-    ],
-  },
-  meeting: {
-    contextEn: 'Leading a focused 20-minute team sync',
-    contextVi: 'Trình tự điều phối cuộc họp nhóm 20 phút',
-    audioText:
-      'First, state the single goal of the meeting clearly. Next, invite each person to share key blockers. After that, compare two practical options as a team. Finally, confirm who owns each action item and the deadline.',
-    steps: [
-      { en: 'State the main goal clearly', vi: 'Nêu rõ mục tiêu chính của cuộc họp' },
-      { en: 'Share current blockers briefly', vi: 'Mỗi người nêu nhanh vướng mắc hiện tại' },
-      { en: 'Compare two practical options', vi: 'Cân nhắc 2 phương án xử lý khả thi' },
-      { en: 'Assign owners and deadlines', vi: 'Chốt người phụ trách và hạn hoàn thành' },
-    ],
-  },
-  fix: {
-    contextEn: 'Handling an unexpected service delay calmly',
-    contextVi: 'Các bước xử lý sự cố chậm tiến độ',
-    audioText:
-      'First, acknowledge the delay honestly without making excuses. Second, check what caused the bottleneck. Next, offer a realistic backup timeline right away. Finally, follow up once the issue is fully resolved.',
-    steps: [
-      { en: 'Acknowledge the delay honestly', vi: 'Thẳng thắn ghi nhận sự chậm trễ' },
-      { en: 'Identify the root bottleneck', vi: 'Kiểm tra nguyên nhân gây nghẽn' },
-      { en: 'Propose a realistic backup timeline', vi: 'Đưa ngay mốc thời gian dự phòng khả thi' },
-      { en: 'Follow up after resolving the issue', vi: 'Nhắn xác nhận lại khi sự cố đã xử lý xong' },
-    ],
-  },
-  health: {
-    contextEn: 'Visiting a clinic for a quick checkup',
-    contextVi: 'Quy trình đi khám sức khỏe tại phòng khám',
-    audioText:
-      'First, check in at the front desk with your ID. Next, wait for the nurse to measure your blood pressure. After that, describe your symptoms clearly to the doctor. Finally, pick up your prescription at the pharmacy counter.',
-    steps: [
-      { en: 'Check in at the front desk', vi: 'Đăng ký tại quầy lễ tân' },
-      { en: 'Have the nurse check blood pressure', vi: 'Y tá đo huyết áp và chỉ số cơ bản' },
-      { en: 'Explain symptoms to the doctor', vi: 'Mô tả rõ triệu chứng với bác sĩ' },
-      { en: 'Pick up medicine at the pharmacy', vi: 'Lấy thuốc tại quầy dược' },
-    ],
-  },
-  interview: {
-    contextEn: 'Preparing for a job interview cleanly',
-    contextVi: 'Trình tự chuẩn bị buổi phỏng vấn xin việc',
-    audioText:
-      'First, research the company’s latest product launch. Second, prepare two concrete stories using real results. Next, test your microphone and camera ten minutes early. Finally, send a brief thank-you note after the call.',
-    steps: [
-      { en: 'Research the company’s recent updates', vi: 'Tìm hiểu sản phẩm mới của công ty' },
-      { en: 'Prepare two result-backed stories', vi: 'Chuẩn bị 2 câu chuyện có kết quả cụ thể' },
-      { en: 'Test mic and camera 10 minutes early', vi: 'Kiểm tra micro và camera trước 10 phút' },
-      { en: 'Send a brief thank-you note afterward', vi: 'Gửi email cảm ơn ngắn gọn sau buổi phỏng vấn' },
-    ],
-  },
-};
+export function hasLessonSequenceFlow(lesson: LessonDay): boolean {
+  const distinct = getDistinctAudioLines(lesson).filter((l) => l.text.split(/\s+/).length >= 4);
+  return distinct.length >= 4;
+}
 
 export function buildSequenceOrdering(lesson: LessonDay): SequenceOrderingTask {
-  const scene = getLessonScene(lesson);
-  const domain = DOMAIN_SEQUENCES[scene.key];
+  // ALWAYS build strictly from THIS lesson's own chronological audioScript — NEVER pull unrelated restaurant/office templates!
+  const distinctLong = getDistinctAudioLines(lesson).filter((l) => l.text.split(/\s+/).length >= 4);
+  let chosenTexts = distinctLong.slice(0, 4).map((l) => l.text);
 
-  if (domain) {
-    const steps: SequenceStep[] = domain.steps.map((s, idx) => ({
+  if (chosenTexts.length < 4) {
+    // Supplement cleanly from remaining distinct audio lines / patterns / vocab examples in THIS lesson only
+    const extras = getLessonSentences(lesson).filter(
+      (s) => !chosenTexts.some((c) => c.toLowerCase() === s.toLowerCase())
+    );
+    chosenTexts = [...chosenTexts, ...extras].slice(0, 4);
+  }
+
+  const audioText = chosenTexts.join(' ');
+  const steps: SequenceStep[] = chosenTexts.map((line, idx) => {
+    const trimmed = line.length > 82 ? `${line.slice(0, 79).trim()}…` : line;
+    return {
       id: `${lesson.id}-seq-${idx + 1}`,
       correctOrder: idx + 1,
-      labelEn: s.en,
-      labelVi: s.vi,
-    }));
-    let shuffled = deterministicShuffle(steps, `${lesson.id}-l9-shuf`);
-    if (shuffled.every((s, idx) => s.correctOrder === idx + 1)) {
-      shuffled = [shuffled[1], shuffled[3], shuffled[0], shuffled[2]];
-    }
-    return {
-      id: `${lesson.id}-l9`,
-      contextEn: domain.contextEn,
-      contextVi: domain.contextVi,
-      audioText: domain.audioText,
-      shuffledSteps: shuffled,
+      labelEn: trimmed,
+      labelVi: trimmed,
     };
+  });
+
+  let shuffled = deterministicShuffle(steps, `${lesson.id}-l9-dial`);
+  if (shuffled.length >= 4 && shuffled.every((s, idx) => s.correctOrder === idx + 1)) {
+    shuffled = [shuffled[2], shuffled[0], shuffled[3], shuffled[1]];
   }
 
-  // Build directly from the lesson's 4 audioScript turns so it matches ANY topic cleanly!
-  const lines = lesson.audioScript.slice(0, 4);
-  if (lines.length >= 4) {
-    const audioText = lines.map((l) => l.text.trim()).join(' ');
-    const steps: SequenceStep[] = lines.map((l, idx) => ({
-      id: `${lesson.id}-seq-${idx + 1}`,
-      correctOrder: idx + 1,
-      labelEn: l.text.length > 78 ? `${l.text.slice(0, 75).trim()}…` : l.text,
-      labelVi: l.text.length > 78 ? `${l.text.slice(0, 75).trim()}…` : l.text,
-    }));
-    let shuffled = deterministicShuffle(steps, `${lesson.id}-l9-dial`);
-    if (shuffled.every((s, idx) => s.correctOrder === idx + 1)) {
-      shuffled = [shuffled[2], shuffled[0], shuffled[3], shuffled[1]];
-    }
-    return {
-      id: `${lesson.id}-l9`,
-      contextEn: `Follow the conversation flow: ${lesson.title.en}`,
-      contextVi: `Nghe diễn biến hội thoại và xếp đúng thứ tự: ${lesson.title.vi}`,
-      audioText,
-      shuffledSteps: shuffled,
-    };
-  }
-
-  // Fallback general practical routine
-  const fallback = DOMAIN_SEQUENCES.office!;
-  const steps: SequenceStep[] = fallback.steps.map((s, idx) => ({
-    id: `${lesson.id}-seq-${idx + 1}`,
-    correctOrder: idx + 1,
-    labelEn: s.en,
-    labelVi: s.vi,
-  }));
-  let shuffled = deterministicShuffle(steps, `${lesson.id}-l9-fb`);
-  if (shuffled.every((s, idx) => s.correctOrder === idx + 1)) {
-    shuffled = [shuffled[1], shuffled[3], shuffled[0], shuffled[2]];
-  }
   return {
     id: `${lesson.id}-l9`,
-    contextEn: fallback.contextEn,
-    contextVi: fallback.contextVi,
-    audioText: fallback.audioText,
+    contextEn: `Follow the conversation flow: ${lesson.title.en}`,
+    contextVi: `Nghe diễn biến đoạn nói trong bài và xếp đúng thứ tự: ${lesson.title.vi}`,
+    audioText,
     shuffledSteps: shuffled,
   };
 }
 
 // ============================================================
-// 5. L11: TRUE / FALSE / NOT GIVEN (A2–C2)
+// 5. L11: TRUE / FALSE / NOT GIVEN (100% Lesson-Grounded · A2–C2)
 // ============================================================
 export type TfngAnswer = 'true' | 'false' | 'not_given';
 
@@ -865,105 +998,117 @@ export interface TfngTask {
   statements: TfngStatement[];
 }
 
-function flipStatementToFalse(lineEn: string, lineVi: string): { en: string; vi: string } {
-  // Clean semantic contradiction transformations
+function flipStatementToFalse(lineEn: string): { en: string; vi: string } {
   const swaps: Array<[RegExp, string, string]> = [
-    [/\balways\b/i, 'never', 'Không bao giờ (trái ngược với đoạn nghe)'],
-    [/\bevery day\b/i, 'only once a month', 'Chỉ một tháng một lần (sai tần suất)'],
-    [/\bmorning\b/i, 'late at night', 'Vào đêm muộn (sai thời điểm)'],
-    [/\bagree\b/i, 'completely disagree', 'Hoàn toàn phản đối (ngược ý người nói)'],
-    [/\bcan\b/i, 'cannot', 'Không thể thực hiện (trái với đoạn nghe)'],
-    [/\bwill\b/i, 'will definitely not', 'Chắc chắn sẽ không làm (ngược ý)'],
-    [/\bneed to\b/i, 'do not need to', 'Không cần phải làm điều đó (ngược ý)'],
-    [/\bgreat\b|\bgood\b|\bhelpful\b|\bnice\b/i, 'disappointing', 'Gây thất vọng (ngược thái độ)'],
+    [/\balways\b/i, 'never', 'Đổi thành “never” (ngược với đoạn nghe)'],
+    [/\bnever\b/i, 'always', 'Đổi thành “always” (ngược với đoạn nghe)'],
+    [/\bevery day\b/i, 'only once a month', 'Đổi tần suất sang “chỉ 1 lần/tháng”'],
+    [/\bmorning\b/i, 'late at night', 'Đổi thời điểm sang “đêm muộn”'],
+    [/\bagree\b/i, 'strongly disagree', 'Đổi thành “phản đối mạnh mẽ”'],
+    [/\bcan\b/i, 'cannot', 'Đổi thành “không thể”'],
+    [/\bcannot\b|\bcan't\b/i, 'can easily', 'Đổi thành “có thể dễ dàng”'],
+    [/\bwill\b/i, 'will not', 'Đổi thành “sẽ không”'],
+    [/\bneed to\b/i, 'do not need to', 'Đổi thành “không cần”'],
+    [/\blike\b/i, 'dislike', 'Đổi thành “không thích”'],
+    [/\bgreat\b|\bgood\b|\bhelpful\b|\bnice\b/i, 'disappointing', 'Đổi sắc thái sang “gây thất vọng”'],
+    [/\bfirst\b/i, 'last', 'Đổi thứ tự từ “đầu tiên” sang “cuối cùng”'],
+    [/\bbefore\b/i, 'long after', 'Đổi mốc thời gian từ “trước” sang “sau rất lâu”'],
   ];
 
-  for (const [re, rep] of swaps) {
+  for (const [re, rep, viNote] of swaps) {
     if (re.test(lineEn)) {
+      const flipped = lineEn.replace(re, rep);
       return {
-        en: lineEn.replace(re, rep),
-        vi: `Người nói khẳng định ngược lại: không đúng với ý "${lineVi}"`,
+        en: flipped,
+        vi: `Phát biểu sai lệch (${viNote}): "${flipped}"`,
       };
     }
   }
 
   return {
-    en: `The speaker says the exact opposite: they reject the idea in "${lineEn.slice(0, 62)}${lineEn.length > 62 ? '…' : ''}"`,
-    vi: `Người nói bác bỏ hoàn toàn ý: "${lineVi.slice(0, 68)}${lineVi.length > 68 ? '…' : ''}"`,
+    en: `The speaker says they completely avoid what is described here: "${lineEn.slice(0, 72)}"`,
+    vi: `Người nói khẳng định họ hoàn toàn tránh né ý sau: "${lineEn.slice(0, 72)}"`,
   };
 }
 
-const NOT_GIVEN_BANK = [
-  {
-    en: 'The speaker mentions that the total cost doubled compared to last year.',
-    vi: 'Người nói cho biết tổng chi phí đã tăng gấp đôi so với năm ngoái.',
-  },
-  {
-    en: 'Both speakers already booked flight tickets to Singapore for next month.',
-    vi: 'Cả hai người nói đều đã đặt vé máy bay sang Singapore vào tháng tới.',
-  },
-  {
-    en: 'A manager from the London branch joined the conversation midway.',
-    vi: 'Một quản lý từ chi nhánh London đã tham gia vào giữa cuộc trao đổi.',
-  },
-  {
-    en: 'The speakers decided to cancel everything because of heavy rain outside.',
-    vi: 'Hai người quyết định hủy toàn bộ kế hoạch vì bên ngoài đang mưa lớn.',
-  },
-  {
-    en: 'They agreed to pay a 20% extra fee for express weekend delivery.',
-    vi: 'Họ đồng ý trả thêm 20% phụ phí để giao hàng hỏa tốc cuối tuần.',
-  },
-];
+function buildTopicNotGiven(lesson: LessonDay, audioText: string): { en: string; vi: string } {
+  const lower = audioText.toLowerCase();
+  const candidates = [
+    {
+      guard: /euro|500|price|cost/,
+      en: `In this clip about “${lesson.title.en}”, the speaker mentions an exact fee of 500 euros.`,
+      vi: `Trong đoạn nghe về “${lesson.title.vi}”, người nói nhắc đến khoản phí đúng 500 euro.`,
+    },
+    {
+      guard: /tokyo|japan|flight/,
+      en: `The speaker adds that this exact plan will take place in Tokyo next winter.`,
+      vi: `Người nói bổ sung rằng kế hoạch này sẽ diễn ra tại Tokyo vào mùa đông tới.`,
+    },
+    {
+      guard: /ten years|10 years|decade/,
+      en: `The speaker states they have followed this exact habit for over ten years.`,
+      vi: `Người nói cho biết họ đã duy trì chính xác điều này hơn 10 năm rồi.`,
+    },
+    {
+      guard: /email|newsletter|pdf/,
+      en: `The speaker promises to mail a printed 30-page manual by tomorrow morning.`,
+      vi: `Người nói hứa sẽ gửi bưu điện một cuốn hướng dẫn in dài 30 trang vào sáng mai.`,
+    },
+  ];
+
+  const safe = candidates.filter((c) => !c.guard.test(lower));
+  const picked = pickSeeded(safe.length > 0 ? safe : candidates, `${lesson.id}-ng`);
+  return { en: picked.en, vi: picked.vi };
+}
 
 export function buildTrueFalseNg(lesson: LessonDay): TfngTask {
-  const blocks = lesson.audioScript.filter((b) => b.text.trim().split(/\s+/).length >= 4);
-  const usedBlocks = blocks.slice(0, 5);
-  const audioText = usedBlocks.map((b) => b.text.trim()).join(' ');
-
+  const usedBlocks = getDistinctAudioLines(lesson)
+    .filter((b) => b.text.split(/\s+/).length >= 4)
+    .slice(0, 5);
+  const audioText = usedBlocks.map((b) => b.text).join(' ');
   const statements: TfngStatement[] = [];
 
   if (usedBlocks[0]) {
     statements.push({
       id: `${lesson.id}-tfng-1`,
-      statementEn: `According to the clip: ${usedBlocks[0].text}`,
+      statementEn: usedBlocks[0].text,
       statementVi: `Theo đoạn nghe: "${usedBlocks[0].text}"`,
       correct: 'true',
-      evidenceEn: `Directly stated: "${usedBlocks[0].text}"`,
+      evidenceEn: `Stated directly in the clip: "${usedBlocks[0].text}"`,
       evidenceVi: `Được nêu trực tiếp trong bài nghe: "${usedBlocks[0].text}"`,
     });
   }
 
   const falseSource = usedBlocks[Math.min(2, usedBlocks.length - 1)] || usedBlocks[0];
   if (falseSource) {
-    const flipped = flipStatementToFalse(falseSource.text, falseSource.text);
+    const flipped = flipStatementToFalse(falseSource.text);
     statements.push({
       id: `${lesson.id}-tfng-2`,
       statementEn: flipped.en,
       statementVi: flipped.vi,
       correct: 'false',
       evidenceEn: `Contradicted by the clip: "${falseSource.text}"`,
-      evidenceVi: `Trái ngược với thông tin nghe được: "${falseSource.text}"`,
+      evidenceVi: `Trái ngược với câu gốc nghe được: "${falseSource.text}"`,
     });
   }
 
-  const ng = pickSeeded(NOT_GIVEN_BANK, `${lesson.id}-ng-1`);
+  const ng = buildTopicNotGiven(lesson, audioText);
   statements.push({
     id: `${lesson.id}-tfng-3`,
     statementEn: ng.en,
     statementVi: ng.vi,
     correct: 'not_given',
-    evidenceEn: 'This detail is never mentioned anywhere in the recording.',
-    evidenceVi: 'Thông tin này hoàn toàn không được nhắc tới trong đoạn nghe.',
+    evidenceEn: 'This detail is never mentioned anywhere in today’s recording.',
+    evidenceVi: 'Chi tiết này hoàn toàn không xuất hiện trong đoạn nghe hôm nay.',
   });
 
   if (usedBlocks[3]) {
     statements.push({
       id: `${lesson.id}-tfng-4`,
-      statementEn: `One speaker clearly points out: ${usedBlocks[3].text}`,
-      statementVi: `Một người nói nhấn mạnh: "${usedBlocks[3].text}"`,
+      statementEn: usedBlocks[3].text,
+      statementVi: `Người nói cũng đề cập: "${usedBlocks[3].text}"`,
       correct: 'true',
-      evidenceEn: `Confirmed verbatim: "${usedBlocks[3].text}"`,
+      evidenceEn: `Confirmed in the recording: "${usedBlocks[3].text}"`,
       evidenceVi: `Khớp đúng nội dung nghe được: "${usedBlocks[3].text}"`,
     });
   }
@@ -976,7 +1121,7 @@ export function buildTrueFalseNg(lesson: LessonDay): TfngTask {
 }
 
 // ============================================================
-// 6. MAKE A DECISION + L10/L12 ACTION BRIEF (A2–C2)
+// 6. MAKE A DECISION + L10/L12 ACTION BRIEF (100% Lesson-Grounded · A2–C2)
 // ============================================================
 export interface DecisionOption {
   id: string;
@@ -998,7 +1143,6 @@ export interface MakeDecisionTask {
   options: DecisionOption[];
   reasonEn: string;
   reasonVi: string;
-  // Optional L10/L12 Action Item check for B1+–C2
   actionQuestion?: {
     promptEn: string;
     promptVi: string;
@@ -1006,265 +1150,116 @@ export interface MakeDecisionTask {
   };
 }
 
-interface DecisionScenarioSeed {
-  scenes: SceneAsset['key'][];
-  minStage: number;
-  titleEn: string;
-  titleVi: string;
-  audioText: string;
-  questionEn: string;
-  questionVi: string;
-  reasonEn: string;
-  reasonVi: string;
-  options: Array<{
-    titleEn: string;
-    titleVi: string;
-    specsEn: string[];
-    specsVi: string[];
-    isBest: boolean;
-  }>;
-  actionPromptEn: string;
-  actionPromptVi: string;
-  actionOkEn: string;
-  actionOkVi: string;
-  actionWrongEn: string[];
-  actionWrongVi: string[];
-}
-
-const DECISION_SCENARIOS: DecisionScenarioSeed[] = [
-  {
-    scenes: ['food', 'cafe', 'family', 'hello'],
-    minStage: 1,
-    titleEn: 'Voicemail: Team Welcome Lunch',
-    titleVi: 'Tin nhắn thoại: Chọn quán ăn trưa đón đồng nghiệp mới',
-    audioText:
-      'Hi, it’s Maya! We’re taking our new teammate out for lunch at twelve-thirty today. Our budget is under twenty dollars per person, it has to be within a five-minute walk of the office, and we need at least two vegetarian dishes. Please book the table by eleven AM and drop the confirmation in the team chat.',
-    questionEn: 'Which restaurant meets ALL three constraints from Maya’s voicemail?',
-    questionVi: 'Quán nào đáp ứng ĐỦ cả 3 yêu cầu trong tin nhắn thoại của Maya?',
-    reasonEn: 'Green Bowl Bistro is $16/person, 3 minutes away, and offers 6 vegetarian dishes.',
-    reasonVi: 'Green Bowl Bistro giá $16/người, đi bộ 3 phút và có sẵn 6 món chay — đạt đủ cả 3 tiêu chí.',
-    options: [
-      {
-        titleEn: 'Green Bowl Bistro',
-        titleVi: 'Green Bowl Bistro',
-        specsEn: ['$16 per person', '3-min walk', '6 vegetarian bowls'],
-        specsVi: ['$16 / người', 'Đi bộ 3 phút', '6 món chay phong phú'],
-        isBest: true,
-      },
-      {
-        titleEn: 'Prime Grill House',
-        titleVi: 'Prime Grill House',
-        specsEn: ['$28 per person', '2-min walk', 'Steakhouse only'],
-        specsVi: ['$28 / người (vượt ngân sách)', 'Đi bộ 2 phút', 'Chuyên thịt nướng'],
-        isBest: false,
-      },
-      {
-        titleEn: 'Lotus Garden Cafe',
-        titleVi: 'Lotus Garden Cafe',
-        specsEn: ['$14 per person', '18-min taxi ride', 'Full vegetarian menu'],
-        specsVi: ['$14 / người', 'Đi taxi 18 phút (quá xa)', 'Thực đơn chay'],
-        isBest: false,
-      },
-    ],
-    actionPromptEn: 'Action Item (L10): What must be done by 11:00 AM?',
-    actionPromptVi: 'Việc cần chốt (L10): Bạn cần hoàn thành việc gì trước 11:00 sáng?',
-    actionOkEn: 'Book the table and post confirmation in team chat',
-    actionOkVi: 'Đặt bàn xong và nhắn xác nhận vào nhóm chat',
-    actionWrongEn: [
-      'Pre-order steak sets and pay cash upfront',
-      'Move lunch to 2:30 PM tomorrow',
-    ],
-    actionWrongVi: [
-      'Đặt trước phần bít tết và trả tiền mặt ngay',
-      'Dời bữa trưa sang 2:30 chiều ngày mai',
-    ],
-  },
-  {
-    scenes: ['airport', 'directions', 'weather'],
-    minStage: 1,
-    titleEn: 'Travel Update: Choosing the Best Flight',
-    titleVi: 'Thông báo lịch công tác: Chọn chuyến bay phù hợp',
-    audioText:
-      'Quick update on Friday’s client visit: our workshop starts at two PM sharp, so I must land before noon. Company policy caps economy tickets at three hundred dollars, and I cannot take an overnight layover. Once you pick the flight, please send the itinerary to Minh before five PM today.',
-    questionEn: 'Which flight should you book based on the speaker’s constraints?',
-    questionVi: 'Bạn nên chốt chuyến bay nào để thỏa mãn mọi điều kiện vừa nghe?',
-    reasonEn: 'Flight VN214 lands at 10:40 AM, costs $265, and is direct (no layover).',
-    reasonVi: 'Chuyến VN214 hạ cánh 10:40 sáng, giá $265 và bay thẳng không quá cảnh.',
-    options: [
-      {
-        titleEn: 'Flight VN214 · Direct',
-        titleVi: 'Chuyến VN214 · Bay thẳng',
-        specsEn: ['Lands 10:40 AM', '$265 Economy', 'Non-stop (2h 10m)'],
-        specsVi: ['Hạ cánh 10:40 sáng', '$265 phổ thông', 'Bay thẳng 2g10p'],
-        isBest: true,
-      },
-      {
-        titleEn: 'Flight Pacific 88 · Direct',
-        titleVi: 'Chuyến Pacific 88 · Bay thẳng',
-        specsEn: ['Lands 1:45 PM', '$210 Economy', 'Non-stop (2h 05m)'],
-        specsVi: ['Hạ cánh 1:45 chiều (trễ giờ họp)', '$210 phổ thông', 'Bay thẳng'],
-        isBest: false,
-      },
-      {
-        titleEn: 'Flight AirLink 502',
-        titleVi: 'Chuyến AirLink 502',
-        specsEn: ['Lands 9:15 AM', '$390 Flex', 'Overnight layover'],
-        specsVi: ['Hạ cánh 9:15 sáng', '$390 (vượt trần $300)', 'Quá cảnh qua đêm'],
-        isBest: false,
-      },
-    ],
-    actionPromptEn: 'Action Item (L12): Who needs the itinerary and by when?',
-    actionPromptVi: 'Chốt đầu việc (L12): Cần gửi lịch trình cho ai và trước mấy giờ?',
-    actionOkEn: 'Send itinerary to Minh before 5:00 PM today',
-    actionOkVi: 'Gửi lịch trình bay cho Minh trước 5:00 chiều hôm nay',
-    actionWrongEn: [
-      'Email the hotel front desk next Monday',
-      'Cancel the 2:00 PM workshop immediately',
-    ],
-    actionWrongVi: [
-      'Gửi email cho lễ tân khách sạn vào thứ Hai tới',
-      'Hủy buổi workshop lúc 2:00 chiều ngay lập tức',
-    ],
-  },
-  {
-    scenes: ['office', 'meeting', 'fix', 'milestone', 'skills'],
-    minStage: 2,
-    titleEn: 'Project Sync: Picking the Rollout Plan',
-    titleVi: 'Cuộc họp dự án: Chọn phương án triển khai tối ưu',
-    audioText:
-      'Team, we have three weeks before the public launch, and engineering capacity is tight. We cannot risk downtime for existing customers, and we need measurable feedback within ten days so we can adjust quickly. Let’s have Daniel lead the pilot checklist and share the metrics by next Thursday.',
-    questionEn: 'Which rollout plan fits the team’s risk and timeline constraints?',
-    questionVi: 'Phương án triển khai nào khớp đúng với ràng buộc rủi ro và tiến độ của nhóm?',
-    reasonEn: 'Option A (10% beta pilot) avoids full downtime, runs on tight capacity, and gives real metrics in 7 days.',
-    reasonVi: 'Phương án Pilot 10% tránh sập hệ thống diện rộng, vừa sức đội kỹ thuật và có số liệu thật sau 7 ngày.',
-    options: [
-      {
-        titleEn: '10% Beta Pilot First',
-        titleVi: 'Thử nghiệm 10% nhóm khách trước',
-        specsEn: ['Zero core downtime', 'Metrics ready in 7 days', 'Low engineering load'],
-        specsVi: ['Không gián đoạn hệ thống chính', 'Có số liệu sau 7 ngày', 'Vừa sức đội ngũ'],
-        isBest: true,
-      },
-      {
-        titleEn: 'All-at-Once Global Switch',
-        titleVi: 'Bật toàn bộ người dùng cùng lúc',
-        specsEn: ['2-hour planned downtime', 'Instant full rollout', 'High rollback risk'],
-        specsVi: ['Cần bảo trì tắt hệ thống 2 giờ', 'Bật toàn bộ ngay', 'Rủi ro lỗi cao'],
-        isBest: false,
-      },
-      {
-        titleEn: 'Full Rebuild Next Quarter',
-        titleVi: 'Làm lại toàn bộ vào quý sau',
-        specsEn: ['No feedback for 60 days', 'Needs 4 extra engineers', 'Misses launch window'],
-        specsVi: ['60 ngày mới có số liệu', 'Cần thêm 4 kỹ sư', 'Lỡ mốc ra mắt'],
-        isBest: false,
-      },
-    ],
-    actionPromptEn: 'Meeting Action Item (L12): Who owns the metrics update and when is it due?',
-    actionPromptVi: 'Chốt Action Item (L12): Ai phụ trách báo cáo số liệu và hạn chót là khi nào?',
-    actionOkEn: 'Daniel leads the pilot checklist and shares metrics by next Thursday',
-    actionOkVi: 'Daniel phụ trách checklist pilot và gửi số liệu trước thứ Năm tuần tới',
-    actionWrongEn: [
-      'Engineering pauses all work until next quarter',
-      'Customers test without any tracking metrics',
-    ],
-    actionWrongVi: [
-      'Đội kỹ thuật tạm dừng toàn bộ tới quý sau',
-      'Khách hàng tự dùng thử không cần đo lường',
-    ],
-  },
-  {
-    scenes: ['shopping', 'finance', 'home', 'hobbies', 'health', 'interview', 'live', 'phone', 'past', 'routine'],
-    minStage: 1,
-    titleEn: 'Smart Decision: Choosing a Training Plan',
-    titleVi: 'Cân nhắc phương án: Chọn gói học/dịch vụ phù hợp',
-    audioText:
-      'I work full-time until six PM, so live morning sessions won’t work for me. I want speaking feedback every week, and I’d like to keep the monthly budget under sixty dollars. Let’s sign up tonight and schedule my first speaking check for Saturday morning.',
-    questionEn: 'Which plan matches the speaker’s schedule, goal, and budget?',
-    questionVi: 'Gói nào phù hợp đồng thời với giờ giấc, mục tiêu và ngân sách người nói nêu ra?',
-    reasonEn: 'Flex Evening + Weekly Coach is $49/month, runs evenings/weekends, and includes weekly speaking feedback.',
-    reasonVi: 'Gói Linh hoạt Tối & Cuối tuần có giá $49/tháng, học ngoài giờ hành chính và có phản hồi nói hằng tuần.',
-    options: [
-      {
-        titleEn: 'Flex Evening + Weekly Coach',
-        titleVi: 'Linh hoạt Tối & Cuối tuần + Sửa nói',
-        specsEn: ['$49 / month', 'Evening & weekend slots', 'Weekly speaking feedback'],
-        specsVi: ['$49 / tháng', 'Học buổi tối & cuối tuần', 'Có sửa bài nói mỗi tuần'],
-        isBest: true,
-      },
-      {
-        titleEn: 'Morning Intensive Bootcamp',
-        titleVi: 'Khóa cấp tốc buổi sáng',
-        specsEn: ['$55 / month', '8:00 AM live daily', 'Group speaking'],
-        specsVi: ['$55 / tháng', '8:00 sáng mỗi ngày (trùng giờ làm)', 'Luyện theo nhóm'],
-        isBest: false,
-      },
-      {
-        titleEn: 'Private 1-on-1 VIP',
-        titleVi: 'Kèm riêng 1-1 VIP',
-        specsEn: ['$190 / month', 'Anytime flexible', 'Daily 1-on-1 coach'],
-        specsVi: ['$190 / tháng (vượt ngân sách)', 'Giờ linh hoạt', 'Kèm 1-1 mỗi ngày'],
-        isBest: false,
-      },
-    ],
-    actionPromptEn: 'Next Step (L10): When is the first speaking check scheduled?',
-    actionPromptVi: 'Bước tiếp theo (L10): Buổi kiểm tra nói đầu tiên được đặt vào lúc nào?',
-    actionOkEn: 'Sign up tonight and book the first check for Saturday morning',
-    actionOkVi: 'Đăng ký tối nay và đặt buổi kiểm tra nói vào sáng thứ Bảy',
-    actionWrongEn: [
-      'Wait until next month to decide',
-      'Join the 8:00 AM weekday session',
-    ],
-    actionWrongVi: [
-      'Đợi sang tháng sau mới quyết định',
-      'Tham gia lớp 8:00 sáng các ngày trong tuần',
-    ],
-  },
-];
-
 export function buildMakeDecision(
   lesson: LessonDay,
   profile: LessonDifficultyProfile
 ): MakeDecisionTask {
-  const scene = getLessonScene(lesson);
-  const matching = DECISION_SCENARIOS.filter((s) => s.scenes.includes(scene.key));
-  const pool = matching.length > 0 ? matching : DECISION_SCENARIOS;
-  const chosen = pool[seedHash(`${lesson.id}-dec`) % pool.length];
+  const lines = getDistinctAudioLines(lesson).slice(0, 5);
+  const audioText = lines.map((l) => l.text).join(' ') || lesson.goal.en;
+  const v0 = lesson.vocab[0];
+  const v1 = lesson.vocab[1] || v0;
+  const v2 = lesson.vocab[2] || v1;
+  const k0 = cleanPhrase(v0?.word || lesson.title.en);
+  const k1 = cleanPhrase(v1?.word || 'clear plan');
+  const k2 = cleanPhrase(v2?.word || 'next step');
+  const m0 = v0?.meaningVi.split(/[;(]/)[0].trim() || lesson.title.vi;
+  const m1 = v1?.meaningVi.split(/[;(]/)[0].trim() || lesson.goal.vi;
 
-  const options = deterministicShuffle(chosen.options, `${lesson.id}-dec-opts`).map((o, idx) => ({
+  const rawOptions: Omit<DecisionOption, 'id' | 'letter'>[] = [
+    {
+      titleEn: `Aligned Plan: Focus on “${k0}” & “${k1}”`,
+      titleVi: `Phương án khớp bài: Tập trung “${k0}” & “${k1}”`,
+      specsEn: [
+        `Directly applies: ${k0} (${m0})`,
+        `Addresses: ${k1} (${m1})`,
+        `Matches today’s goal: ${lesson.goal.en.slice(0, 72)}`,
+      ],
+      specsVi: [
+        `Áp dụng đúng trọng tâm: ${k0} (${m0})`,
+        `Giải quyết đúng ý: ${k1} (${m1})`,
+        `Sát mục tiêu bài nghe hôm nay`,
+      ],
+      isBest: true,
+    },
+    {
+      titleEn: `Rushed Shortcut: Skip “${k0}” completely`,
+      titleVi: `Phương án vội vàng: Bỏ qua hoàn toàn “${k0}”`,
+      specsEn: [
+        `Ignores the core point about ${k0}`,
+        `Leaves ${k2} unresolved`,
+        'Rushes to close without verifying key details',
+      ],
+      specsVi: [
+        `Bỏ sót ý chính về ${k0}`,
+        `Chưa xử lý phần ${k2}`,
+        'Chốt vội mà chưa xác nhận lại chi tiết',
+      ],
+      isBest: false,
+    },
+    {
+      titleEn: `Indefinite Delay: Cancel & revisit next year`,
+      titleVi: `Phương án trì hoãn: Hủy bỏ và để sang năm`,
+      specsEn: [
+        'Cancels the plan discussed in the clip',
+        `Fails to act on ${k1}`,
+        'No concrete follow-up step or timeline',
+      ],
+      specsVi: [
+        'Hủy toàn bộ nội dung vừa bàn trong đoạn nghe',
+        `Không có hành động cho ${k1}`,
+        'Không chốt bước tiếp theo hay mốc thời gian',
+      ],
+      isBest: false,
+    },
+  ];
+
+  const options = deterministicShuffle(rawOptions, `${lesson.id}-dec-opts`).map((o, idx) => ({
     id: `${lesson.id}-dec-opt-${idx}`,
     letter: String.fromCharCode(65 + idx),
     ...o,
   }));
 
+  const closingLine = lines[lines.length - 1]?.text || lesson.patterns[0]?.exampleEn || lesson.goal.en;
+
   const task: MakeDecisionTask = {
     id: `${lesson.id}-l-decision`,
-    scenarioTitleEn: chosen.titleEn,
-    scenarioTitleVi: chosen.titleVi,
-    audioText: chosen.audioText,
-    questionEn: chosen.questionEn,
-    questionVi: chosen.questionVi,
+    scenarioTitleEn: `Decision Brief: ${lesson.title.en}`,
+    scenarioTitleVi: `Tình huống chốt phương án: ${lesson.title.vi}`,
+    audioText,
+    questionEn: `Based on today’s clip (“${lesson.title.en}”), which response fits the speakers’ actual priorities?`,
+    questionVi: `Dựa trên đoạn nghe hôm nay (“${lesson.title.vi}”), phương án nào sát đúng trọng tâm người nói nêu ra?`,
     options,
-    reasonEn: chosen.reasonEn,
-    reasonVi: chosen.reasonVi,
+    reasonEn: `The recording directly emphasizes “${k0}” and “${k1}”, matching the goal: ${lesson.goal.en}`,
+    reasonVi: `Đoạn nghe tập trung trực tiếp vào “${k0}” (${m0}) và “${k1}” (${m1}), khớp với mục tiêu bài hôm nay.`,
   };
 
   if (profile.stageIndex >= 2) {
     const rawChoices = deterministicShuffle(
       [
-        { id: 'act-ok', textEn: chosen.actionOkEn, textVi: chosen.actionOkVi, isCorrect: true },
-        ...chosen.actionWrongEn.map((en, i) => ({
-          id: `act-no-${i}`,
-          textEn: en,
-          textVi: chosen.actionWrongVi[i] || en,
+        {
+          id: 'act-ok',
+          textEn: `Follow through on: “${closingLine.slice(0, 88)}”`,
+          textVi: `Bám sát kết luận trong đoạn nghe: “${closingLine.slice(0, 88)}”`,
+          isCorrect: true,
+        },
+        {
+          id: 'act-no-0',
+          textEn: 'Drop the discussion and switch to an unrelated project immediately',
+          textVi: 'Bỏ ngang toàn bộ nội dung vừa bàn để chuyển sang việc không liên quan',
           isCorrect: false,
-        })),
+        },
+        {
+          id: 'act-no-1',
+          textEn: 'Refuse all suggestions from the clip and cancel follow-ups',
+          textVi: 'Bác bỏ mọi gợi ý vừa nghe và hủy luôn bước theo dõi tiếp theo',
+          isCorrect: false,
+        },
       ],
       `${lesson.id}-dec-act`
     );
     task.actionQuestion = {
-      promptEn: chosen.actionPromptEn,
-      promptVi: chosen.actionPromptVi,
+      promptEn: 'Key Takeaway (L12): Which next step aligns with the closing remark?',
+      promptVi: 'Chốt hành động (L12): Bước tiếp theo nào khớp đúng với ý chốt của đoạn nghe?',
       choices: rawChoices,
     };
   }
@@ -1273,7 +1268,7 @@ export function buildMakeDecision(
 }
 
 // ============================================================
-// 7. L13: LISTENING FOR IMPLIED MEANING (A2+ -> C2)
+// 7. L13: LISTENING FOR IMPLIED MEANING (100% Lesson-Grounded · A2+–C2)
 // ============================================================
 export interface ImpliedMeaningItem {
   id: string;
@@ -1288,133 +1283,86 @@ export interface ImpliedMeaningItem {
   clueVi: string;
 }
 
-const IMPLIED_BANK_INTERMEDIATE = [
-  {
-    contextEn: 'Two coworkers talking before a Friday deadline',
-    contextVi: 'Hai đồng nghiệp trao đổi trước hạn chót thứ Sáu',
-    audioText: 'I love the design concept, honestly—I’m just not sure we can code all five pages before Friday afternoon.',
-    okEn: 'She thinks the scope is too big for the current deadline and wants to trim it.',
-    okVi: 'Cô ấy khéo léo báo rằng khối lượng quá nhiều so với hạn thứ Sáu và muốn rút gọn bớt.',
-    wrong: [
-      { en: 'She dislikes the visual design completely.', vi: 'Cô ấy không thích bản thiết kế chút nào.' },
-      { en: 'She is confident they will finish early on Thursday.', vi: 'Cô ấy tự tin nhóm sẽ làm xong sớm từ thứ Năm.' },
-    ],
-    clueEn: '"I love X, honestly—I’m just not sure…" is a classic polite pushback on timeline/scope.',
-    clueVi: 'Cấu trúc "I love…, I’m just not sure…" là cách từ chối/cảnh báo tiến độ lịch sự.',
-  },
-  {
-    contextEn: 'Inviting a friend to dinner',
-    contextVi: 'Rủ bạn đi ăn tối',
-    audioText: 'That restaurant looks amazing, though I’ve had a really long week and I still have a mountain of emails waiting.',
-    okEn: 'He is politely turning down the invitation for tonight.',
-    okVi: 'Anh ấy đang từ chối khéo lời mời đi ăn tối hôm nay.',
-    wrong: [
-      { en: 'He wants you to book a table there right now.', vi: 'Anh ấy muốn bạn đặt bàn ngay bây giờ.' },
-      { en: 'He thinks the restaurant food is too expensive.', vi: 'Anh ấy chê đồ ăn ở quán đó quá đắt.' },
-    ],
-    clueEn: 'Praising the idea followed by "though + heavy workload" signals a gentle refusal.',
-    clueVi: 'Khen trước rồi nối bằng "though + lý do bận/mệt" là dấu hiệu từ chối khéo rất phổ biến.',
-  },
-  {
-    contextEn: 'Checking on a delayed package',
-    contextVi: 'Hỏi thăm đơn hàng bị trễ',
-    audioText: 'Well, the tracker has said "out for delivery" since nine this morning, and it is already six PM.',
-    okEn: 'She doubts the package will actually arrive today and feels frustrated.',
-    okVi: 'Cô ấy nghi ngờ kiện hàng khó giao kịp hôm nay và đang hơi sốt ruột.',
-    wrong: [
-      { en: 'She is thrilled that delivery was faster than expected.', vi: 'Cô ấy vui mừng vì hàng giao nhanh hơn dự kiến.' },
-      { en: 'She forgot she ordered anything online.', vi: 'Cô ấy quên mất mình từng đặt hàng.' },
-    ],
-    clueEn: 'Contrasting "since 9 AM" with "already 6 PM" implies skepticism without saying "it’s late".',
-    clueVi: 'Đặt đối lập mốc "từ 9 giờ sáng" với "đã 6 giờ tối rồi" ngụ ý sự nghi ngờ/thất vọng.',
-  },
-  {
-    contextEn: 'Reviewing a team proposal',
-    contextVi: 'Góp ý cho bản đề xuất của nhóm',
-    audioText: 'It is certainly an ambitious budget. Have we checked what happens if sales grow slower than ten percent?',
-    okEn: 'He thinks the budget assumptions are too optimistic and wants a backup scenario.',
-    okVi: 'Anh ấy cho rằng dự toán đang quá lạc quan và muốn có phương án dự phòng.',
-    wrong: [
-      { en: 'He wants to approve the budget immediately without changes.', vi: 'Anh ấy muốn duyệt ngân sách ngay không cần sửa.' },
-      { en: 'He believes sales will definitely grow over twenty percent.', vi: 'Anh ấy tin chắc doanh số sẽ tăng trên 20%.' },
-    ],
-    clueEn: 'Calling a budget "ambitious" + asking a "what if slower" question gently challenges overly rosy numbers.',
-    clueVi: 'Từ "ambitious" kết hợp câu hỏi "nếu tăng chậm hơn thì sao?" là cách phản biện mềm về số liệu.',
-  },
-];
+function analyzeImpliedIntent(line: string, lesson: LessonDay): {
+  okEn: string;
+  okVi: string;
+  wrong: Array<{ en: string; vi: string }>;
+  clueEn: string;
+  clueVi: string;
+} {
+  const matchedVocab = lesson.vocab.find((v) => {
+    const kw = cleanPhrase(v.word).toLowerCase();
+    return kw.length >= 3 && line.toLowerCase().includes(kw);
+  });
+  const kwNote = matchedVocab
+    ? ` (“${cleanPhrase(matchedVocab.word)}” = ${matchedVocab.meaningVi.split(/[;(]/)[0].trim()})`
+    : '';
 
-const IMPLIED_BANK_ADVANCED = [
-  {
-    contextEn: 'Executive committee reviewing a vendor contract',
-    contextVi: 'Ban lãnh đạo rà soát hợp đồng nhà cung cấp',
-    audioText: 'Their pitch deck was certainly polished, yet I noticed the pricing appendix left out implementation support.',
-    okEn: 'She suspects hidden post-sale costs and warns against signing too quickly.',
-    okVi: 'Cô ấy nghi ngờ có chi phí ẩn sau bán hàng và cảnh báo không nên ký vội.',
+  if (/\b(but|however|though|although|yet|instead|still|trade-off|risk|blind spot|unless|provided)\b/i.test(line)) {
+    return {
+      okEn: `Raising a polite caution, contrast, or hidden condition${kwNote}.`,
+      okVi: `Đang khéo léo chỉ ra điểm đánh đổi, rủi ro hoặc điều kiện cần lưu ý${kwNote}.`,
+      wrong: [
+        { en: 'Giving unconditional praise with zero concerns.', vi: 'Khen ngợi tuyệt đối mà không có bất kỳ lo ngại nào.' },
+        { en: 'Changing the subject to a completely unrelated topic.', vi: 'Chuyển hẳn sang một chủ đề khác không liên quan.' },
+      ],
+      clueEn: 'Contrast/hedging markers (but, though, yet, however, provided) signal a nuanced caveat.',
+      clueVi: 'Các từ nối đối lập/rào đón (but, though, yet, however…) báo hiệu một lưu ý hay phản biện mềm.',
+    };
+  }
+  if (line.trim().endsWith('?')) {
+    return {
+      okEn: `Probing for clearer facts, alignment, or a specific commitment${kwNote}.`,
+      okVi: `Đang chủ động hỏi xoáy để làm rõ thông tin hoặc chốt cam kết cụ thể${kwNote}.`,
+      wrong: [
+        { en: 'Closing the conversation without expecting any reply.', vi: 'Kết thúc cuộc nói chuyện mà không cần phản hồi.' },
+        { en: 'Admitting they completely forgot the topic.', vi: 'Thừa nhận đã quên hoàn toàn chủ đề đang bàn.' },
+      ],
+      clueEn: 'Direct questions in dialogue steer the listener toward concrete details or agreement.',
+      clueVi: 'Câu hỏi trực tiếp trong hội thoại nhằm dẫn dắt đối phương chốt chi tiết rõ ràng.',
+    };
+  }
+  if (/\b(should|could|let['’]?s|recommend|suggest|try|need to|better to|worth|prioritize)\b/i.test(line)) {
+    return {
+      okEn: `Steerring the conversation toward a practical action or recommendation${kwNote}.`,
+      okVi: `Đang gợi mở một hướng xử lý thực tế hoặc đề xuất bước đi cụ thể${kwNote}.`,
+      wrong: [
+        { en: 'Complaining about the past with no proposed solution.', vi: 'Chỉ phàn nàn chuyện cũ mà không đề xuất cách giải quyết.' },
+        { en: 'Refusing to take any responsibility or action.', vi: 'Từ chối tham gia hay thực hiện bất kỳ hành động nào.' },
+      ],
+      clueEn: 'Action modals (should, could, let’s, need to) signal a constructive proposal.',
+      clueVi: 'Động từ đề xuất (should, could, let’s, need to…) cho thấy người nói đang đưa ra phương án.',
+    };
+  }
+  return {
+    okEn: `Highlighting a key insight or real-world point directly tied to “${lesson.title.en}”${kwNote}.`,
+    okVi: `Đang nhấn mạnh một nhận định cốt lõi gắn trực tiếp với bài “${lesson.title.vi}”${kwNote}.`,
     wrong: [
-      { en: 'She is convinced the vendor offers free full support.', vi: 'Cô ấy tin chắc nhà cung cấp hỗ trợ triển khai miễn phí.' },
-      { en: 'She only cares about slide formatting quality.', vi: 'Cô ấy chỉ quan tâm tới hình thức trình bày slide.' },
+      { en: 'Politely refusing an invitation to meet later.', vi: 'Đang từ chối khéo một lời mời gặp mặt.' },
+      { en: 'Expressing frustration over a cancelled order.', vi: 'Đang bức xúc vì một đơn hàng bị hủy.' },
     ],
-    clueEn: '"Certainly polished, yet…" signals diplomatic skepticism pointing to a missing contractual risk.',
-    clueVi: 'Cặp "certainly…, yet…" là sắc thái nghi ngại khéo léo để chỉ ra rủi ro bị bỏ sót.',
-  },
-  {
-    contextEn: 'Post-launch retrospective meeting',
-    contextVi: 'Cuộc họp tổng kết sau khi ra mắt sản phẩm',
-    audioText: 'Let’s just say the rollout taught us a lot about testing under real traffic before making big promises.',
-    okEn: 'The launch hit serious stability issues that embarrassed the team.',
-    okVi: 'Đợt ra mắt đã gặp sự cố lớn về tải thực tế khiến nhóm rút ra bài học đắt giá.',
-    wrong: [
-      { en: 'The rollout was completely flawless from minute one.', vi: 'Đợt ra mắt diễn ra hoàn hảo không một lỗi nhỏ.' },
-      { en: 'The team plans to skip load testing next time.', vi: 'Nhóm dự định bỏ qua bước kiểm thử tải ở lần tới.' },
-    ],
-    clueEn: 'Understatement ("Let’s just say… taught us a lot") is how fluent speakers refer to a rough setback diplomatically.',
-    clueVi: 'Lối nói giảm nói tránh ("Let’s just say… taught us a lot") ngụ ý đợt chạy thật đã gặp trục trặc lớn.',
-  },
-  {
-    contextEn: 'Negotiating project ownership across teams',
-    contextVi: 'Thống nhất trách nhiệm giữa hai phòng ban',
-    audioText: 'We’re happy to support the launch, provided the analytics sign-off stays squarely with the product team.',
-    okEn: 'They will help only under a strict boundary: they refuse to own analytics approval.',
-    okVi: 'Họ chỉ đồng ý hỗ trợ nếu giữ ranh giới rõ: không nhận trách nhiệm ký duyệt phần dữ liệu.',
-    wrong: [
-      { en: 'They volunteered to take over all analytics work permanently.', vi: 'Họ xung phong gánh toàn bộ mảng dữ liệu lâu dài.' },
-      { en: 'They refused to collaborate on the launch at all.', vi: 'Họ từ chối hợp tác hoàn toàn trong đợt ra mắt.' },
-    ],
-    clueEn: '"Happy to…, provided…" expresses conditional agreement with a firm boundary.',
-    clueVi: '"Provided…" đánh dấu sự đồng thuận có điều kiện cứng nhằm giữ ranh giới trách nhiệm.',
-  },
-  {
-    contextEn: 'Manager giving feedback on a draft report',
-    contextVi: 'Quản lý góp ý cho bản nháp báo cáo',
-    audioText: 'The research is thorough—if you can bring the main recommendation up to page one, executives won’t have to hunt for it.',
-    okEn: 'The conclusion is currently buried too deep and needs to move to the very top.',
-    okVi: 'Bản báo cáo đang giấu kết luận quá sâu và cần đưa kiến nghị chính lên ngay trang đầu.',
-    wrong: [
-      { en: 'The report lacks enough research data.', vi: 'Bản báo cáo đang thiếu dữ liệu nghiên cứu.' },
-      { en: 'Executives prefer reading long background sections first.', vi: 'Lãnh đạo thích đọc phần nền dài dòng trước.' },
-    ],
-    clueEn: '"Won’t have to hunt for it" gently flags poor structure while praising the research effort.',
-    clueVi: 'Cụm "không phải đi tìm" là cách góp ý tinh tế rằng bố cục đang bị giấu ý chính.',
-  },
-];
+    clueEn: matchedVocab
+      ? `Notice how “${cleanPhrase(matchedVocab.word)}” frames the speaker’s real stance.`
+      : 'Listen to the stressed content words that carry the speaker’s main stance.',
+    clueVi: matchedVocab
+      ? `Chú ý cách người nói dùng cụm “${cleanPhrase(matchedVocab.word)}” để thể hiện lập trường.`
+      : 'Nghe kỹ các từ khóa được nhấn giọng để nắm đúng sắc thái người nói.',
+  };
+}
 
 export function buildImpliedMeaning(
   lesson: LessonDay,
-  profile: LessonDifficultyProfile
+  _profile: LessonDifficultyProfile
 ): ImpliedMeaningItem[] {
-  const pool =
-    profile.stageIndex >= 4
-      ? [...IMPLIED_BANK_ADVANCED, ...IMPLIED_BANK_INTERMEDIATE]
-      : profile.stageIndex === 3
-        ? [...IMPLIED_BANK_INTERMEDIATE.slice(0, 2), ...IMPLIED_BANK_ADVANCED.slice(0, 2)]
-        : IMPLIED_BANK_INTERMEDIATE;
+  const lines = getDistinctAudioLines(lesson).filter((l) => l.text.split(/\s+/).length >= 6);
+  const picked = (lines.length >= 3 ? lines : getDistinctAudioLines(lesson)).slice(0, 3);
 
-  const picked = deterministicShuffle(pool, `${lesson.id}-l13`).slice(0, 3);
-  return picked.map((item, idx) => {
+  return picked.map((line, idx) => {
+    const analysis = analyzeImpliedIntent(line.text, lesson);
     const opts = deterministicShuffle(
       [
-        { id: `imp-${idx}-ok`, textEn: item.okEn, textVi: item.okVi, isCorrect: true },
-        ...item.wrong.map((w, wi) => ({
+        { id: `imp-${idx}-ok`, textEn: analysis.okEn, textVi: analysis.okVi, isCorrect: true },
+        ...analysis.wrong.map((w, wi) => ({
           id: `imp-${idx}-w-${wi}`,
           textEn: w.en,
           textVi: w.vi,
@@ -1423,23 +1371,24 @@ export function buildImpliedMeaning(
       ],
       `${lesson.id}-l13-opt-${idx}`
     );
+
     return {
       id: `${lesson.id}-l13-${idx}`,
       index: idx + 1,
-      contextEn: item.contextEn,
-      contextVi: item.contextVi,
-      audioText: item.audioText,
-      questionEn: 'What does the speaker REALLY imply?',
-      questionVi: 'Ý ngầm thật sự của người nói là gì?',
+      contextEn: `From today’s dialogue: ${lesson.title.en}`,
+      contextVi: `Trích từ hội thoại bài hôm nay: ${lesson.title.vi}`,
+      audioText: line.text,
+      questionEn: 'What is the speaker really signaling in this remark?',
+      questionVi: 'Người nói đang thật sự muốn truyền đạt sắc thái/ý định gì qua câu này?',
       options: opts,
-      clueEn: item.clueEn,
-      clueVi: item.clueVi,
+      clueEn: analysis.clueEn,
+      clueVi: analysis.clueVi,
     };
   });
 }
 
 // ============================================================
-// 8. S8: IDENTIFY MISSING INFORMATION (Information Gap Speaking · A0–B2)
+// 8. S8: IDENTIFY MISSING INFORMATION (100% Built from THIS Lesson's Q&A!)
 // ============================================================
 export interface InfoGapRow {
   id: string;
@@ -1466,196 +1415,154 @@ export interface MissingInfoTask {
   rows: InfoGapRow[];
 }
 
-interface MissingInfoTemplate {
-  scenes: SceneAsset['key'][];
-  cardTitleEn: string;
-  cardTitleVi: string;
-  partnerName: string;
-  scenarioEn: string;
-  scenarioVi: string;
-  rows: Omit<InfoGapRow, 'id'>[];
+function inferFieldLabelsFromQuestion(qEn: string, fallbackIdx: number): { en: string; vi: string } {
+  const q = qEn.toLowerCase();
+  if (/how old|age/.test(q)) return { en: 'Age', vi: 'Tuổi' };
+  if (/your name|who/.test(q)) return { en: 'Name', vi: 'Tên' };
+  if (/where.*from/.test(q)) return { en: 'Hometown / Country', vi: 'Quê quán / Quốc gia' };
+  if (/where.*live/.test(q)) return { en: 'City', vi: 'Nơi sống' };
+  if (/what do you do|job|work/.test(q)) return { en: 'Job / Role', vi: 'Nghề nghiệp' };
+  if (/what time|when/.test(q)) return { en: 'Time / Schedule', vi: 'Thời gian' };
+  if (/how much|price|cost/.test(q)) return { en: 'Price', vi: 'Giá tiền' };
+  if (/where is|location|address/.test(q)) return { en: 'Location', vi: 'Địa điểm' };
+  if (/order|drink|eat|food/.test(q)) return { en: 'Choice / Order', vi: 'Món chọn' };
+  return { en: `Key Detail ${fallbackIdx}`, vi: `Thông tin ${fallbackIdx}` };
 }
-
-const MISSING_INFO_TEMPLATES: MissingInfoTemplate[] = [
-  {
-    scenes: ['meeting', 'office', 'interview', 'milestone', 'skills', 'live'],
-    cardTitleEn: 'Client Workshop Brief',
-    cardTitleVi: 'Phiếu thông tin buổi Workshop',
-    partnerName: 'Alex',
-    scenarioEn: 'Three details are missing from your schedule. Speak a polite English question for each blank, then listen to Alex’s reply to fill it in.',
-    scenarioVi: 'Lịch làm việc của bạn đang thiếu 3 ô thông tin. Hãy bấm micro nói câu hỏi bằng tiếng Anh cho từng ô trống, rồi bấm Nghe Alex trả lời để điền đủ bảng.',
-    rows: [
-      { fieldEn: 'Topic', fieldVi: 'Chủ đề', givenValueEn: 'Q3 Client Kickoff', givenValueVi: 'Khởi động dự án Quý 3', isMissing: false },
-      {
-        fieldEn: 'Start Time',
-        fieldVi: 'Giờ bắt đầu',
-        isMissing: true,
-        askPromptEn: 'Ask Alex what time the workshop starts.',
-        askPromptVi: 'Hỏi Alex xem buổi workshop bắt đầu lúc mấy giờ.',
-        starterQuestionEn: 'What time does the workshop start?',
-        partnerAnswerAudioEn: 'It starts at ten-thirty AM sharp, so let’s log in five minutes early.',
-        revealedValueEn: '10:30 AM',
-        revealedValueVi: '10:30 sáng',
-      },
-      { fieldEn: 'Host', fieldVi: 'Người điều phối', givenValueEn: 'Hannah Tran', givenValueVi: 'Hannah Trần', isMissing: false },
-      {
-        fieldEn: 'Location / Room',
-        fieldVi: 'Phòng họp / Địa điểm',
-        isMissing: true,
-        askPromptEn: 'Ask where the session is being held.',
-        askPromptVi: 'Hỏi xem buổi họp diễn ra ở phòng nào hoặc online.',
-        starterQuestionEn: 'Where is the workshop taking place?',
-        partnerAnswerAudioEn: 'We booked Meeting Room B on the fourth floor, with a backup Zoom link.',
-        revealedValueEn: 'Room B · 4th Floor',
-        revealedValueVi: 'Phòng B · Tầng 4',
-      },
-      {
-        fieldEn: 'What to Bring',
-        fieldVi: 'Cần chuẩn bị gì',
-        isMissing: true,
-        askPromptEn: 'Ask what you should prepare or bring.',
-        askPromptVi: 'Hỏi xem bạn cần chuẩn bị hoặc mang theo tài liệu gì.',
-        starterQuestionEn: 'Do I need to bring anything to the session?',
-        partnerAnswerAudioEn: 'Just bring your laptop and two slides summarizing last month’s numbers.',
-        revealedValueEn: 'Laptop + 2 summary slides',
-        revealedValueVi: 'Laptop + 2 slide tóm tắt số liệu',
-      },
-    ],
-  },
-  {
-    scenes: ['airport', 'directions', 'weather', 'fix'],
-    cardTitleEn: 'Hotel & Airport Pickup Card',
-    cardTitleVi: 'Phiếu đặt phòng & đưa đón sân bay',
-    partnerName: 'Maya',
-    scenarioEn: 'Your travel sheet has 3 blank fields. Ask Maya aloud in English to get each missing detail, then reveal her answer.',
-    scenarioVi: 'Phiếu lịch trình du lịch của bạn bị trống 3 ô. Bấm micro đặt câu hỏi bằng tiếng Anh cho Maya, sau đó nghe câu trả lời để điền đầy đủ.',
-    rows: [
-      { fieldEn: 'Hotel Name', fieldVi: 'Tên khách sạn', givenValueEn: 'Riverside Boutique Hotel', givenValueVi: 'Khách sạn Riverside Boutique', isMissing: false },
-      {
-        fieldEn: 'Check-in Time',
-        fieldVi: 'Giờ nhận phòng',
-        isMissing: true,
-        askPromptEn: 'Ask what time you can check in.',
-        askPromptVi: 'Hỏi xem mấy giờ bạn có thể nhận phòng.',
-        starterQuestionEn: 'What time can I check in?',
-        partnerAnswerAudioEn: 'Standard check-in opens at two PM, and we can hold your luggage earlier.',
-        revealedValueEn: '2:00 PM (luggage drop earlier)',
-        revealedValueVi: '14:00 (gửi hành lý trước được)',
-      },
-      {
-        fieldEn: 'Airport Shuttle Fee',
-        fieldVi: 'Phí xe đưa đón sân bay',
-        isMissing: true,
-        askPromptEn: 'Ask how much the airport shuttle costs.',
-        askPromptVi: 'Hỏi xem xe đưa đón sân bay giá bao nhiêu.',
-        starterQuestionEn: 'How much does the airport shuttle cost?',
-        partnerAnswerAudioEn: 'It is eighteen dollars one way, or free if you stay three nights.',
-        revealedValueEn: '$18 one way (free for 3+ nights)',
-        revealedValueVi: '$18 / lượt (miễn phí từ 3 đêm)',
-      },
-      { fieldEn: 'Breakfast', fieldVi: 'Bữa sáng', givenValueEn: 'Included (6:30–10:00 AM)', givenValueVi: 'Đã bao gồm (6:30–10:00)', isMissing: false },
-      {
-        fieldEn: 'Driver Meeting Point',
-        fieldVi: 'Điểm hẹn tài xế',
-        isMissing: true,
-        askPromptEn: 'Ask where the driver will wait for you.',
-        askPromptVi: 'Hỏi xem tài xế sẽ đứng chờ bạn ở cổng nào.',
-        starterQuestionEn: 'Where will the driver meet me at the airport?',
-        partnerAnswerAudioEn: 'He will wait right outside Arrival Gate 3 holding a blue sign with your name.',
-        revealedValueEn: 'Outside Arrival Gate 3',
-        revealedValueVi: 'Ngay ngoài Cửa đến số 3',
-      },
-    ],
-  },
-  {
-    scenes: ['food', 'cafe', 'shopping', 'finance', 'family', 'home', 'hobbies', 'health', 'hello', 'phone', 'past', 'routine'],
-    cardTitleEn: 'Weekend Meetup & Booking Card',
-    cardTitleVi: 'Phiếu lịch hẹn cuối tuần',
-    partnerName: 'Sam',
-    scenarioEn: 'Your invitation card is missing 3 key details. Ask Sam complete English questions aloud, then listen to his reply.',
-    scenarioVi: 'Thiệp hẹn cuối tuần đang bị khuyết 3 chi tiết quan trọng. Bấm micro nói câu hỏi bằng tiếng Anh cho từng ô trống, rồi nghe Sam trả lời.',
-    rows: [
-      { fieldEn: 'Activity', fieldVi: 'Hoạt động', givenValueEn: 'Coffee & Weekend Catch-up', givenValueVi: 'Cà phê & trò chuyện cuối tuần', isMissing: false },
-      {
-        fieldEn: 'Day & Time',
-        fieldVi: 'Thứ & giờ hẹn',
-        isMissing: true,
-        askPromptEn: 'Ask Sam which day and time you are meeting.',
-        askPromptVi: 'Hỏi Sam xem mình gặp nhau vào thứ mấy và mấy giờ.',
-        starterQuestionEn: 'What day and time are we meeting?',
-        partnerAnswerAudioEn: 'Let’s meet this Saturday morning at nine-fifteen.',
-        revealedValueEn: 'Saturday · 9:15 AM',
-        revealedValueVi: 'Thứ Bảy · 9:15 sáng',
-      },
-      {
-        fieldEn: 'Exact Address',
-        fieldVi: 'Địa chỉ quán',
-        isMissing: true,
-        askPromptEn: 'Ask where the place is located.',
-        askPromptVi: 'Hỏi địa chỉ quán ở đâu.',
-        starterQuestionEn: 'Where is the cafe located?',
-        partnerAnswerAudioEn: 'It’s at twenty-four Maple Street, right across from the central park.',
-        revealedValueEn: '24 Maple Street (across from the park)',
-        revealedValueVi: '24 Maple Street (đối diện công viên)',
-      },
-      { fieldEn: 'Who’s Coming', fieldVi: 'Ai tham gia', givenValueEn: 'You, Sam & Linh', givenValueVi: 'Bạn, Sam & Linh', isMissing: false },
-      {
-        fieldEn: 'Parking / Transit',
-        fieldVi: 'Gửi xe / Di chuyển',
-        isMissing: true,
-        askPromptEn: 'Ask whether parking or bus access is available nearby.',
-        askPromptVi: 'Hỏi xem gần đó có chỗ gửi xe hoặc trạm xe buýt không.',
-        starterQuestionEn: 'Is there parking or a bus stop nearby?',
-        partnerAnswerAudioEn: 'Yes, free motorbike parking is behind the building, and Bus 12 stops right outside.',
-        revealedValueEn: 'Free parking behind building / Bus 12',
-        revealedValueVi: 'Gửi xe miễn phí sau nhà / Xe buýt số 12',
-      },
-    ],
-  },
-];
 
 export function buildMissingInfoTask(
   lesson: LessonDay,
   profile: LessonDifficultyProfile
 ): MissingInfoTask {
-  const scene = getLessonScene(lesson);
-  const match = MISSING_INFO_TEMPLATES.find((t) => t.scenes.includes(scene.key));
-  const chosen = match || MISSING_INFO_TEMPLATES[seedHash(`${lesson.id}-s8`) % MISSING_INFO_TEMPLATES.length];
-
-  // For A0-A1 beginners, keep 2 missing rows so it feels super approachable; A2+ gets all 3
-  let missingSeen = 0;
+  const partnerName = lesson.rolePlay?.partnerName || 'Linh';
   const maxMissing = profile.stageIndex === 0 ? 2 : 3;
 
-  const rows: InfoGapRow[] = chosen.rows.map((r, idx) => {
-    if (r.isMissing) {
-      missingSeen += 1;
-      if (missingSeen > maxMissing) {
-        return {
-          id: `${lesson.id}-gap-${idx}`,
-          fieldEn: r.fieldEn,
-          fieldVi: r.fieldVi,
-          givenValueEn: r.revealedValueEn,
-          givenValueVi: r.revealedValueVi,
-          isMissing: false,
-        };
+  const missingCandidates: Array<{
+    fieldEn: string;
+    fieldVi: string;
+    askPromptEn: string;
+    askPromptVi: string;
+    starterQuestionEn: string;
+    partnerAnswerAudioEn: string;
+    revealedValueEn: string;
+    revealedValueVi: string;
+  }> = [];
+
+  const seenQ = new Set<string>();
+  const addCandidate = (
+    qEn: string,
+    aEn: string,
+    fieldEn?: string,
+    fieldVi?: string,
+    aVi?: string
+  ) => {
+    const cleanQ = qEn.trim();
+    const cleanA = aEn.trim();
+    if (!cleanQ || !cleanA) return;
+    const norm = cleanQ.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (seenQ.has(norm)) return;
+    seenQ.add(norm);
+    const inferred = inferFieldLabelsFromQuestion(cleanQ, missingCandidates.length + 1);
+    missingCandidates.push({
+      fieldEn: fieldEn || inferred.en,
+      fieldVi: fieldVi || inferred.vi,
+      askPromptEn: `Ask ${partnerName} aloud using today’s question: "${cleanQ}"`,
+      askPromptVi: `Hỏi ${partnerName} bằng tiếng Anh theo mẫu hôm nay: "${cleanQ}"`,
+      starterQuestionEn: cleanQ,
+      partnerAnswerAudioEn: cleanA,
+      revealedValueEn: cleanA,
+      revealedValueVi: aVi || cleanA,
+    });
+  };
+
+  // 1. Harvest authored Speed Drill Q&A from THIS lesson
+  for (const sd of lesson.speedDrill || []) {
+    if (missingCandidates.length >= maxMissing) break;
+    addCandidate(sd.questionEn, sd.modelAnswerEn);
+  }
+
+  // 2. Harvest direct Q -> A turns from THIS lesson's audioScript
+  for (let i = 0; i < lesson.audioScript.length - 1 && missingCandidates.length < maxMissing; i += 1) {
+    const cur = lesson.audioScript[i].text.trim();
+    const next = lesson.audioScript[i + 1].text.trim();
+    if (cur.endsWith('?') && !next.endsWith('?') && next.split(/\s+/).length >= 2) {
+      addCandidate(cur, next);
+    }
+  }
+
+  // 3. Harvest Q&A embedded in vocab examples (e.g. "How old are you? — I'm twenty-six.")
+  for (const v of lesson.vocab) {
+    if (missingCandidates.length >= maxMissing) break;
+    if (v.exampleEn.includes('?') && /[—–-]/.test(v.exampleEn)) {
+      const [qPart, aPart] = v.exampleEn.split(/\?\s*[—–-]?\s*/);
+      if (qPart && aPart) {
+        addCandidate(`${qPart.trim()}?`, aPart.trim(), cleanPhrase(v.word), v.meaningVi.split(/[;(]/)[0].trim(), v.exampleVi);
       }
     }
-    return { id: `${lesson.id}-gap-${idx}`, ...r };
-  });
+  }
+
+  // 4. Fill remaining slots from THIS lesson's patterns & vocab examples (100% on-topic!)
+  for (const v of lesson.vocab) {
+    if (missingCandidates.length >= maxMissing) break;
+    const kw = cleanPhrase(v.word);
+    const meanVi = v.meaningVi.split(/[;(]/)[0].trim();
+    const isQuestionWord = kw.endsWith('?');
+    const qEn = isQuestionWord
+      ? kw
+      : `Could you tell me about ${kw.toLowerCase()}?`;
+    const aEn = v.exampleEn.trim();
+    if (aEn && !aEn.endsWith('?')) {
+      addCandidate(qEn, aEn, kw, meanVi, v.exampleVi || meanVi);
+    }
+  }
+
+  const rows: InfoGapRow[] = [
+    {
+      id: `${lesson.id}-gap-topic`,
+      fieldEn: 'Lesson Topic',
+      fieldVi: 'Chủ đề hôm nay',
+      givenValueEn: lesson.title.en,
+      givenValueVi: lesson.title.vi,
+      isMissing: false,
+    },
+    ...(lesson.patterns[0]
+      ? [
+          {
+            id: `${lesson.id}-gap-pattern`,
+            fieldEn: 'Core Pattern',
+            fieldVi: 'Mẫu câu chính',
+            givenValueEn: lesson.patterns[0].template,
+            givenValueVi: lesson.patterns[0].exampleVi || lesson.patterns[0].template,
+            isMissing: false,
+          },
+        ]
+      : []),
+    ...missingCandidates.slice(0, maxMissing).map((c, idx) => ({
+      id: `${lesson.id}-gap-m-${idx}`,
+      fieldEn: c.fieldEn,
+      fieldVi: c.fieldVi,
+      isMissing: true,
+      askPromptEn: c.askPromptEn,
+      askPromptVi: c.askPromptVi,
+      starterQuestionEn: c.starterQuestionEn,
+      partnerAnswerAudioEn: c.partnerAnswerAudioEn,
+      revealedValueEn: c.revealedValueEn,
+      revealedValueVi: c.revealedValueVi,
+    })),
+  ];
 
   return {
     id: `${lesson.id}-s8`,
-    cardTitleEn: `${chosen.cardTitleEn} · ${lesson.title.en}`,
-    cardTitleVi: `${chosen.cardTitleVi}`,
-    partnerName: chosen.partnerName,
-    scenarioEn: chosen.scenarioEn,
-    scenarioVi: chosen.scenarioVi,
+    cardTitleEn: `Info Check · ${lesson.title.en}`,
+    cardTitleVi: `Hỏi điền thông tin · ${lesson.title.vi}`,
+    partnerName,
+    scenarioEn: `Ask ${partnerName} aloud using today’s questions to fill in the missing rows below.`,
+    scenarioVi: `Bấm micro hỏi ${partnerName} bằng mẫu câu của bài hôm nay để điền đủ các ô còn trống.`,
     rows,
   };
 }
 
 // ============================================================
-// 9. S9: 4-STEP GUIDED STORYTELLING (A0–B2)
+// 9. S9: 4-STEP GUIDED STORYTELLING (A1+–B2 · Never A0)
 // ============================================================
 export interface StoryBeat {
   step: number;
@@ -1679,51 +1586,49 @@ export function buildStorytellingTask(
   lesson: LessonDay,
   profile: LessonDifficultyProfile
 ): StorytellingTask {
-  const scene = getLessonScene(lesson);
-  const kw1 = cleanPhrase(lesson.vocab[0]?.word || 'everyday plan');
-  const kw2 = cleanPhrase(lesson.vocab[1]?.word || 'quick solution');
+  const kw1 = cleanPhrase(lesson.vocab[0]?.word || lesson.title.en);
+  const kw2 = cleanPhrase(lesson.vocab[1]?.word || lesson.vocab[0]?.word || 'key detail');
+  const patternExample = lesson.patterns[0]?.exampleEn || `Today I want to share a quick moment about ${lesson.title.en.toLowerCase()}.`;
   const isUpper = profile.stageIndex >= 2;
 
   return {
     id: `${lesson.id}-s9`,
-    titleEn: `Tell a real 4-step story about: ${scene.labelEn} (${lesson.title.en})`,
-    titleVi: `Kể một câu chuyện thật theo 4 bước gắn với chủ đề: ${lesson.title.vi}`,
+    titleEn: `4-Step Mini Story: ${lesson.title.en}`,
+    titleVi: `Kể ngắn theo 4 bước gắn với bài: ${lesson.title.vi}`,
     targetSec: Math.min(75, Math.max(35, profile.soloSpeakingSec)),
-    modelOpeningEn: isUpper
-      ? `A couple of weeks ago, I had a memorable moment with ${kw1}…`
-      : `Last week, I had a simple story about ${kw1}. First, I…`,
+    modelOpeningEn: patternExample,
     beats: [
       {
         step: 1,
-        labelEn: 'Setting',
+        labelEn: 'Context',
         labelVi: 'Bối cảnh',
-        connectorEn: isUpper ? 'Recently / A while back,' : 'First / Last week,',
-        promptEn: `Say when and where it happened (${scene.labelEn.toLowerCase()}).`,
-        promptVi: `Nêu thời gian, địa điểm và bạn đang đi cùng ai (${scene.labelVi.toLowerCase()}).`,
+        connectorEn: isUpper ? 'Recently / A while back,' : 'First / Usually,',
+        promptEn: `Set the scene connected to “${lesson.title.en}” (who, when, where).`,
+        promptVi: `Nêu nhanh bối cảnh gắn với “${lesson.title.vi}” (ai, khi nào, ở đâu).`,
       },
       {
         step: 2,
-        labelEn: 'Main Event',
-        labelVi: 'Diễn biến',
+        labelEn: 'Main Moment',
+        labelVi: 'Chi tiết chính',
         connectorEn: isUpper ? 'At first / Before long,' : 'Next / Then,',
-        promptEn: `Describe what you planned to do using "${kw1}".`,
-        promptVi: `Kể điều bạn dự định làm (thử lồng cụm "${kw1}").`,
+        promptEn: `Describe what happened using “${kw1}”.`,
+        promptVi: `Kể diễn biến chính và lồng cụm “${kw1}”.`,
       },
       {
         step: 3,
-        labelEn: 'Twist / Detail',
+        labelEn: 'Detail / Turning Point',
         labelVi: 'Điểm đáng nhớ',
-        connectorEn: isUpper ? 'Unexpectedly / However,' : 'Suddenly / But then,',
-        promptEn: `Share one small surprise, challenge, or turning point ("${kw2}").`,
-        promptVi: `Kể một chi tiết bất ngờ hoặc khó khăn nhỏ xảy ra (gợi ý: "${kw2}").`,
+        connectorEn: isUpper ? 'However / Interestingly,' : 'After that / Also,',
+        promptEn: `Add one specific detail or reaction using “${kw2}”.`,
+        promptVi: `Thêm một chi tiết cụ thể hoặc phản ứng của bạn (gợi ý: “${kw2}”).`,
       },
       {
         step: 4,
-        labelEn: 'Outcome',
-        labelVi: 'Kết quả & cảm nhận',
-        connectorEn: isUpper ? 'In the end / Looking back,' : 'Finally / In the end,',
-        promptEn: 'Wrap up how it ended and what you learned or felt.',
-        promptVi: 'Chốt lại kết quả cuối cùng và cảm nhận hoặc bài học của bạn.',
+        labelEn: 'Wrap-up',
+        labelVi: 'Chốt lại',
+        connectorEn: isUpper ? 'In the end / Looking back,' : 'Finally / So,',
+        promptEn: 'Wrap up the result and what you felt or learned.',
+        promptVi: 'Chốt kết quả cuối cùng và cảm nhận của bạn.',
       },
     ],
   };
@@ -1751,13 +1656,13 @@ export function buildInfoTransferTask(
   lesson: LessonDay,
   profile: LessonDifficultyProfile
 ): InfoTransferTask {
-  const scene = getLessonScene(lesson);
   const v1 = cleanPhrase(lesson.vocab[0]?.word || 'key priority');
   const v2 = cleanPhrase(lesson.vocab[1]?.word || 'practical change');
   const v3 = cleanPhrase(lesson.vocab[2]?.word || 'clear follow-up');
-  const line1 = lesson.audioScript[0]?.text || `Today’s focus is ${lesson.title.en}.`;
-  const line2 = lesson.audioScript[1]?.text || `The key point is making ${v1} clear for everyone.`;
-  const line3 = lesson.audioScript[2]?.text || `As a next step, we should apply ${v2} this week.`;
+  const distinct = getDistinctAudioLines(lesson);
+  const line1 = distinct[0]?.text || `Today’s focus is ${lesson.title.en}.`;
+  const line2 = distinct[1]?.text || lesson.patterns[0]?.exampleEn || `The key point is ${v1}.`;
+  const line3 = distinct[2]?.text || lesson.patterns[1]?.exampleEn || `Next, we focus on ${v2}.`;
   const isAdvanced = profile.stageIndex >= 4;
 
   const sourceAudioEn = `${line1} ${line2} ${line3}`;
@@ -1769,14 +1674,14 @@ export function buildInfoTransferTask(
       : 'Update a teammate who missed the conversation (45–60 seconds)',
     audienceVi: isAdvanced
       ? 'Tóm tắt lại cho sếp/đối tác bận rộn trong 60–90 giây bằng lời của chính bạn'
-      : 'Thuật lại ngắn gọn cho đồng nghiệp/bạn bè vắng mặt (45–60 giây, không đọc nguyên văn)',
+      : 'Thuật lại ngắn gọn cho đồng nghiệp/bạn bè vắng mặt (45–60 giây)',
     sourceAudioEn,
-    headlineEn: `${scene.labelEn} · ${lesson.title.en}`,
-    headlineVi: `${scene.labelVi} · ${lesson.title.vi}`,
+    headlineEn: lesson.title.en,
+    headlineVi: lesson.title.vi,
     facts: [
       {
-        labelEn: 'Context',
-        labelVi: 'Bối cảnh',
+        labelEn: 'Goal',
+        labelVi: 'Mục tiêu',
         valueEn: lesson.goal.en,
         valueVi: lesson.goal.vi,
       },
@@ -1800,11 +1705,11 @@ export function buildInfoTransferTask(
       },
     ],
     missionEn: isAdvanced
-      ? 'Listen to the source brief, hide the notes, and synthesize the core takeaway plus your recommendation in your own words.'
-      : 'Listen to the source clip or scan the 4 facts below, then retell the main message naturally in your own words.',
+      ? 'Listen to the source brief, hide the notes, and synthesize the core takeaway in your own words.'
+      : 'Listen to the source clip or scan the 4 facts below, then retell the main message in your own words.',
     missionVi: isAdvanced
-      ? 'Nghe bản tin nguồn, ẩn bảng ghi chú và tổng hợp lại cốt lõi + đề xuất bằng cách diễn đạt của riêng bạn.'
-      : 'Nghe đoạn nguồn hoặc xem nhanh 4 dòng dữ liệu dưới đây, sau đó thuật lại mạch lạc bằng lời của bạn (tránh đọc chép nguyên văn).',
+      ? 'Nghe bản tin nguồn, ẩn ghi chú và tổng hợp lại ý cốt lõi bằng lời của bạn.'
+      : 'Nghe đoạn nguồn hoặc xem nhanh 4 dòng dữ liệu rồi thuật lại tự nhiên bằng lời của bạn.',
     paraphraseTipsEn: isAdvanced
       ? [
           'Open with the bottom line: "To sum up the core issue…"',
@@ -1932,24 +1837,24 @@ export function buildStructuredPresentation(
   const qaPrompts = [
     {
       name: 'Director Claire',
-      en: 'Fair point—but what if a skeptical stakeholder says this takes too much time and budget right now?',
-      vi: 'Quan điểm hay đấy—nhưng nếu một bên liên quan phản đối rằng cách này tốn quá nhiều thời gian và chi phí lúc này thì bạn đáp sao?',
-      tacticEn: 'Acknowledge the concern first ("That is a valid concern…"), then offer a small low-risk pilot.',
-      tacticVi: 'Ghi nhận lo ngại trước ("That is a valid concern…"), rồi đề xuất thử nghiệm nhỏ ít rủi ro.',
+      en: `Fair point on ${lesson.title.en.toLowerCase()}—but what if someone says your approach takes too much time right now?`,
+      vi: `Quan điểm về "${lesson.title.vi}" khá hay—nhưng nếu có người phản biện rằng cách này tốn thời gian lúc này thì bạn đáp sao?`,
+      tacticEn: 'Acknowledge the concern first ("That is a valid concern…"), then offer a small low-risk step.',
+      tacticVi: 'Ghi nhận lo ngại trước ("That is a valid concern…"), rồi đề xuất bước thử nhỏ ít rủi ro.',
     },
     {
       name: 'Client Marcus',
-      en: 'Sounds solid in theory. What is the single biggest risk if this goes wrong, and how would you prevent it?',
-      vi: 'Nghe lý thuyết rất ổn. Vậy rủi ro lớn nhất nếu triển khai trục trặc là gì, và bạn phòng ngừa ra sao?',
+      en: `What is the biggest risk around ${kw1}, and how would you handle it smoothly?`,
+      vi: `Rủi ro lớn nhất liên quan tới "${kw1}" là gì, và bạn xử lý ra sao cho gọn?`,
       tacticEn: 'Name one realistic risk transparently, then immediately pair it with a concrete safeguard.',
       tacticVi: 'Chỉ thẳng 1 rủi ro thực tế, rồi nối ngay biện pháp phòng ngừa cụ thể.',
     },
     {
       name: 'Lead Reviewer Linh',
-      en: 'If you had to cut your plan in half to deliver results in one week, which part would you keep first?',
-      vi: 'Nếu buộc phải cắt một nửa kế hoạch để có kết quả ngay trong 1 tuần, bạn giữ lại phần nào đầu tiên?',
-      tacticEn: 'Prioritize ruthlessly: state the #1 highest-leverage action and explain what can safely wait.',
-      tacticVi: 'Chốt dứt khoát 1 ưu tiên tác động lớn nhất và nói rõ phần nào có thể lùi lại an toàn.',
+      en: `If you only had one week to show progress on ${lesson.title.en.toLowerCase()}, what single step comes first?`,
+      vi: `Nếu chỉ có 1 tuần để chứng minh hiệu quả về "${lesson.title.vi}", bạn ưu tiên làm bước nào đầu tiên?`,
+      tacticEn: 'Prioritize clearly: state the #1 highest-impact action and explain why it unlocks the rest.',
+      tacticVi: 'Chốt dứt khoát 1 ưu tiên quan trọng nhất và nêu lý do ngắn gọn.',
     },
   ];
 

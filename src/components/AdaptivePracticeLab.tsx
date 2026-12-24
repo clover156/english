@@ -211,7 +211,7 @@ function renderVisualFactCard(card: VisualFactCard, languageMode: LanguageMode) 
     );
   }
 
-  if (card.kind === 'place') {
+  if (card.kind === 'place' || card.kind === 'item') {
     const iconStroke = 'stroke-slate-800 dark:stroke-slate-100';
     const iconFill = 'fill-slate-800 dark:fill-slate-100';
     const accentBg =
@@ -384,6 +384,103 @@ function renderVisualFactCard(card: VisualFactCard, languageMode: LanguageMode) 
             <svg viewBox="0 0 64 64" className="w-16 h-16" aria-hidden="true">
               <path d="M12 39c0-11 9-19 20-19s20 8 20 19a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6z" fill="none" className={iconStroke} strokeWidth="3.2" strokeLinejoin="round" />
               <path d="M24 23l-3 11M34 21l-2 13M43 24l-2 10" fill="none" className="stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="2.8" strokeLinecap="round" />
+            </svg>
+          );
+        case 'item_shoes':
+          // Clean side-profile sneaker / running shoe
+          return (
+            <svg viewBox="0 0 64 64" className="w-16 h-16" aria-hidden="true">
+              <path d="M10 42h44a3 3 0 0 0 3-3v-2c0-4-3-6-9-7l-11-3-8-10-4 3c-2 2-5 2-8 0l-3-2-4 13v8a3 3 0 0 0 3 3z" fill="none" className={iconStroke} strokeWidth="3" strokeLinejoin="round" />
+              <path d="M10 46h46" fill="none" className="stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="3.2" strokeLinecap="round" />
+              <path d="M29 24l5-2M32 28l5-2M36 32l4-1.5" fill="none" className="stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="2.4" strokeLinecap="round" />
+            </svg>
+          );
+        case 'item_shirt':
+          // Classic collared T-shirt / shirt
+          return (
+            <svg viewBox="0 0 64 64" className="w-16 h-16" aria-hidden="true">
+              <path d="M23 14l9 5 9-5 12 8-6 10-6-4v22H23V28l-6 4-6-10 12-8z" fill="none" className={iconStroke} strokeWidth="3" strokeLinejoin="round" />
+              <path d="M25 15a7 7 0 0 0 14 0" fill="none" className="stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="2.8" strokeLinecap="round" />
+            </svg>
+          );
+        case 'item_jacket':
+          // Zippered winter jacket with collar & pockets
+          return (
+            <svg viewBox="0 0 64 64" className="w-16 h-16" aria-hidden="true">
+              <path d="M24 12h16l12 9-4 26-7-2V29l-1 22H24l-1-22v16l-7 2-4-26 12-9z" fill="none" className={iconStroke} strokeWidth="3" strokeLinejoin="round" />
+              <line x1="32" y1="18" x2="32" y2="51" className="stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="2.8" strokeLinecap="round" />
+              <path d="M26 39h3M35 39h3" fill="none" className="stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="2.4" strokeLinecap="round" />
+            </svg>
+          );
+        case 'item_dress':
+          // A-line dress
+          return (
+            <svg viewBox="0 0 64 64" className="w-16 h-16" aria-hidden="true">
+              <path d="M24 12l3 10h10l3-10M24 12l-4 12 5 6-10 22h34L39 30l5-6-4-12" fill="none" className={iconStroke} strokeWidth="3" strokeLinejoin="round" />
+              <line x1="25" y1="30" x2="39" y2="30" className="stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="2.8" strokeLinecap="round" />
+            </svg>
+          );
+        case 'item_bag':
+          // Everyday backpack / bag
+          return (
+            <svg viewBox="0 0 64 64" className="w-16 h-16" aria-hidden="true">
+              <path d="M25 18v-3a7 7 0 0 1 14 0v3" fill="none" className="stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="3" strokeLinecap="round" />
+              <rect x="16" y="18" width="32" height="34" rx="8" fill="none" className={iconStroke} strokeWidth="3" />
+              <rect x="22" y="34" width="20" height="12" rx="3" fill="none" className="stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="2.6" />
+              <line x1="26" y1="26" x2="38" y2="26" className={iconStroke} strokeWidth="2.6" strokeLinecap="round" />
+            </svg>
+          );
+        case 'item_wallet':
+          // Bifold wallet with clasp
+          return (
+            <svg viewBox="0 0 64 64" className="w-16 h-16" aria-hidden="true">
+              <rect x="11" y="18" width="40" height="28" rx="5" fill="none" className={iconStroke} strokeWidth="3" />
+              <path d="M39 27h14v10H39a5 5 0 0 1 0-10z" className="fill-white dark:fill-slate-950 stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="2.8" />
+              <circle cx="43" cy="32" r="2" className="fill-[#00897B] dark:fill-emerald-400" />
+            </svg>
+          );
+        case 'item_umbrella':
+          // Open umbrella
+          return (
+            <svg viewBox="0 0 64 64" className="w-16 h-16" aria-hidden="true">
+              <path d="M11 33a21 21 0 0 1 42 0z" fill="none" className={iconStroke} strokeWidth="3" strokeLinejoin="round" />
+              <path d="M32 12v35a5 5 0 0 1-10 0" fill="none" className="stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="3" strokeLinecap="round" />
+            </svg>
+          );
+        case 'item_laptop':
+          // Open sleek laptop
+          return (
+            <svg viewBox="0 0 64 64" className="w-16 h-16" aria-hidden="true">
+              <rect x="14" y="16" width="36" height="24" rx="3" fill="none" className={iconStroke} strokeWidth="3" />
+              <path d="M8 45h48l-4-5H12z" fill="none" className="stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="3" strokeLinejoin="round" />
+            </svg>
+          );
+        case 'item_headphones':
+          // Over-ear headphones
+          return (
+            <svg viewBox="0 0 64 64" className="w-16 h-16" aria-hidden="true">
+              <path d="M14 35v-3a18 18 0 0 1 36 0v3" fill="none" className={iconStroke} strokeWidth="3.2" strokeLinecap="round" />
+              <rect x="11" y="33" width="9" height="16" rx="4" fill="none" className="stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="3" />
+              <rect x="44" y="33" width="9" height="16" rx="4" fill="none" className="stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="3" />
+            </svg>
+          );
+        case 'item_sunglasses':
+          // Classic sunglasses
+          return (
+            <svg viewBox="0 0 64 64" className="w-16 h-16" aria-hidden="true">
+              <path d="M8 29h48" fill="none" className={iconStroke} strokeWidth="3" strokeLinecap="round" />
+              <path d="M11 29h17v6a8 8 0 0 1-8 8h-1a8 8 0 0 1-8-8v-6z" fill="none" className="stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="3" strokeLinejoin="round" />
+              <path d="M36 29h17v6a8 8 0 0 1-8 8h-1a8 8 0 0 1-8-8v-6z" fill="none" className="stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="3" strokeLinejoin="round" />
+              <path d="M11 29l4-8h4M53 29l-4-8h-4" fill="none" className={iconStroke} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          );
+        case 'item_notebook':
+          // Spiral notebook with lined cover
+          return (
+            <svg viewBox="0 0 64 64" className="w-16 h-16" aria-hidden="true">
+              <rect x="17" y="12" width="32" height="40" rx="4" fill="none" className={iconStroke} strokeWidth="3" />
+              <path d="M13 20h7M13 28h7M13 36h7M13 44h7" fill="none" className="stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="2.8" strokeLinecap="round" />
+              <path d="M26 24h15M26 32h15M26 40h10" fill="none" className="stroke-[#00897B] dark:stroke-emerald-400" strokeWidth="2.6" strokeLinecap="round" />
             </svg>
           );
         default:
@@ -620,7 +717,7 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
   const recordedTakesRef = useRef<Record<string, RecordedTake>>({});
   recordedTakesRef.current = recordedTakes;
 
-  // S1 / S3 / S4 active step selectors
+  // S1 / S3 / S4 active step selectors & smooth-scroll refs
   const [s1Index, setS1Index] = useState(0);
   const [s3TurnIndex, setS3TurnIndex] = useState(0);
   const [s3ChosenOptId, setS3ChosenOptId] = useState<string | null>(null);
@@ -628,6 +725,36 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
   const [s3JumpInHeard, setS3JumpInHeard] = useState(false);
   const [s3ShowJumpInScript, setS3ShowJumpInScript] = useState(false);
   const [s4Index, setS4Index] = useState(0);
+  const s1CardRef = useRef<HTMLDivElement | null>(null);
+  const s4CardRef = useRef<HTMLDivElement | null>(null);
+
+  const scrollToRefSmooth = useCallback((ref: React.RefObject<HTMLDivElement | null>) => {
+    window.requestAnimationFrame(() => {
+      const el = ref.current;
+      if (!el) return;
+      const headerOffset = 92;
+      const targetTop = Math.max(0, el.getBoundingClientRect().top + window.scrollY - headerOffset);
+      window.scrollTo({ top: targetTop, behavior: 'smooth' });
+    });
+  }, []);
+
+  const goToS1Question = useCallback(
+    (nextIdx: number) => {
+      stopAudioState();
+      setS1Index(nextIdx);
+      scrollToRefSmooth(s1CardRef);
+    },
+    [stopAudioState, scrollToRefSmooth]
+  );
+
+  const goToS4Question = useCallback(
+    (nextIdx: number) => {
+      stopAudioState();
+      setS4Index(nextIdx);
+      scrollToRefSmooth(s4CardRef);
+    },
+    [stopAudioState, scrollToRefSmooth]
+  );
   const [showHandsFreeModal, setShowHandsFreeModal] = useState(false);
   const [photoFallbacks, setPhotoFallbacks] = useState<Record<number, boolean>>({});
   const [labConfetti, setLabConfetti] = useState(false);
@@ -1844,166 +1971,177 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            {personalQa.map((q, idx) => {
-              const spoken = Boolean(recordedTakes[`s1-${q.id}`]);
+          <div ref={s1CardRef} className="space-y-2.5 scroll-mt-24">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {personalQa.map((q, idx) => {
+                  const spoken = Boolean(recordedTakes[`s1-${q.id}`]);
+                  return (
+                    <button
+                      key={q.id}
+                      type="button"
+                      onClick={() => goToS1Question(idx)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors ${
+                        s1Index === idx
+                          ? 'bg-[#00897B] text-white shadow-2xs'
+                          : spoken
+                            ? 'bg-[#ECFDF5] dark:bg-emerald-950/50 text-[#047857] dark:text-emerald-300 border border-[#A7F3D0] dark:border-emerald-800'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                    >
+                      {spoken && <Check className="w-3 h-3 shrink-0" />}
+                      <span>
+                        {languageMode === 'en' ? `Question ${idx + 1}` : `Câu hỏi ${idx + 1}`}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
+                {s1Index + 1} / {personalQa.length}
+              </span>
+            </div>
+
+            {(() => {
+              const current = personalQa[s1Index] || personalQa[0];
+              const takeKey = `s1-${current.id}`;
+              const s1TargetSec = Math.min(35, Math.max(20, profile.soloSpeakingSec));
+              const hasDistinctSample =
+                Boolean(current.sampleAnswerEn?.trim()) &&
+                current.sampleAnswerEn.trim().toLowerCase() !==
+                  current.starterFrameEn.trim().toLowerCase();
               return (
-                <button
-                  key={q.id}
-                  type="button"
-                  onClick={() => setS1Index(idx)}
-                  className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
-                    s1Index === idx
-                      ? 'bg-[#00897B] text-white'
-                      : spoken
-                        ? 'bg-[#ECFDF5] dark:bg-emerald-950/50 text-[#047857] dark:text-emerald-300 border border-[#A7F3D0] dark:border-emerald-800'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  {spoken && <Check className="w-3 h-3 shrink-0" />}
-                  <span>
-                    {languageMode === 'en' ? `Question ${idx + 1}` : `Câu hỏi ${idx + 1}`}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {(() => {
-            const current = personalQa[s1Index] || personalQa[0];
-            const takeKey = `s1-${current.id}`;
-            const s1TargetSec = Math.min(35, Math.max(20, profile.soloSpeakingSec));
-            return (
-              <div className="bg-[#FAFAFB] dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3.5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-1">
-                    <p className="text-sm sm:text-base font-semibold text-slate-900 dark:text-white">
-                      {current.questionEn}
-                    </p>
-                    {languageMode !== 'en' && (
-                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-                        {current.questionVi}
+                <div className="bg-[#FAFAFB] dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 space-y-2.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-0.5 min-w-0">
+                      <p className="text-sm sm:text-[15px] font-semibold text-slate-900 dark:text-white leading-snug">
+                        {current.questionEn}
                       </p>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => playClip(current.id, current.questionEn, 'B')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-[#00897B] hover:bg-[#00796B] text-white shrink-0"
-                  >
-                    {loadingAudioId === current.id ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Volume2 className="w-3.5 h-3.5" />
-                    )}
-                    <span>
-                      {loadingAudioId === current.id
-                        ? languageMode === 'en'
-                          ? 'Loading…'
-                          : 'Đang tải…'
-                        : playingId === current.id
-                          ? languageMode === 'en'
-                            ? 'Stop'
-                            : 'Dừng'
-                          : languageMode === 'en'
-                            ? 'Listen'
-                            : 'Nghe hỏi'}
-                    </span>
-                  </button>
-                </div>
-
-                {/* Live Speak & Record Button right inside the question */}
-                <InlineSpeakRecorder
-                  taskKey={takeKey}
-                  languageMode={languageMode}
-                  targetSec={s1TargetSec}
-                  buttonLabelVi="Bấm để nói trả lời"
-                  buttonLabelEn="Tap to Answer Aloud"
-                  savedTake={recordedTakes[takeKey]}
-                  onSaveTake={handleSaveTake}
-                  onStartSpeaking={() => {
-                    setPlayingId(null);
-                    setLoadingAudioId(null);
-                  }}
-                  aiContext={{
-                    promptEn: current.questionEn,
-                    lessonTitle: lesson.title.en,
-                    cefrLevel: profile.stageCode,
-                    targetChunks: targetVocab.map((v) => v.word),
-                    activityType: 'S1 Personal Q&A',
-                    sampleHintEn: current.sampleAnswerEn || current.starterFrameEn,
-                  }}
-                />
-
-                <div className="pt-1 border-t border-slate-200/80 dark:border-slate-800 space-y-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowScaffoldPeek((v) => !v)}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-[#00897B]"
-                  >
-                    {showScaffoldPeek ? (
-                      <EyeOff className="w-3.5 h-3.5" />
-                    ) : (
-                      <Eye className="w-3.5 h-3.5" />
-                    )}
-                    <span>
-                      {showScaffoldPeek
-                        ? languageMode === 'en'
-                          ? 'Hide frame'
-                          : 'Ẩn gợi ý khung câu'
-                        : languageMode === 'en'
-                          ? 'Show starter frame'
-                          : 'Hiện khung câu gợi ý'}
-                    </span>
-                  </button>
-
-                  {showScaffoldPeek && (
-                    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-3 space-y-1 text-xs">
-                      <p className="text-slate-700 dark:text-slate-200">
-                        <strong className="text-[#00897B] dark:text-emerald-400">
-                          {languageMode === 'en' ? 'Starter:' : 'Khung mở đầu:'}
-                        </strong>{' '}
-                        {current.starterFrameEn}
-                      </p>
-                      {profile.scaffolding === 'full' && (
-                        <p className="text-slate-500 dark:text-slate-400 italic">
-                          {languageMode === 'en' ? 'Example:' : 'Gợi ý câu mẫu:'}{' '}
-                          “{current.sampleAnswerEn}”
+                      {languageMode !== 'en' && (
+                        <p className="text-xs text-slate-600 dark:text-slate-300">
+                          {current.questionVi}
                         </p>
                       )}
                     </div>
-                  )}
-                </div>
-
-                <div className="flex items-center justify-between pt-1">
-                  <button
-                    type="button"
-                    disabled={s1Index === 0}
-                    onClick={() => setS1Index((i) => Math.max(0, i - 1))}
-                    className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-40"
-                  >
-                    {languageMode === 'en' ? 'Previous' : 'Câu trước'}
-                  </button>
-                  {s1Index < personalQa.length - 1 ? (
                     <button
                       type="button"
-                      onClick={() => setS1Index((i) => i + 1)}
-                      className="inline-flex items-center gap-1 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#00897B] hover:bg-[#00796B] text-white"
+                      onClick={() => playClip(current.id, current.questionEn, 'B')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-[#00897B] hover:bg-[#00796B] text-white shrink-0"
                     >
-                      <span>{languageMode === 'en' ? 'Next question' : 'Câu tiếp theo'}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
+                      {loadingAudioId === current.id ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Volume2 className="w-3.5 h-3.5" />
+                      )}
+                      <span>
+                        {loadingAudioId === current.id
+                          ? languageMode === 'en'
+                            ? 'Loading…'
+                            : 'Đang tải…'
+                          : playingId === current.id
+                            ? languageMode === 'en'
+                              ? 'Stop'
+                              : 'Dừng'
+                            : languageMode === 'en'
+                              ? 'Listen'
+                              : 'Nghe hỏi'}
+                      </span>
                     </button>
-                  ) : (
-                    <span className="text-xs font-semibold text-[#00897B] dark:text-emerald-400">
-                      {languageMode === 'en'
-                        ? 'All personal questions ready!'
-                        : 'Đã tới câu hỏi cuối của phần này!'}
-                    </span>
-                  )}
+                  </div>
+
+                  {/* Live Speak & Record Button right inside the question */}
+                  <InlineSpeakRecorder
+                    taskKey={takeKey}
+                    languageMode={languageMode}
+                    targetSec={s1TargetSec}
+                    buttonLabelVi="Bấm để nói trả lời"
+                    buttonLabelEn="Tap to Answer Aloud"
+                    savedTake={recordedTakes[takeKey]}
+                    onSaveTake={handleSaveTake}
+                    onStartSpeaking={() => {
+                      setPlayingId(null);
+                      setLoadingAudioId(null);
+                    }}
+                    aiContext={{
+                      promptEn: current.questionEn,
+                      lessonTitle: lesson.title.en,
+                      cefrLevel: profile.stageCode,
+                      targetChunks: targetVocab.map((v) => v.word),
+                      activityType: 'S1 Personal Q&A',
+                      sampleHintEn: current.sampleAnswerEn || current.starterFrameEn,
+                    }}
+                  />
+
+                  <div className="pt-1.5 border-t border-slate-200/80 dark:border-slate-800 space-y-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowScaffoldPeek((v) => !v)}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-[#00897B]"
+                    >
+                      {showScaffoldPeek ? (
+                        <EyeOff className="w-3.5 h-3.5" />
+                      ) : (
+                        <Eye className="w-3.5 h-3.5" />
+                      )}
+                      <span>
+                        {showScaffoldPeek
+                          ? languageMode === 'en'
+                            ? 'Hide frame'
+                            : 'Ẩn gợi ý khung câu'
+                          : languageMode === 'en'
+                            ? 'Show starter frame'
+                            : 'Hiện khung câu gợi ý'}
+                      </span>
+                    </button>
+
+                    {showScaffoldPeek && (
+                      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 space-y-1 text-xs">
+                        <p className="text-slate-700 dark:text-slate-200">
+                          <strong className="text-[#00897B] dark:text-emerald-400">
+                            {languageMode === 'en' ? 'Starter:' : 'Khung mở đầu:'}
+                          </strong>{' '}
+                          {current.starterFrameEn}
+                        </p>
+                        {profile.scaffolding === 'full' && hasDistinctSample && (
+                          <p className="text-slate-500 dark:text-slate-400 italic">
+                            {languageMode === 'en' ? 'Example:' : 'Gợi ý câu mẫu:'}{' '}
+                            “{current.sampleAnswerEn}”
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between pt-1">
+                    <button
+                      type="button"
+                      disabled={s1Index === 0}
+                      onClick={() => goToS1Question(Math.max(0, s1Index - 1))}
+                      className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-300 disabled:opacity-40"
+                    >
+                      {languageMode === 'en' ? 'Previous' : 'Câu trước'}
+                    </button>
+                    {s1Index < personalQa.length - 1 ? (
+                      <button
+                        type="button"
+                        onClick={() => goToS1Question(s1Index + 1)}
+                        className="inline-flex items-center gap-1 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#00897B] hover:bg-[#00796B] text-white"
+                      >
+                        <span>{languageMode === 'en' ? 'Next question' : 'Câu tiếp theo'}</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    ) : (
+                      <span className="text-xs font-semibold text-[#00897B] dark:text-emerald-400">
+                        {languageMode === 'en'
+                          ? 'All personal questions ready!'
+                          : 'Đã tới câu hỏi cuối của phần này!'}
+                      </span>
+                    )}
+                  </div>
                 </div>
-              </div>
-            );
-          })()}
+              );
+            })()}
+          </div>
 
           {renderTargetChunksChecklist()}
           {renderNextTabStep(completedTabs.s1_qa)}
@@ -2458,157 +2596,164 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            {extendedDiscuss.map((item, idx) => {
-              const spoken = Boolean(recordedTakes[`s4-${item.id}`]);
+          <div ref={s4CardRef} className="space-y-2.5 scroll-mt-24">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {extendedDiscuss.map((item, idx) => {
+                  const spoken = Boolean(recordedTakes[`s4-${item.id}`]);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => goToS4Question(idx)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors ${
+                        s4Index === idx
+                          ? 'bg-[#00897B] text-white shadow-2xs'
+                          : spoken
+                            ? 'bg-[#ECFDF5] dark:bg-emerald-950/50 text-[#047857] dark:text-emerald-300 border border-[#A7F3D0] dark:border-emerald-800'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                    >
+                      {spoken && <Check className="w-3 h-3 shrink-0" />}
+                      <span>
+                        {idx + 1}. {languageMode === 'en' ? item.tagEn : item.tagVi}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500">
+                {s4Index + 1} / {extendedDiscuss.length}
+              </span>
+            </div>
+
+            {(() => {
+              const current = extendedDiscuss[s4Index] || extendedDiscuss[0];
+              const takeKey = `s4-${current.id}`;
+              const sec = current.targetSec || profile.followUpSec || 35;
               return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setS4Index(idx)}
-                  className={`inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
-                    s4Index === idx
-                      ? 'bg-[#00897B] text-white'
-                      : spoken
-                        ? 'bg-[#ECFDF5] dark:bg-emerald-950/50 text-[#047857] dark:text-emerald-300 border border-[#A7F3D0] dark:border-emerald-800'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  {spoken && <Check className="w-3 h-3 shrink-0" />}
-                  <span>
-                    {idx + 1}. {languageMode === 'en' ? item.tagEn : item.tagVi}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {(() => {
-            const current = extendedDiscuss[s4Index] || extendedDiscuss[0];
-            const takeKey = `s4-${current.id}`;
-            const sec = current.targetSec || profile.followUpSec || 35;
-            return (
-              <div className="bg-[#FAFAFB] dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3.5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="space-y-1">
-                    <p className="text-sm sm:text-base font-semibold text-slate-900 dark:text-white leading-relaxed">
-                      {current.questionEn}
-                    </p>
-                    {languageMode !== 'en' && (
-                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
-                        {current.questionVi}
+                <div className="bg-[#FAFAFB] dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 space-y-2.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-0.5 min-w-0">
+                      <p className="text-sm sm:text-[15px] font-semibold text-slate-900 dark:text-white leading-snug">
+                        {current.questionEn}
                       </p>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => playClip(current.id, current.questionEn, 'B')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-[#00897B] hover:bg-[#00796B] text-white shrink-0"
-                  >
-                    {loadingAudioId === current.id ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Volume2 className="w-3.5 h-3.5" />
-                    )}
-                    <span>
-                      {loadingAudioId === current.id
-                        ? languageMode === 'en'
-                          ? 'Loading…'
-                          : 'Đang tải…'
-                        : playingId === current.id
-                          ? languageMode === 'en'
-                            ? 'Stop'
-                            : 'Dừng'
-                          : languageMode === 'en'
-                            ? 'Listen'
-                            : 'Nghe hỏi'}
-                    </span>
-                  </button>
-                </div>
-
-                {/* Live Speak & Record Button right inside S4 */}
-                <InlineSpeakRecorder
-                  taskKey={takeKey}
-                  languageMode={languageMode}
-                  targetSec={sec}
-                  buttonLabelVi={`Bấm để trình bày quan điểm (~${sec}s)`}
-                  buttonLabelEn={`Tap to Share Your View (~${sec}s)`}
-                  savedTake={recordedTakes[takeKey]}
-                  onSaveTake={handleSaveTake}
-                  onStartSpeaking={() => {
-                    setPlayingId(null);
-                    setLoadingAudioId(null);
-                  }}
-                  aiContext={{
-                    promptEn: current.questionEn,
-                    lessonTitle: lesson.title.en,
-                    cefrLevel: profile.stageCode,
-                    targetChunks: targetVocab.map((v) => v.word),
-                    activityType: 'S4 Extended Discussion',
-                    sampleHintEn: current.angleHintsEn[0] || lesson.patterns[0]?.exampleEn,
-                  }}
-                />
-
-                <div className="pt-1 border-t border-slate-200/80 dark:border-slate-800 space-y-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowScaffoldPeek((v) => !v)}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-[#00897B]"
-                  >
-                    {showScaffoldPeek ? (
-                      <EyeOff className="w-3.5 h-3.5" />
-                    ) : (
-                      <Eye className="w-3.5 h-3.5" />
-                    )}
-                    <span>
-                      {showScaffoldPeek
-                        ? languageMode === 'en'
-                          ? 'Hide talking angles'
-                          : 'Ẩn gợi ý góc lập luận'
-                        : languageMode === 'en'
-                          ? 'Show talking angles'
-                          : 'Hiện 3 góc lập luận'}
-                    </span>
-                  </button>
-
-                  {showScaffoldPeek && (
-                    <ul className="space-y-1 text-xs text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-3 list-disc list-inside">
-                      {current.angleHintsEn.map((h, i) => (
-                        <li key={i}>{h}</li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-
-                <div className="flex items-center justify-between pt-1">
-                  <button
-                    type="button"
-                    disabled={s4Index === 0}
-                    onClick={() => setS4Index((i) => Math.max(0, i - 1))}
-                    className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 disabled:opacity-40"
-                  >
-                    {languageMode === 'en' ? 'Previous' : 'Câu trước'}
-                  </button>
-                  {s4Index < extendedDiscuss.length - 1 ? (
+                      {languageMode !== 'en' && (
+                        <p className="text-xs text-slate-600 dark:text-slate-300">
+                          {current.questionVi}
+                        </p>
+                      )}
+                    </div>
                     <button
                       type="button"
-                      onClick={() => setS4Index((i) => i + 1)}
-                      className="inline-flex items-center gap-1 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#00897B] hover:bg-[#00796B] text-white"
+                      onClick={() => playClip(current.id, current.questionEn, 'B')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-[#00897B] hover:bg-[#00796B] text-white shrink-0"
                     >
-                      <span>{languageMode === 'en' ? 'Next question' : 'Câu tiếp theo'}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
+                      {loadingAudioId === current.id ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Volume2 className="w-3.5 h-3.5" />
+                      )}
+                      <span>
+                        {loadingAudioId === current.id
+                          ? languageMode === 'en'
+                            ? 'Loading…'
+                            : 'Đang tải…'
+                          : playingId === current.id
+                            ? languageMode === 'en'
+                              ? 'Stop'
+                              : 'Dừng'
+                            : languageMode === 'en'
+                              ? 'Listen'
+                              : 'Nghe hỏi'}
+                      </span>
                     </button>
-                  ) : (
-                    <span className="text-xs font-semibold text-[#00897B] dark:text-emerald-400">
-                      {languageMode === 'en'
-                        ? 'Finished all discussion prompts!'
-                        : 'Hoàn thành trọn phần thảo luận!'}
-                    </span>
-                  )}
+                  </div>
+
+                  {/* Live Speak & Record Button right inside S4 */}
+                  <InlineSpeakRecorder
+                    taskKey={takeKey}
+                    languageMode={languageMode}
+                    targetSec={sec}
+                    buttonLabelVi={`Bấm để trình bày quan điểm (~${sec}s)`}
+                    buttonLabelEn={`Tap to Share Your View (~${sec}s)`}
+                    savedTake={recordedTakes[takeKey]}
+                    onSaveTake={handleSaveTake}
+                    onStartSpeaking={() => {
+                      setPlayingId(null);
+                      setLoadingAudioId(null);
+                    }}
+                    aiContext={{
+                      promptEn: current.questionEn,
+                      lessonTitle: lesson.title.en,
+                      cefrLevel: profile.stageCode,
+                      targetChunks: targetVocab.map((v) => v.word),
+                      activityType: 'S4 Extended Discussion',
+                      sampleHintEn: current.angleHintsEn[0] || lesson.patterns[0]?.exampleEn,
+                    }}
+                  />
+
+                  <div className="pt-1.5 border-t border-slate-200/80 dark:border-slate-800 space-y-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowScaffoldPeek((v) => !v)}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-[#00897B]"
+                    >
+                      {showScaffoldPeek ? (
+                        <EyeOff className="w-3.5 h-3.5" />
+                      ) : (
+                        <Eye className="w-3.5 h-3.5" />
+                      )}
+                      <span>
+                        {showScaffoldPeek
+                          ? languageMode === 'en'
+                            ? 'Hide talking angles'
+                            : 'Ẩn gợi ý góc lập luận'
+                          : languageMode === 'en'
+                            ? 'Show talking angles'
+                            : 'Hiện 3 góc lập luận'}
+                      </span>
+                    </button>
+
+                    {showScaffoldPeek && (
+                      <ul className="space-y-1 text-xs text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-3 py-2 list-disc list-inside">
+                        {current.angleHintsEn.map((h, i) => (
+                          <li key={i}>{h}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between pt-1">
+                    <button
+                      type="button"
+                      disabled={s4Index === 0}
+                      onClick={() => goToS4Question(Math.max(0, s4Index - 1))}
+                      className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-300 disabled:opacity-40"
+                    >
+                      {languageMode === 'en' ? 'Previous' : 'Câu trước'}
+                    </button>
+                    {s4Index < extendedDiscuss.length - 1 ? (
+                      <button
+                        type="button"
+                        onClick={() => goToS4Question(s4Index + 1)}
+                        className="inline-flex items-center gap-1 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#00897B] hover:bg-[#00796B] text-white"
+                      >
+                        <span>{languageMode === 'en' ? 'Next question' : 'Câu tiếp theo'}</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    ) : (
+                      <span className="text-xs font-semibold text-[#00897B] dark:text-emerald-400">
+                        {languageMode === 'en'
+                          ? 'Finished all discussion prompts!'
+                          : 'Hoàn thành trọn phần thảo luận!'}
+                      </span>
+                    )}
+                  </div>
                 </div>
-              </div>
-            );
-          })()}
+              );
+            })()}
+          </div>
 
           {renderTargetChunksChecklist()}
           {renderNextTabStep(completedTabs.s4_discuss)}
