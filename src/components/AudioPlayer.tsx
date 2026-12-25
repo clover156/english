@@ -16,6 +16,7 @@ import {
   SkipForward,
   Plus,
   ArrowRight,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { AudioBlock, LanguageMode, LessonDay } from '../types/curriculum';
 import {
@@ -84,6 +85,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
   // Transcript drawer & ear-first unlocking
   const REQUIRED_LISTENS = requiredListens ?? 2;
   const [showTranscript, setShowTranscript] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const [completedListens, setCompletedListens] = useState(0);
   const [pauseScale, setPauseScale] = useState<number>(1.0); // 1.0 = Generous, 1.4 = Extra wide
 
@@ -385,75 +387,103 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     { val: 1.15, label: languageMode === 'en' ? '1.15x Fast' : '1.15x Bản xứ' },
   ];
 
+  const speedShortLabel = `${speed.toFixed(2).replace(/\.00$/, '.0').replace(/0$/, '')}x`;
+
   return (
     <section
       aria-label="Live Natural Audio Studio"
-      className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-5 shadow-[0_1px_3px_rgba(15,23,42,0.03)]"
+      className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4 shadow-[0_1px_3px_rgba(15,23,42,0.03)]"
     >
-      {/* Header row: Compact Metadata + Voice & Speed Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-          <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-200">
-            {lesson.audioScript.length} {languageMode === 'en' ? 'turns' : 'lượt'} · {formattedDuration}
-          </span>
-          <span aria-hidden="true">·</span>
-          <span>
-            {hasTwoSpeakers ? `${voice} & ${partnerVoice}` : voice}
-          </span>
-        </div>
-
-        {/* Voice selector + Speed segmented control */}
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <select
-            aria-label="Select natural voice"
-            value={voice}
-            onChange={(e) => handleVoiceChange(e.target.value as NaturalVoiceId)}
-            className="px-3 py-1.5 text-xs font-medium bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-slate-100 hover:border-slate-300 dark:hover:border-slate-600"
-          >
-            {NATURAL_VOICES.map((v) => (
-              <option key={v.id} value={v.id}>
-                {languageMode === 'en' ? v.labelEn : v.labelVi}
-              </option>
-            ))}
-          </select>
-
-          <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl shrink-0">
-            {speedOptions.map((opt) => (
+      {/* Hero Row: ONE unmistakable Play CTA + concise Mode toggle & Settings disclosure */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          {!isPlayingSequence ? (
+            <button
+              type="button"
+              onClick={() => playBlockSequence(0)}
+              className="inline-flex items-center justify-center gap-2.5 px-5 py-3 text-sm sm:text-[15px] font-semibold text-white bg-[#00897B] hover:bg-[#00796B] active:scale-[0.99] rounded-xl transition-all whitespace-nowrap shrink-0 shadow-xs min-h-[44px]"
+            >
+              <Play className="w-4 h-4 fill-current shrink-0" />
+              <span>
+                {playbackMode === 'flow'
+                  ? languageMode === 'en'
+                    ? 'Play Audio'
+                    : 'Nghe bài hôm nay'
+                  : languageMode === 'en'
+                    ? 'Start Listen & Repeat'
+                    : 'Bắt đầu nghe & nói theo'}
+              </span>
+            </button>
+          ) : (
+            <div className="flex items-center gap-2">
               <button
-                key={opt.val}
                 type="button"
-                onClick={() => setSpeed(opt.val)}
-                className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
-                  Math.abs(speed - opt.val) < 0.06
-                    ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
+                onClick={cancelSequence}
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm sm:text-[15px] font-semibold text-white bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 rounded-xl transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
               >
-                {opt.label}
+                <Square className="w-4 h-4 fill-current shrink-0" />
+                <span>{languageMode === 'en' ? 'Stop' : 'Dừng lại'}</span>
               </button>
-            ))}
+              <button
+                type="button"
+                onClick={() => playBlockSequence(0)}
+                className="inline-flex items-center gap-1.5 px-3 py-2.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>{languageMode === 'en' ? 'Restart' : 'Từ đầu'}</span>
+              </button>
+            </div>
+          )}
+
+          {/* Clean unboxed metadata right next to Play */}
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+            <span className="font-mono tabular-nums font-semibold text-slate-700 dark:text-slate-200">
+              {lesson.audioScript.length} {languageMode === 'en' ? 'turns' : 'lượt'} · {formattedDuration}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1 font-medium tabular-nums">
+              {isTranscriptUnlocked ? (
+                <>
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#00897B] dark:text-emerald-400 shrink-0" />
+                  <span className="text-[#00897B] dark:text-emerald-400 font-semibold">
+                    {languageMode === 'en' ? 'Script unlocked' : 'Đã mở lời thoại'}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <span>
+                    {languageMode === 'en'
+                      ? `${completedListens}/${REQUIRED_LISTENS} listens`
+                      : `Nghe ${completedListens}/${REQUIRED_LISTENS} lượt mở chữ`}
+                  </span>
+                </>
+              )}
+            </span>
           </div>
         </div>
-      </div>
 
-      {/* Mode Switch + Shadow Pause Width + 2-Listen Progress */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
+        {/* Right: Only 2 quiet controls (Mode switch + Collapsible Options) */}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div
+            role="group"
+            aria-label={languageMode === 'en' ? 'Playback mode' : 'Chế độ nghe'}
+            className="inline-flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl"
+          >
             <button
               type="button"
               onClick={() => {
                 setPlaybackMode('flow');
                 if (isPlayingSequence) playBlockSequence(0, 'flow');
               }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
                 playbackMode === 'flow'
                   ? 'bg-white dark:bg-slate-950 text-[#00897B] dark:text-emerald-400 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <Headphones className="w-3.5 h-3.5" />
-              <span>{languageMode === 'en' ? 'Natural Flow' : 'Nghe liền mạch'}</span>
+              <span>{languageMode === 'en' ? 'Flow' : 'Nghe liền'}</span>
             </button>
             <button
               type="button"
@@ -461,182 +491,183 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
                 setPlaybackMode('shadow');
                 if (isPlayingSequence) playBlockSequence(0, 'shadow');
               }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
                 playbackMode === 'shadow'
                   ? 'bg-white dark:bg-slate-950 text-[#00897B] dark:text-emerald-400 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <Repeat className="w-3.5 h-3.5" />
-              <span>{languageMode === 'en' ? 'Shadow (+Pauses)' : 'Nghe & Nhại (có nghỉ)'}</span>
+              <span>{languageMode === 'en' ? 'Shadow' : 'Nghe & Nhại'}</span>
             </button>
           </div>
 
-          {playbackMode === 'shadow' && (
-            <div
-              role="group"
-              aria-label={languageMode === 'en' ? 'Shadowing pause length' : 'Thời gian nghỉ để nhại'}
-              className="inline-flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl"
-            >
-              {[
-                { scale: 1.0, label: languageMode === 'en' ? 'Normal pause' : 'Nghỉ rộng rãi' },
-                { scale: 1.4, label: languageMode === 'en' ? 'Extra +40%' : 'Nghỉ cực rộng (+40%)' },
-              ].map((opt) => (
-                <button
-                  key={opt.scale}
-                  type="button"
-                  onClick={() => setPauseScale(opt.scale)}
-                  className={`px-2.5 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
-                    Math.abs(pauseScale - opt.scale) < 0.05
-                      ? 'bg-white dark:bg-slate-950 text-[#00897B] dark:text-emerald-400 shadow-xs font-semibold'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Single Crisp Unlock Progress Readout */}
-        <div className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 tabular-nums">
-          {isTranscriptUnlocked ? (
-            <>
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#00897B] dark:text-emerald-400" />
-              <span className="text-[#00897B] dark:text-emerald-400 font-semibold">
-                {languageMode === 'en' ? 'Script unlocked' : 'Đã mở lời thoại'}
-              </span>
-            </>
-          ) : (
-            <>
-              <Lock className="w-3.5 h-3.5 text-slate-400" />
-              <span>
-                {languageMode === 'en'
-                  ? `${completedListens}/${REQUIRED_LISTENS} listens to unlock script`
-                  : `Nghe ${completedListens}/${REQUIRED_LISTENS} lượt để mở lời thoại`}
-              </span>
-            </>
-          )}
+          <button
+            type="button"
+            onClick={() => setShowSettings((v) => !v)}
+            aria-expanded={showSettings}
+            className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-xl border transition-colors whitespace-nowrap shrink-0 ${
+              showSettings
+                ? 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-900 dark:text-white'
+                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-600'
+            }`}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>{languageMode === 'en' ? 'Options' : 'Tùy chỉnh'}</span>
+            <span className="font-mono tabular-nums text-[11px] text-slate-400 dark:text-slate-500">
+              {speedShortLabel}
+            </span>
+          </button>
         </div>
       </div>
 
-      {/* Main Control Panel */}
-      <div className="bg-[#FAFAFB] dark:bg-slate-950/60 border border-slate-200/90 dark:border-slate-800 rounded-xl p-4 sm:p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Progressive Disclosure: Voice, Speed, Shadow Pause & Full MP3 */}
+      {showSettings && (
+        <div className="bg-slate-50/90 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 rounded-xl p-4 space-y-3">
           <div className="flex flex-wrap items-center gap-3">
-            {!isPlayingSequence ? (
-              <button
-                type="button"
-                onClick={() => playBlockSequence(0)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#00897B] hover:bg-[#00796B] rounded-xl transition-colors whitespace-nowrap shrink-0 shadow-xs"
+            <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+              <span className="font-medium whitespace-nowrap">
+                {languageMode === 'en' ? 'Voice' : 'Giọng đọc'}
+              </span>
+              <select
+                aria-label="Select natural voice"
+                value={voice}
+                onChange={(e) => handleVoiceChange(e.target.value as NaturalVoiceId)}
+                className="px-2.5 py-1.5 text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-100"
               >
-                <Play className="w-4 h-4 fill-current" />
-                <span>
-                  {playbackMode === 'flow'
-                    ? languageMode === 'en'
-                      ? 'Play Continuous Audio'
-                      : 'Nghe liền mạch ngay'
-                    : languageMode === 'en'
-                      ? 'Start Listen & Repeat'
-                      : 'Bắt đầu nghe & nói theo'}
-                </span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={cancelSequence}
-                className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 rounded-xl transition-colors whitespace-nowrap shrink-0"
-              >
-                <Square className="w-4 h-4 fill-current" />
-                <span>{languageMode === 'en' ? 'Stop' : 'Dừng lại'}</span>
-              </button>
-            )}
+                {NATURAL_VOICES.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {languageMode === 'en' ? v.labelEn : v.labelVi}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-            {isPlayingSequence && (
-              <button
-                type="button"
-                onClick={() => playBlockSequence(0)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl transition-colors whitespace-nowrap shrink-0"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>{languageMode === 'en' ? 'Start Over' : 'Nghe lại từ đầu'}</span>
-              </button>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                {languageMode === 'en' ? 'Speed' : 'Tốc độ'}
+              </span>
+              <div className="flex items-center gap-1 p-0.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg">
+                {speedOptions.map((opt) => (
+                  <button
+                    key={opt.val}
+                    type="button"
+                    onClick={() => setSpeed(opt.val)}
+                    className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                      Math.abs(speed - opt.val) < 0.06
+                        ? 'bg-[#00897B] text-white'
+                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200/70 dark:border-slate-700/70">
+            {playbackMode === 'shadow' ? (
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                  {languageMode === 'en' ? 'Repeat pause' : 'Nhịp nghỉ nhại'}
+                </span>
+                <div className="inline-flex items-center gap-1 p-0.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg">
+                  {[
+                    { scale: 1.0, label: languageMode === 'en' ? 'Normal' : 'Vừa đủ' },
+                    { scale: 1.4, label: languageMode === 'en' ? 'Extra +40%' : 'Rộng hơn (+40%)' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.scale}
+                      type="button"
+                      onClick={() => setPauseScale(opt.scale)}
+                      className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                        Math.abs(pauseScale - opt.scale) < 0.05
+                          ? 'bg-[#00897B] text-white'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                {hasTwoSpeakers ? `${voice} & ${partnerVoice}` : voice}
+              </span>
             )}
 
             <button
               type="button"
               onClick={handleGenerateFullAudio}
               disabled={loadingDialogue}
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 text-xs font-semibold text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 disabled:opacity-60 rounded-xl transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap"
             >
               {loadingDialogue ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-[#00897B]" />
               ) : (
-                <Volume2 className="w-3.5 h-3.5 text-[#00897B]" />
+                <Download className="w-3.5 h-3.5 text-[#00897B]" />
               )}
               <span>
                 {loadingDialogue
                   ? languageMode === 'en'
-                    ? 'Preparing full track…'
-                    : 'Đang ghép trọn bài nghe…'
-                  : hasTwoSpeakers
-                    ? languageMode === 'en'
-                      ? 'Full 2-Speaker MP3'
-                      : 'Tải / nghe trọn hội thoại MP3'
-                    : languageMode === 'en'
-                      ? 'Full Continuous MP3'
-                      : 'Tải / nghe trọn bài MP3'}
+                    ? 'Preparing MP3…'
+                    : 'Đang tạo file MP3…'
+                  : languageMode === 'en'
+                    ? 'Generate Full MP3'
+                    : 'Tạo file MP3 trọn bài'}
               </span>
             </button>
           </div>
         </div>
+      )}
 
-        {/* Seamless Full Track Audio Bar (when generated) */}
-        {dialogueUrl && (
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-4 space-y-2.5">
-            <div className="flex items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300">
-              <span className="font-medium text-slate-900 dark:text-white">
-                {hasTwoSpeakers
-                  ? languageMode === 'en'
-                    ? `Full Conversation (${voice} & ${partnerVoice})`
-                    : `Trọn đoạn hội thoại (${voice} & ${partnerVoice})`
-                  : languageMode === 'en'
-                    ? `Full Audio Track (${voice})`
-                    : `Trọn bài nghe liền mạch (${voice})`}
-              </span>
-              <a
-                href={dialogueUrl}
-                download={`Escapeless-W${lesson.weekNumber}-D${lesson.dayNumber}-Audio.mp3`}
-                className="inline-flex items-center gap-1 text-[#00897B] dark:text-emerald-400 hover:underline font-medium"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>{languageMode === 'en' ? 'Save MP3' : 'Lưu file nghe'}</span>
-              </a>
-            </div>
-            <audio
-              key={dialogueUrl}
-              controls
-              playsInline
-              preload="metadata"
-              src={dialogueUrl}
-              onEnded={() => setCompletedListens((c) => c + 1)}
-              className="w-full h-10"
-            />
+      {/* Seamless Full Track Audio Bar (only shown once generated) */}
+      {dialogueUrl && (
+        <div className="bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700 rounded-xl p-4 space-y-2.5">
+          <div className="flex items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300">
+            <span className="font-medium text-slate-900 dark:text-white">
+              {hasTwoSpeakers
+                ? languageMode === 'en'
+                  ? `Full Conversation (${voice} & ${partnerVoice})`
+                  : `Trọn đoạn hội thoại (${voice} & ${partnerVoice})`
+                : languageMode === 'en'
+                  ? `Full Audio Track (${voice})`
+                  : `Trọn bài nghe liền mạch (${voice})`}
+            </span>
+            <a
+              href={dialogueUrl}
+              download={`Escapeless-W${lesson.weekNumber}-D${lesson.dayNumber}-Audio.mp3`}
+              className="inline-flex items-center gap-1 text-[#00897B] dark:text-emerald-400 hover:underline font-medium"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>{languageMode === 'en' ? 'Save MP3' : 'Lưu file nghe'}</span>
+            </a>
           </div>
-        )}
+          <audio
+            key={dialogueUrl}
+            controls
+            playsInline
+            preload="metadata"
+            src={dialogueUrl}
+            onEnded={() => setCompletedListens((c) => c + 1)}
+            className="w-full h-10"
+          />
+        </div>
+      )}
 
-        {/* Error Display */}
-        {errorMsg && (
-          <div className="flex items-start gap-2 text-xs text-[#991B1B] dark:text-rose-300 bg-[#FEF2F2] dark:bg-rose-950/50 border border-[#FECACA] dark:border-rose-800 rounded-lg px-3.5 py-2.5">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{errorMsg}</span>
-          </div>
-        )}
+      {/* Error Display */}
+      {errorMsg && (
+        <div className="flex items-start gap-2 text-xs text-[#991B1B] dark:text-rose-300 bg-[#FEF2F2] dark:bg-rose-950/50 border border-[#FECACA] dark:border-rose-800 rounded-xl px-3.5 py-2.5">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
 
-        {/* Active line & generous shadowing pause countdown */}
-        {currentBlock ? (
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-4 space-y-3">
+      {/* Active line & generous shadowing pause countdown (only shown while playing) */}
+      {currentBlock ? (
+        <div className="bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700 rounded-xl p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
               <div className="flex items-center gap-2">
                 <span>
@@ -723,9 +754,8 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
                 </div>
               </div>
             )}
-          </div>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
       {/* Collapsible Interactive Transcript */}
       <div className="border-t border-slate-200 dark:border-slate-800 pt-3.5">

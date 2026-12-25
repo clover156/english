@@ -23,6 +23,7 @@ import {
 } from '../data/checkpointExams';
 import { EarnedBadge } from '../utils/learningState';
 import { speakText, stopSpeaking } from '../utils/speech';
+import { setAutoReloadBusy } from '../utils/autoUpdate';
 
 interface CheckpointExamModalProps {
   isOpen: boolean;
@@ -69,6 +70,13 @@ export const CheckpointExamModal: React.FC<CheckpointExamModalProps> = ({
       setAudioPlayingId(null);
     }
   }, [isOpen]);
+
+  const isExamInProgress = isOpen && Boolean(selectedMilestone) && !submitted && questions.length > 0;
+  useEffect(() => {
+    if (!isExamInProgress) return;
+    setAutoReloadBusy(true);
+    return () => setAutoReloadBusy(false);
+  }, [isExamInProgress]);
 
   useEffect(() => {
     if (!isOpen || !selectedMilestone || loading || submitted || questions.length === 0) return;

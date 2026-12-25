@@ -60,3 +60,62 @@ self.addEventListener('notificationclick', (event) => {
     })
   );
 });
+
+/**
+ * Legacy-client upgrade bridge:
+ * When a new Service Worker activates over an older build that did not yet have
+ * client-side autoUpdate.ts, ping open windows. New clients reply 'MANAGED'
+ * immediately (letting autoUpdate.ts reload politely); old clients stay silent
+ * and are automatically navigated to load the newest version without manual refresh.
+ */
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    (async () => {
+      try {
+        const windowClients = await self.clients.matchAll({
+          type: 'window',
+          includeUncontrolled: true,
+        });
+        await Promise.all(
+          windowClients.map(async (client) => {
+            if (!client.url || !client.url.startsWith(self.location.origin)) return;
+            if (client.url.includes('_r=')) return;
+
+            const isManagedByNewClient = await new Promise((resolve) => {
+              let settled = false;
+              const done = (val) => {
+                if (settled) return;
+                settled = true;
+                resolve(val);
+              };
+              const timer = setTimeout(() => done(false), 1200);
+              try {
+                const channel = new MessageChannel();
+                channel.port1.onmessage = (msgEvent) => {
+                  clearTimeout(timer);
+                  done(Boolean(msgEvent && msgEvent.data === 'MANAGED'));
+                };
+                client.postMessage({ type: 'SW_UPDATED_PING' }, [channel.port2]);
+              } catch {
+                clearTimeout(timer);
+                done(true);
+              }
+            });
+
+            if (!isManagedByNewClient && 'navigate' in client) {
+              try {
+                const target = new URL(client.url);
+                target.searchParams.set('_r', String(Date.now()));
+                await client.navigate(target.toString());
+              } catch {
+                // ignore navigation failure on restricted WebViews
+              }
+            }
+          })
+        );
+      } catch {
+        // never block SW activation
+      }
+    })()
+  );
+});

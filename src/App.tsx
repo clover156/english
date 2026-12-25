@@ -1292,12 +1292,6 @@ export default function App() {
                 }`}
               />
               <span className="font-mono tabular-nums">{streak}</span>
-              {studiedToday && (
-                <span
-                  aria-hidden="true"
-                  className="w-1.5 h-1.5 rounded-full bg-[#00897B] shrink-0"
-                />
-              )}
             </button>
 
             {user ? (
@@ -1343,16 +1337,13 @@ export default function App() {
 
         {/* Row 2: Slim Frozen Utility Bar (Study Language + IPA + Preview + Theme) */}
         <div className="border-t border-slate-100 dark:border-slate-800/80 bg-[#FCFCFD]/95 dark:bg-slate-900/90">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 h-12 flex items-center justify-between gap-3 overflow-x-auto no-scrollbar">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 h-10 flex items-center justify-between gap-2.5 overflow-x-auto no-scrollbar">
             {/* Left: Language Mode Switcher */}
-            <div className="flex items-center gap-2.5 shrink-0">
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400 hidden sm:inline whitespace-nowrap">
-                {languageMode === 'en' ? 'Study in:' : 'Học bằng:'}
-              </span>
+            <div className="flex items-center gap-2 shrink-0">
               <div
                 role="group"
                 aria-label="Study language mode"
-                className="inline-flex items-center p-0.5 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl"
+                className="inline-flex items-center p-0.5 bg-slate-100/90 dark:bg-slate-800/90 rounded-lg"
               >
                 {[
                   { id: 'vi' as LanguageMode, label: 'Tiếng Việt' },
@@ -1363,9 +1354,9 @@ export default function App() {
                     key={opt.id}
                     type="button"
                     onClick={() => handleLanguageChange(opt.id)}
-                    className={`px-2.5 sm:px-3 py-1 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+                    className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                       languageMode === opt.id
-                        ? 'bg-[#00897B] text-white shadow-2xs'
+                        ? 'bg-white dark:bg-slate-950 text-[#00897B] dark:text-emerald-400 shadow-2xs'
                         : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
@@ -1472,7 +1463,7 @@ export default function App() {
       {/* Exact spacer matching the fixed two-tier header (Row 1 + Row 2 + safe-area) */}
       <div
         aria-hidden="true"
-        className="shrink-0 h-[calc(106px+env(safe-area-inset-top))] sm:h-[calc(114px+env(safe-area-inset-top))]"
+        className="shrink-0 h-[calc(98px+env(safe-area-inset-top))] sm:h-[calc(106px+env(safe-area-inset-top))]"
       />
 
       {isOffline && (

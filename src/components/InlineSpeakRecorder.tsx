@@ -18,6 +18,7 @@ import {
   SpeakingAiFeedback,
 } from '../utils/speakingAi';
 import { SpeakingAiFeedbackCard } from './SpeakingAiFeedbackCard';
+import { setAutoReloadBusy } from '../utils/autoUpdate';
 
 export interface RecordedTake {
   url: string | null;
@@ -84,6 +85,13 @@ export const InlineSpeakRecorder: React.FC<InlineSpeakRecorderProps> = ({
   const [isGrading, setIsGrading] = useState(false);
   const [gradeError, setGradeError] = useState<string | null>(null);
   const [unclearAttempts, setUnclearAttempts] = useState<number>(0);
+
+  const isAutoReloadBlocked = activeMode !== 'idle' || isGrading;
+  useEffect(() => {
+    if (!isAutoReloadBlocked) return;
+    setAutoReloadBusy(true);
+    return () => setAutoReloadBusy(false);
+  }, [isAutoReloadBlocked]);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);

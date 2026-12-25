@@ -2504,8 +2504,37 @@ export class ErrorOverlay extends HTMLElement {
       ? fs.readFileSync(indexHtmlPath, 'utf-8')
       : null;
 
-    app.use(express.static(distPath, { index: false }));
+    const NO_CACHE_BASENAMES = new Set([
+      'index.html',
+      'sw.js',
+      'registerSW.js',
+      'push-sw.js',
+      'manifest.webmanifest',
+      'version.json',
+    ]);
+
+    app.use(
+      express.static(distPath, {
+        index: false,
+        setHeaders(res, filePath) {
+          const base = path.basename(filePath);
+          const hashedAssetsDir = `${path.join(distPath, 'assets')}${path.sep}`;
+          if (NO_CACHE_BASENAMES.has(base) || /^workbox-.*\.js$/i.test(base)) {
+            res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+            res.setHeader('Pragma', 'no-cache');
+            res.setHeader('Expires', '0');
+          } else if (filePath.startsWith(hashedAssetsDir)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          } else {
+            res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+          }
+        },
+      })
+    );
     app.get('*', (req, res) => {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
       if (!cachedIndexHtml) {
         res.sendFile(indexHtmlPath);
         return;

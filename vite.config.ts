@@ -1,12 +1,21 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
-export default defineConfig(() => {
+export default defineConfig(({command}) => {
+  const buildId =
+    command === 'build'
+      ? `${Date.now().toString(36)}-${crypto.randomBytes(4).toString('hex')}`
+      : 'dev';
+
   return {
+    define: {
+      __APP_BUILD_ID__: JSON.stringify(buildId),
+    },
     plugins: [
       react(),
       tailwindcss(),
@@ -47,11 +56,22 @@ export default defineConfig(() => {
         },
         workbox: {
           importScripts: ['/push-sw.js'],
+          skipWaiting: true,
+          clientsClaim: true,
+          cleanupOutdatedCaches: true,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          globIgnores: ['**/assets/aistudio/**', '**/assets/stage*.js'],
+          globIgnores: ['**/assets/aistudio/**', '**/assets/stage*.js', '**/version.json'],
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
-          navigateFallbackDenylist: [/^\/api\//, /^\/__\//, /^\/\.netlify\//],
+          navigateFallbackDenylist: [/^\/api\//, /^\/__\//, /^\/\.netlify\//, /^\/version\.json/],
           runtimeCaching: [
+            {
+              urlPattern: /\/version\.json(?:\?.*)?$/i,
+              handler: 'NetworkOnly',
+            },
+            {
+              urlPattern: /\/api\//i,
+              handler: 'NetworkOnly',
+            },
             {
               urlPattern: /\/assets\/stage[A-Z0-9]+-[A-Za-z0-9_-]+\.js$/i,
               handler: 'CacheFirst',
@@ -101,9 +121,8 @@ export default defineConfig(() => {
           type: 'module',
         },
       }),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds, and strips temporary AI Studio chat uploads.
+      // Copies src/assets into dist/, strips temporary AI Studio chat uploads,
+      // and writes dist/version.json so all web & installed PWA clients auto-reload on deploy.
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
@@ -120,6 +139,13 @@ export default defineConfig(() => {
           const distChatUploads = path.resolve(distDir, 'assets/aistudio');
           if (fs.existsSync(distChatUploads)) {
             fs.rmSync(distChatUploads, {recursive: true, force: true});
+          }
+          if (fs.existsSync(distDir)) {
+            fs.writeFileSync(
+              path.join(distDir, 'version.json'),
+              JSON.stringify({buildId, builtAt: new Date().toISOString()}),
+              'utf8'
+            );
           }
         },
       },

@@ -1249,15 +1249,15 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
               {languageMode === 'en' ? profile.scaffoldingLabel.en : profile.scaffoldingLabel.vi}
             </span>
           </div>
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 tabular-nums">
+          <span className="text-xs font-mono font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
             {languageMode === 'en'
               ? `Step ${activeTabIdx + 1} / ${availableTabs.length}`
               : `Bước ${activeTabIdx + 1} / ${availableTabs.length}`}
           </span>
         </div>
 
-        {/* Dynamic Numbered Activity Tabs (High-contrast active pill matching header) */}
-        <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-slate-100/90 dark:bg-slate-800/90 rounded-2xl w-fit max-w-full border border-slate-200/70 dark:border-slate-700/70">
+        {/* Dynamic Numbered Activity Tabs (1 clean scrollable row on mobile, wraps cleanly on desktop) */}
+        <div className="flex items-center gap-1.5 p-1 bg-slate-100/90 dark:bg-slate-800/90 rounded-2xl w-full sm:w-fit max-w-full overflow-x-auto no-scrollbar sm:flex-wrap border border-slate-200/70 dark:border-slate-700/70">
           {availableTabs.map((tabId, idx) => {
             const meta = TAB_META[tabId];
             const Icon = meta.icon;
@@ -1268,7 +1268,7 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
                 key={tabId}
                 type="button"
                 onClick={() => switchToTab(tabId, false)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl transition-colors ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0 ${
                   isActive
                     ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-950 shadow-2xs'
                     : isDone

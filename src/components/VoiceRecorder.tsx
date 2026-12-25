@@ -31,6 +31,7 @@ import {
   listLocalLessonRecordings,
   saveLocalLessonRecording,
 } from '../utils/recordingHistory';
+import { setAutoReloadBusy } from '../utils/autoUpdate';
 
 interface VoiceRecorderProps {
   promptEn: string;
@@ -118,6 +119,13 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
   const [aiFeedback, setAiFeedback] = useState<SpeakingAiFeedback | null>(null);
   const [gradeError, setGradeError] = useState<string | null>(null);
   const [unclearAttempts, setUnclearAttempts] = useState<number>(0);
+
+  const isAutoReloadBlocked = isRecording || isGrading || syncState === 'uploading';
+  useEffect(() => {
+    if (!isAutoReloadBlocked) return;
+    setAutoReloadBusy(true);
+    return () => setAutoReloadBusy(false);
+  }, [isAutoReloadBlocked]);
 
   // Voice Journey: replay previous days' recordings stored locally on device
   const [pastRecordings, setPastRecordings] = useState<SavedLocalRecordingMeta[]>([]);
@@ -520,7 +528,7 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
           <button
             type="button"
             onClick={startRecording}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-[#10A37F] hover:bg-[#0D8A6B] rounded-lg transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] text-sm font-semibold text-white bg-[#00897B] hover:bg-[#00796B] rounded-xl transition-colors whitespace-nowrap shrink-0 shadow-xs"
           >
             <Mic className="w-4 h-4" />
             <span>
@@ -537,7 +545,7 @@ export const VoiceRecorder: React.FC<VoiceRecorderProps> = ({
           <button
             type="button"
             onClick={stopRecording}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-[#DC2626] hover:bg-[#B91C1C] rounded-lg transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] text-sm font-semibold text-white bg-[#DC2626] hover:bg-[#B91C1C] rounded-xl transition-colors whitespace-nowrap shrink-0 shadow-xs"
           >
             <Square className="w-4 h-4 fill-current" />
             <span className="font-mono tabular-nums">

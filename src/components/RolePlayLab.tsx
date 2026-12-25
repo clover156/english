@@ -269,91 +269,93 @@ export const RolePlayLab: React.FC<RolePlayLabProps> = ({
         </div>
       </div>
 
-      {/* Controls Bar */}
-      <div className="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3">
-            {mode === 'listen' ? (
-              <button
-                type="button"
-                onClick={playFullNaturalDialogue}
-                disabled={isLoadingAudio}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-[#1D4ED8] hover:bg-[#1E40AF] disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0"
-              >
-                {isLoadingAudio ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Play className="w-4 h-4 fill-current" />
-                )}
-                <span>
-                  {isLoadingAudio
-                    ? languageMode === 'en'
-                      ? 'Opening conversation…'
-                      : 'Đang mở đoạn hội thoại…'
-                    : languageMode === 'en'
-                      ? 'Listen to Full Conversation'
-                      : 'Nghe trọn đoạn hội thoại mẫu'}
-                </span>
-              </button>
-            ) : !isPlaying ? (
-              <button
-                type="button"
-                onClick={startRolePlay}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-[#10A37F] hover:bg-[#0D8A6B] rounded-lg transition-colors whitespace-nowrap shrink-0"
-              >
+      {/* Clean Unified Action Bar (No nested box-in-a-box) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {mode === 'listen' ? (
+            <button
+              type="button"
+              onClick={playFullNaturalDialogue}
+              disabled={isLoadingAudio}
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#00897B] hover:bg-[#00796B] disabled:opacity-60 rounded-xl transition-colors whitespace-nowrap shrink-0 min-h-[42px]"
+            >
+              {isLoadingAudio ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
                 <Play className="w-4 h-4 fill-current" />
-                <span>
-                  {languageMode === 'en'
-                    ? 'Start Role-Play (You Reply as B)'
-                    : 'Bắt đầu tập nói (Bạn đóng vai B)'}
-                </span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={stopSession}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
-              >
-                <Square className="w-4 h-4 fill-current" />
-                <span>{languageMode === 'en' ? 'Stop' : 'Dừng lại'}</span>
-              </button>
-            )}
-
-            {mode === 'roleplay' && (
-              <button
-                type="button"
-                onClick={() => setShowScriptHints((v) => !v)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
-              >
-                {showScriptHints ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                <span>
-                  {showScriptHints
-                    ? languageMode === 'en'
-                      ? 'Hide My Lines'
-                      : 'Ẩn lời của mình'
-                    : languageMode === 'en'
-                      ? 'Show Hints'
-                      : 'Hiện gợi ý'}
-                </span>
-              </button>
-            )}
-          </div>
-
-          {isPlaying && activeIdx !== null && (
-            <span className="inline-flex items-center gap-1.5 text-xs font-mono tabular-nums text-slate-600 dark:text-slate-300">
-              {isLoadingAudio && <Loader2 className="w-3.5 h-3.5 animate-spin text-[#00897B]" />}
-              {isLoadingAudio
-                ? languageMode === 'en'
-                  ? 'Loading…'
-                  : 'Đang mở…'
-                : userTimeLeft > 0
+              )}
+              <span>
+                {isLoadingAudio
                   ? languageMode === 'en'
-                    ? `Your turn · ${userTimeLeft.toFixed(1)}s`
-                    : `Lượt bạn nói · ${userTimeLeft.toFixed(1)}s`
-                  : `${lines[activeIdx].roleName} ${languageMode === 'en' ? 'speaking…' : 'đang nói…'}`}
-            </span>
+                    ? 'Opening conversation…'
+                    : 'Đang mở đoạn hội thoại…'
+                  : languageMode === 'en'
+                    ? 'Listen to Model Dialogue'
+                    : 'Nghe đoạn hội thoại mẫu'}
+              </span>
+            </button>
+          ) : !isPlaying ? (
+            <button
+              type="button"
+              onClick={startRolePlay}
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-[#00897B] hover:bg-[#00796B] rounded-xl transition-colors whitespace-nowrap shrink-0 min-h-[42px]"
+            >
+              <Play className="w-4 h-4 fill-current" />
+              <span>
+                {languageMode === 'en'
+                  ? 'Start Role-Play (Role B)'
+                  : 'Bắt đầu đóng vai (Vai B)'}
+              </span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={stopSession}
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 rounded-xl transition-colors whitespace-nowrap shrink-0 min-h-[42px]"
+            >
+              <Square className="w-4 h-4 fill-current" />
+              <span>{languageMode === 'en' ? 'Stop' : 'Dừng lại'}</span>
+            </button>
+          )}
+
+          {mode === 'roleplay' && (
+            <button
+              type="button"
+              onClick={() => setShowScriptHints((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-colors whitespace-nowrap shrink-0"
+            >
+              {showScriptHints ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              <span>
+                {showScriptHints
+                  ? languageMode === 'en'
+                    ? 'Hide My Lines'
+                    : 'Ẩn lời của mình'
+                  : languageMode === 'en'
+                    ? 'Show Hints'
+                    : 'Hiện gợi ý'}
+              </span>
+            </button>
           )}
         </div>
+
+        {isPlaying && activeIdx !== null && (
+          <span className="inline-flex items-center gap-1.5 text-xs font-mono tabular-nums text-slate-600 dark:text-slate-300">
+            {isLoadingAudio && <Loader2 className="w-3.5 h-3.5 animate-spin text-[#00897B]" />}
+            {isLoadingAudio
+              ? languageMode === 'en'
+                ? 'Loading…'
+                : 'Đang mở…'
+              : userTimeLeft > 0
+                ? languageMode === 'en'
+                  ? `Your turn · ${userTimeLeft.toFixed(1)}s`
+                  : `Lượt bạn nói · ${userTimeLeft.toFixed(1)}s`
+                : `${lines[activeIdx].roleName} ${languageMode === 'en' ? 'speaking…' : 'đang nói…'}`}
+          </span>
+        )}
+      </div>
+
+      {(fullModelUrl || errorMsg || (rolePlayFinished && !isPlaying)) && (
+        <div className="space-y-3">
 
         {mode === 'listen' && fullModelUrl && (
           <audio
@@ -399,7 +401,8 @@ export const RolePlayLab: React.FC<RolePlayLabProps> = ({
             </div>
           </div>
         )}
-      </div>
+        </div>
+      )}
 
       {/* Dialogue Script Cards */}
       <div className="space-y-3">

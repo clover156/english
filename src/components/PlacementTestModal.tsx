@@ -29,6 +29,7 @@ import {
   isPlacementAnswerCorrect,
 } from '../data/placementTest';
 import { speakText, stopSpeaking } from '../utils/speech';
+import { setAutoReloadBusy } from '../utils/autoUpdate';
 
 interface PlacementTestModalProps {
   isOpen: boolean;
@@ -75,6 +76,13 @@ export const PlacementTestModal: React.FC<PlacementTestModalProps> = ({
       setPlayingAudio(false);
     }
   }, [isOpen]);
+
+  const isTestActive = isOpen && !submittedResult;
+  useEffect(() => {
+    if (!isTestActive) return;
+    setAutoReloadBusy(true);
+    return () => setAutoReloadBusy(false);
+  }, [isTestActive]);
 
   const total = PLACEMENT_QUESTIONS.length;
   const currentQ = PLACEMENT_QUESTIONS[stepIdx];
