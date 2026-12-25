@@ -647,7 +647,7 @@ function normalizeRolePlayLines(
       textEn: line.en,
       textVi: line.vi,
       pauseForUserSec: isPartner ? undefined : (line.pauseForUserSec ?? 6),
-      hintEn: line.hint ? `${line.hint.vi} (${line.hint.en})` : undefined,
+      hintEn: line.hint?.en,
     };
   });
 }

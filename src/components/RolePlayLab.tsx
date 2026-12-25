@@ -12,6 +12,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { LanguageMode, RolePlayLine } from '../types/curriculum';
+import { formatSpeakerLabel } from '../utils/speakerLabel';
 import {
   fetchDialogueAudioUrl,
   getPartnerVoice,
@@ -228,7 +229,7 @@ export const RolePlayLab: React.FC<RolePlayLabProps> = ({
                 ? `Role-Play: ${topicTitle.en}`
                 : `Đóng vai: ${topicTitle.vi}`
               : languageMode === 'en'
-                ? `Role-Play with ${partnerName}`
+                ? `Role-Play with ${formatSpeakerLabel(partnerName, languageMode, 'A')}`
                 : `Đóng vai cùng ${partnerName}`}
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
@@ -349,7 +350,7 @@ export const RolePlayLab: React.FC<RolePlayLabProps> = ({
                 ? languageMode === 'en'
                   ? `Your turn · ${userTimeLeft.toFixed(1)}s`
                   : `Lượt bạn nói · ${userTimeLeft.toFixed(1)}s`
-                : `${lines[activeIdx].roleName} ${languageMode === 'en' ? 'speaking…' : 'đang nói…'}`}
+                : `${formatSpeakerLabel(lines[activeIdx].roleName, languageMode, lines[activeIdx].speaker)} ${languageMode === 'en' ? 'speaking…' : 'đang nói…'}`}
           </span>
         )}
       </div>
@@ -427,7 +428,9 @@ export const RolePlayLab: React.FC<RolePlayLabProps> = ({
               <div className="flex items-start justify-between gap-3">
                 <div className="space-y-1 flex-1">
                   <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                    <span className="font-semibold text-slate-800 dark:text-slate-100">{line.roleName}</span>
+                    <span className="font-semibold text-slate-800 dark:text-slate-100">
+                      {formatSpeakerLabel(line.roleName, languageMode, line.speaker)}
+                    </span>
                     {isActive && isUserTurn && userTimeLeft > 0 && (
                       <>
                         <span aria-hidden="true">·</span>
@@ -467,7 +470,7 @@ export const RolePlayLab: React.FC<RolePlayLabProps> = ({
                       onError: (msg) => setErrorMsg(msg),
                     })
                   }
-                  aria-label={`Listen to ${line.roleName}`}
+                  aria-label={`Listen to ${formatSpeakerLabel(line.roleName, languageMode, line.speaker)}`}
                   className="p-2 text-slate-500 dark:text-slate-400 hover:text-[#00897B] dark:hover:text-emerald-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors shrink-0"
                 >
                   <Volume2 className="w-4 h-4" />

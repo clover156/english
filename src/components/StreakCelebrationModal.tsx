@@ -43,11 +43,19 @@ export const StreakCelebrationModal: React.FC<StreakCelebrationModalProps> = ({
 
   if (!open) return null;
 
-  const headline = milestone.isExactMilestone
-    ? `Phá đảo mốc ${streak} ngày! Đỉnh quá bạn ơi!`
-    : streak <= 1
-      ? 'Mở bát ngày đầu thành công — cơn lười chính thức thua!'
-      : `Chuỗi ${streak} ngày bật xanh — không ai cản nổi bạn!`;
+  const isEn = languageMode === 'en';
+
+  const headline = isEn
+    ? milestone.isExactMilestone
+      ? `${streak}-day milestone unlocked! Unstoppable!`
+      : streak <= 1
+        ? 'Day 1 locked in — momentum has started!'
+        : `${streak}-day streak lit up — keep rolling!`
+    : milestone.isExactMilestone
+      ? `Phá đảo mốc ${streak} ngày! Đỉnh quá bạn ơi!`
+      : streak <= 1
+        ? 'Mở bát ngày đầu thành công — cơn lười chính thức thua!'
+        : `Chuỗi ${streak} ngày bật xanh — không ai cản nổi bạn!`;
 
   return (
     <>
@@ -66,7 +74,7 @@ export const StreakCelebrationModal: React.FC<StreakCelebrationModalProps> = ({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Đóng"
+          aria-label={isEn ? 'Close' : 'Đóng'}
           className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
         >
           <X className="w-4 h-4" />
@@ -83,16 +91,20 @@ export const StreakCelebrationModal: React.FC<StreakCelebrationModalProps> = ({
             <div className="text-3xl font-bold font-mono tabular-nums text-[#18181B] dark:text-white">
               {streak}{' '}
               <span className="text-base font-sans font-semibold text-slate-500 dark:text-slate-400">
-                ngày liên tiếp
+                {isEn ? (streak === 1 ? 'day in a row' : 'days in a row') : 'ngày liên tiếp'}
               </span>
             </div>
             <h3 className="text-lg font-bold text-[#0D8A6B] dark:text-emerald-400">
               {headline}
             </h3>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-xs mx-auto">
-              {shieldUsedForYesterday
-                ? 'Hôm qua suýt đứt nhưng Lá chắn gánh còng lưng rồi — hôm nay bạn đã giữ lửa thành công!'
-                : 'Ô hôm nay vừa sáng trưng! Người ta còn đang lướt điện thoại còn bạn đã ăn điểm xong rồi — quá nể!'}
+              {isEn
+                ? shieldUsedForYesterday
+                  ? 'Your Streak Shield covered yesterday — and today you are right back in action!'
+                  : 'Today’s box just lit up green! Showing up every day is what builds real fluency.'
+                : shieldUsedForYesterday
+                  ? 'Hôm qua suýt đứt nhưng Lá chắn gánh còng lưng rồi — hôm nay bạn đã giữ lửa thành công!'
+                  : 'Ô hôm nay vừa sáng trưng! Người ta còn đang lướt điện thoại còn bạn đã ăn điểm xong rồi — quá nể!'}
             </p>
           </div>
         </div>
@@ -101,7 +113,7 @@ export const StreakCelebrationModal: React.FC<StreakCelebrationModalProps> = ({
         <div className="py-3.5 border-y border-slate-100 dark:border-slate-800">
           <div className="grid grid-cols-7 gap-1.5">
             {weekCalendar.map((day) => {
-              const label = day.labelVi;
+              const label = isEn ? day.labelEn.slice(0, 2) : day.labelVi;
               return (
                 <div key={day.dateKey} className="flex flex-col items-center gap-1.5">
                   <div
@@ -134,10 +146,14 @@ export const StreakCelebrationModal: React.FC<StreakCelebrationModalProps> = ({
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs">
             <span className="font-medium text-slate-600 dark:text-slate-400">
-              {`Mốc kỷ lục tiếp theo: ${milestone.target} ngày`}
+              {isEn
+                ? `Next milestone: ${milestone.target} days`
+                : `Mốc kỷ lục tiếp theo: ${milestone.target} ngày`}
             </span>
             <span className="font-mono font-semibold tabular-nums text-[#0D8A6B] dark:text-emerald-400">
-              {`Còn ${milestone.remaining} ngày`}
+              {isEn
+                ? `${milestone.remaining} ${milestone.remaining === 1 ? 'day' : 'days'} left`
+                : `Còn ${milestone.remaining} ngày`}
             </span>
           </div>
           <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
@@ -155,7 +171,7 @@ export const StreakCelebrationModal: React.FC<StreakCelebrationModalProps> = ({
             onClick={onClose}
             className="w-full py-3 px-4 rounded-xl bg-[#00897B] hover:bg-[#00796B] text-white text-sm font-semibold transition-colors"
           >
-            Quá đã, chiến tiếp thôi!
+            {isEn ? 'Awesome — keep going!' : 'Quá đã, chiến tiếp thôi!'}
           </button>
 
           {!reminderEnabled && (
@@ -168,7 +184,11 @@ export const StreakCelebrationModal: React.FC<StreakCelebrationModalProps> = ({
               className="w-full py-2.5 px-4 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center justify-center gap-1.5 transition-colors"
             >
               <Bell className="w-3.5 h-3.5 text-[#00897B] dark:text-emerald-400" />
-              <span>Bật chuông réo mỗi ngày kẻo mai quên giữ chuỗi</span>
+              <span>
+                {isEn
+                  ? 'Turn on daily reminders to protect your streak'
+                  : 'Bật chuông réo mỗi ngày kẻo mai quên giữ chuỗi'}
+              </span>
             </button>
           )}
         </div>

@@ -62,6 +62,7 @@ export const MotivationSpotlightModal: React.FC<MotivationSpotlightModalProps> =
 
   if (!open) return null;
 
+  const isEn = languageMode === 'en';
   const activeVision =
     MOTIVATION_VISIONS.find((v) => v.id === activeId) || MOTIVATION_VISIONS[0];
   const quote = getTodayQuoteForVision(activeVision);
@@ -69,7 +70,7 @@ export const MotivationSpotlightModal: React.FC<MotivationSpotlightModalProps> =
 
   const handlePinVision = () => {
     onChangeVisionPref(activeVision.id);
-    onApplyVisionGoal(activeVision.defaultGoalVi);
+    onApplyVisionGoal(isEn ? activeVision.defaultGoalEn : activeVision.defaultGoalVi);
     setPinnedFeedback(true);
     window.setTimeout(() => setPinnedFeedback(false), 2000);
   };
@@ -79,7 +80,7 @@ export const MotivationSpotlightModal: React.FC<MotivationSpotlightModalProps> =
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/65 backdrop-blur-xs animate-in fade-in duration-150"
       role="dialog"
       aria-modal="true"
-      aria-label="Động lực học hôm nay"
+      aria-label={isEn ? 'Daily motivation' : 'Động lực học hôm nay'}
       onClick={onClose}
     >
       <div
@@ -90,7 +91,7 @@ export const MotivationSpotlightModal: React.FC<MotivationSpotlightModalProps> =
         <div className="relative aspect-[16/9] w-full bg-slate-900 shrink-0 overflow-hidden">
           <img
             src={activeVision.image}
-            alt={activeVision.labelVi}
+            alt={isEn ? activeVision.labelEn : activeVision.labelVi}
             className="w-full h-full object-cover object-center transition-all duration-300"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-slate-950/25" />
@@ -99,13 +100,13 @@ export const MotivationSpotlightModal: React.FC<MotivationSpotlightModalProps> =
           <div className="absolute top-3 left-3.5 right-3.5 flex items-center justify-between gap-2">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950/55 backdrop-blur-xs text-[11px] font-semibold text-white">
               <Sparkles className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
-              <span>BẬT MOOD CHINH PHỤC NÀO</span>
+              <span>{isEn ? 'TODAY’S SPARK' : 'BẬT MOOD CHINH PHỤC NÀO'}</span>
             </div>
 
             <button
               type="button"
               onClick={onClose}
-              aria-label="Đóng"
+              aria-label={isEn ? 'Close' : 'Đóng'}
               className="w-8 h-8 rounded-lg bg-slate-950/55 hover:bg-slate-950/80 backdrop-blur-xs text-white flex items-center justify-center transition-colors"
             >
               <X className="w-4 h-4" />
@@ -115,10 +116,10 @@ export const MotivationSpotlightModal: React.FC<MotivationSpotlightModalProps> =
           {/* Bottom Overlaid Dream Title */}
           <div className="absolute bottom-3.5 left-4 right-4 text-white space-y-1">
             <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
-              {activeVision.labelVi}
+              {isEn ? activeVision.labelEn : activeVision.labelVi}
             </div>
             <h3 className="text-lg sm:text-xl font-bold leading-snug tracking-tight drop-shadow-xs">
-              {activeVision.headlineVi}
+              {isEn ? activeVision.headlineEn : activeVision.headlineVi}
             </h3>
           </div>
         </div>
@@ -128,10 +129,10 @@ export const MotivationSpotlightModal: React.FC<MotivationSpotlightModalProps> =
           {/* Daily Inspiration Note */}
           <div className="space-y-1.5">
             <p className="text-sm text-slate-700 dark:text-slate-200 leading-relaxed font-medium">
-              {quote.vi}
+              {isEn ? quote.en : quote.vi}
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-              {activeVision.sublineVi}
+              {isEn ? activeVision.sublineEn : activeVision.sublineVi}
             </p>
           </div>
 
@@ -139,7 +140,7 @@ export const MotivationSpotlightModal: React.FC<MotivationSpotlightModalProps> =
           <div className="space-y-2 pt-3 border-t border-slate-100 dark:border-slate-800">
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="font-semibold text-slate-600 dark:text-slate-300">
-                Hôm nay muốn nạp động lực kiểu nào?
+                {isEn ? 'Pick what motivates you today:' : 'Hôm nay muốn nạp động lực kiểu nào?'}
               </span>
               {visionPref !== 'rotate' && (
                 <button
@@ -148,7 +149,7 @@ export const MotivationSpotlightModal: React.FC<MotivationSpotlightModalProps> =
                   className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 hover:text-[#00897B] dark:hover:text-emerald-400"
                 >
                   <Shuffle className="w-3 h-3" />
-                  <span>Đổi gió mỗi ngày</span>
+                  <span>{isEn ? 'Rotate daily' : 'Đổi gió mỗi ngày'}</span>
                 </button>
               )}
             </div>
@@ -167,7 +168,7 @@ export const MotivationSpotlightModal: React.FC<MotivationSpotlightModalProps> =
                         : 'bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-[#00897B]'
                     }`}
                   >
-                    {vision.labelVi}
+                    {isEn ? vision.labelEn : vision.labelVi}
                   </button>
                 );
               })}
@@ -187,12 +188,16 @@ export const MotivationSpotlightModal: React.FC<MotivationSpotlightModalProps> =
               {studiedToday ? (
                 <>
                   <Flame className="w-4 h-4 shrink-0" />
-                  <span>{`Đang hừng hực (chuỗi ${streak} ngày) — chiến tiếp!`}</span>
+                  <span>
+                    {isEn
+                      ? `On fire (${streak}-day streak) — keep going!`
+                      : `Đang hừng hực (chuỗi ${streak} ngày) — chiến tiếp!`}
+                  </span>
                 </>
               ) : (
                 <>
                   <Zap className="w-4 h-4 shrink-0" />
-                  <span>Chốt kèo 60 giây liền luôn!</span>
+                  <span>{isEn ? 'Start my 60-second sprint!' : 'Chốt kèo 60 giây liền luôn!'}</span>
                 </>
               )}
               <ArrowRight className="w-4 h-4 shrink-0" />
@@ -210,12 +215,12 @@ export const MotivationSpotlightModal: React.FC<MotivationSpotlightModalProps> =
               {isPinned || pinnedFeedback ? (
                 <>
                   <Check className="w-3.5 h-3.5 shrink-0" />
-                  <span>Đã ghim làm mục tiêu!</span>
+                  <span>{isEn ? 'Pinned as goal!' : 'Đã ghim làm mục tiêu!'}</span>
                 </>
               ) : (
                 <>
                   <Pin className="w-3.5 h-3.5 shrink-0" />
-                  <span>Ghim ước mơ này</span>
+                  <span>{isEn ? 'Pin this goal' : 'Ghim ước mơ này'}</span>
                 </>
               )}
             </button>
@@ -224,7 +229,9 @@ export const MotivationSpotlightModal: React.FC<MotivationSpotlightModalProps> =
           {/* Respectful Daily Pop-up Preference */}
           <label className="flex items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800 cursor-pointer select-none">
             <span className="text-xs text-slate-500 dark:text-slate-400">
-              Bật ảnh khích mood 1 lần/ngày lúc mở app
+              {isEn
+                ? 'Show daily motivation card once per day on launch'
+                : 'Bật ảnh khích mood 1 lần/ngày lúc mở app'}
             </span>
             <input
               type="checkbox"

@@ -385,11 +385,26 @@ export function buildC2Module(blueprints: C2WeekBlueprint[]): LessonDay[] {
       bp.w + 1
     );
 
+    const maskTermInExample = (example: string, term: string): string => {
+      const cleanTerm = term.split('/')[0].replace(/\([^)]*\)/g, '').trim();
+      if (!cleanTerm) return example;
+      const escaped = cleanTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const masked = example.replace(new RegExp(escaped, 'i'), '______');
+      if (masked !== example) return masked;
+      const firstWord = cleanTerm.split(/\s+/)[0];
+      if (firstWord && firstWord.length >= 4) {
+        const fwEscaped = firstWord.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const fwMasked = example.replace(new RegExp(`\\b${fwEscaped}\\w*`, 'i'), '______');
+        if (fwMasked !== example) return fwMasked;
+      }
+      return example;
+    };
+
     const q3Rot = rotateQuizOptions(
       [
-        { vi: k2.vi, en: `${k2.en} — ${k2.vi}` },
-        { vi: k4.vi, en: `${k4.en} — ${k4.vi}` },
-        { vi: k7.vi, en: `${k7.en} — ${k7.vi}` },
+        { vi: k2.vi, en: maskTermInExample(k2.example, k2.en) },
+        { vi: k4.vi, en: maskTermInExample(k4.example, k4.en) },
+        { vi: k7.vi, en: maskTermInExample(k7.example, k7.en) },
       ],
       0,
       bp.w + 2
@@ -426,13 +441,13 @@ export function buildC2Module(blueprints: C2WeekBlueprint[]): LessonDay[] {
         id: `w${bp.w}-lq3`,
         question: {
           vi: `Trong đoạn hội thoại vừa nghe, cụm "${k2.en}" (${k2.ipa}) được dùng với sắc thái nghĩa nào?`,
-          en: `In the conversation you just heard, what does "${k2.en}" (${k2.ipa}) refer to?`,
+          en: `Which sentence naturally fits "${k2.en}" (${k2.ipa}) in the blank?`,
         },
         options: q3Rot.options,
         correctIndex: q3Rot.correctIndex,
         explanation: {
           vi: `"${k2.en}" (${k2.ipa}) = ${k2.vi}. Trong đoạn nghe: ${k2.example}`,
-          en: `"${k2.en}" (${k2.ipa}) means "${k2.vi}." Example: ${k2.example}`,
+          en: `In context: "${k2.example}" (Key term: "${k2.en}", ${k2.ipa}).`,
         },
       },
     ];

@@ -19,6 +19,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { AudioBlock, LanguageMode, LessonDay } from '../types/curriculum';
+import { formatSpeakerLabel } from '../utils/speakerLabel';
 import {
   NATURAL_VOICES,
   NaturalVoiceId,
@@ -675,7 +676,9 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
                   <strong className="font-mono tabular-nums text-slate-900 dark:text-white">
                     {currentBlock.index}/{lesson.audioScript.length}
                   </strong>
-                  {currentBlock.speakerLabel ? ` · ${currentBlock.speakerLabel}` : ''}
+                  {currentBlock.speakerLabel
+                    ? ` · ${formatSpeakerLabel(currentBlock.speakerLabel, languageMode, currentBlock.speaker)}`
+                    : ''}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span className="font-mono tabular-nums text-slate-600 dark:text-slate-300">
@@ -824,7 +827,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
                         </td>
                         {hasTwoSpeakers && (
                           <td className="py-2.5 px-3 text-xs font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                            {block.speakerLabel || `Speaker ${block.speaker}`}
+                            {formatSpeakerLabel(block.speakerLabel, languageMode, block.speaker)}
                           </td>
                         )}
                         <td className="py-2.5 px-3 leading-relaxed">

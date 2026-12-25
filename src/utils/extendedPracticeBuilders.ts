@@ -1170,8 +1170,8 @@ export function buildMakeDecision(
       titleEn: `Aligned Plan: Focus on “${k0}” & “${k1}”`,
       titleVi: `Phương án khớp bài: Tập trung “${k0}” & “${k1}”`,
       specsEn: [
-        `Directly applies: ${k0} (${m0})`,
-        `Addresses: ${k1} (${m1})`,
+        `Directly applies the key phrase “${k0}”`,
+        `Addresses “${k1}” from the conversation`,
         `Matches today’s goal: ${lesson.goal.en.slice(0, 72)}`,
       ],
       specsVi: [
@@ -1294,14 +1294,17 @@ function analyzeImpliedIntent(line: string, lesson: LessonDay): {
     const kw = cleanPhrase(v.word).toLowerCase();
     return kw.length >= 3 && line.toLowerCase().includes(kw);
   });
-  const kwNote = matchedVocab
+  const kwNoteEn = matchedVocab
+    ? ` (around “${cleanPhrase(matchedVocab.word)}”)`
+    : '';
+  const kwNoteVi = matchedVocab
     ? ` (“${cleanPhrase(matchedVocab.word)}” = ${matchedVocab.meaningVi.split(/[;(]/)[0].trim()})`
     : '';
 
   if (/\b(but|however|though|although|yet|instead|still|trade-off|risk|blind spot|unless|provided)\b/i.test(line)) {
     return {
-      okEn: `Raising a polite caution, contrast, or hidden condition${kwNote}.`,
-      okVi: `Đang khéo léo chỉ ra điểm đánh đổi, rủi ro hoặc điều kiện cần lưu ý${kwNote}.`,
+      okEn: `Raising a polite caution, contrast, or hidden condition${kwNoteEn}.`,
+      okVi: `Đang khéo léo chỉ ra điểm đánh đổi, rủi ro hoặc điều kiện cần lưu ý${kwNoteVi}.`,
       wrong: [
         { en: 'Giving unconditional praise with zero concerns.', vi: 'Khen ngợi tuyệt đối mà không có bất kỳ lo ngại nào.' },
         { en: 'Changing the subject to a completely unrelated topic.', vi: 'Chuyển hẳn sang một chủ đề khác không liên quan.' },
@@ -1312,8 +1315,8 @@ function analyzeImpliedIntent(line: string, lesson: LessonDay): {
   }
   if (line.trim().endsWith('?')) {
     return {
-      okEn: `Probing for clearer facts, alignment, or a specific commitment${kwNote}.`,
-      okVi: `Đang chủ động hỏi xoáy để làm rõ thông tin hoặc chốt cam kết cụ thể${kwNote}.`,
+      okEn: `Probing for clearer facts, alignment, or a specific commitment${kwNoteEn}.`,
+      okVi: `Đang chủ động hỏi xoáy để làm rõ thông tin hoặc chốt cam kết cụ thể${kwNoteVi}.`,
       wrong: [
         { en: 'Closing the conversation without expecting any reply.', vi: 'Kết thúc cuộc nói chuyện mà không cần phản hồi.' },
         { en: 'Admitting they completely forgot the topic.', vi: 'Thừa nhận đã quên hoàn toàn chủ đề đang bàn.' },
@@ -1324,8 +1327,8 @@ function analyzeImpliedIntent(line: string, lesson: LessonDay): {
   }
   if (/\b(should|could|let['’]?s|recommend|suggest|try|need to|better to|worth|prioritize)\b/i.test(line)) {
     return {
-      okEn: `Steerring the conversation toward a practical action or recommendation${kwNote}.`,
-      okVi: `Đang gợi mở một hướng xử lý thực tế hoặc đề xuất bước đi cụ thể${kwNote}.`,
+      okEn: `Steering the conversation toward a practical action or recommendation${kwNoteEn}.`,
+      okVi: `Đang gợi mở một hướng xử lý thực tế hoặc đề xuất bước đi cụ thể${kwNoteVi}.`,
       wrong: [
         { en: 'Complaining about the past with no proposed solution.', vi: 'Chỉ phàn nàn chuyện cũ mà không đề xuất cách giải quyết.' },
         { en: 'Refusing to take any responsibility or action.', vi: 'Từ chối tham gia hay thực hiện bất kỳ hành động nào.' },
@@ -1335,8 +1338,8 @@ function analyzeImpliedIntent(line: string, lesson: LessonDay): {
     };
   }
   return {
-    okEn: `Highlighting a key insight or real-world point directly tied to “${lesson.title.en}”${kwNote}.`,
-    okVi: `Đang nhấn mạnh một nhận định cốt lõi gắn trực tiếp với bài “${lesson.title.vi}”${kwNote}.`,
+    okEn: `Highlighting a key insight or real-world point directly tied to “${lesson.title.en}”${kwNoteEn}.`,
+    okVi: `Đang nhấn mạnh một nhận định cốt lõi gắn trực tiếp với bài “${lesson.title.vi}”${kwNoteVi}.`,
     wrong: [
       { en: 'Politely refusing an invitation to meet later.', vi: 'Đang từ chối khéo một lời mời gặp mặt.' },
       { en: 'Expressing frustration over a cancelled order.', vi: 'Đang bức xúc vì một đơn hàng bị hủy.' },

@@ -2386,7 +2386,7 @@ export function buildShortMcq(lesson: LessonDay): ShortMcqItem[] {
     );
 
     const distractorMeanings: Array<{ en: string; vi: string }> = otherVocab.slice(0, 2).map((ov) => ({
-      en: `Focuses mainly on “${ov.word}” (${ov.meaningVi.split(/[;(]/)[0].trim()})`,
+      en: `Focuses on “${ov.word}”`,
       vi: `Nhấn mạnh ý về: ${ov.meaningVi.split(/[;(]/)[0].trim()}`,
     }));
 
@@ -2408,7 +2408,7 @@ export function buildShortMcq(lesson: LessonDay): ShortMcqItem[] {
       [
         {
           id: `l2-opt-c-${i}`,
-          textEn: `Highlights “${v.word}” — ${correctMeaningVi}`,
+          textEn: `Focuses on “${v.word}”`,
           textVi: `Đang nói trực tiếp đến: ${correctMeaningVi}`,
           isCorrect: true,
         },
@@ -2430,7 +2430,7 @@ export function buildShortMcq(lesson: LessonDay): ShortMcqItem[] {
       questionEn: 'What key point does the speaker emphasize in this clip?',
       questionVi: 'Người nói đang nhấn mạnh ý chính nào trong đoạn này?',
       options,
-      explanationEn: `Key phrase heard: “${v.word}” (${v.meaningVi}).`,
+      explanationEn: `Key phrase heard: “${v.word}” — “${clipText}”`,
       explanationVi: `Cụm từ khóa trong câu: “${v.word}” — ${v.meaningVi}.`,
     });
   }

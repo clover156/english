@@ -156,7 +156,7 @@ export const HabitKickstartCard: React.FC<HabitKickstartCardProps> = ({
                 alt=""
                 className="w-6 h-6 rounded-lg object-cover shrink-0"
               />
-              <span>{activeVision.labelVi}</span>
+              <span>{isEn ? activeVision.labelEn : activeVision.labelVi}</span>
             </button>
           )}
 
@@ -289,9 +289,17 @@ export const HabitKickstartCard: React.FC<HabitKickstartCardProps> = ({
                         {item.ipa}
                       </div>
                     )}
-                    <div className="text-xs text-slate-600 dark:text-slate-400 truncate mt-0.5">
-                      {item.meaningVi}
-                    </div>
+                    {isEn ? (
+                      item.exampleEn && (
+                        <div className="text-xs text-slate-600 dark:text-slate-400 truncate mt-0.5">
+                          {item.exampleEn}
+                        </div>
+                      )
+                    ) : (
+                      <div className="text-xs text-slate-600 dark:text-slate-400 truncate mt-0.5">
+                        {item.meaningVi}
+                      </div>
+                    )}
                   </div>
                   <div
                     className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors ${

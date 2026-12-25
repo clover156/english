@@ -1,5 +1,6 @@
 import { LessonDay } from '../types/curriculum';
 import { StageChunkId, loadStageLessons } from './curriculum';
+import { getQuizOptionEn } from './quizOptionsEn';
 
 export interface CheckpointMilestone {
   id: string;
@@ -836,14 +837,22 @@ export async function buildCheckpointQuestions(
           ? item.options[item.correctIndex]
           : item.targetWord || '';
       if (!correct || !item.options.includes(correct)) continue;
-      const uniqueOpts = Array.from(new Set(item.options.slice(0, 4).map((o) => o.trim()))).filter(
-        Boolean
-      );
-      if (uniqueOpts.length < 3 || !uniqueOpts.includes(correct.trim())) continue;
-      const mappedOpts: CheckpointOption[] = uniqueOpts.map((text, i) => ({
-        id: text === correct.trim() ? 'ans' : `o${i}`,
-        vi: text,
-        en: text,
+      const uniquePairs: Array<{ vi: string; en: string }> = [];
+      const seenOpt = new Set<string>();
+      item.options.slice(0, 4).forEach((rawOpt, optIdx) => {
+        const trimmed = rawOpt.trim();
+        if (!trimmed || seenOpt.has(trimmed)) return;
+        seenOpt.add(trimmed);
+        uniquePairs.push({
+          vi: trimmed,
+          en: getQuizOptionEn(trimmed, item.optionsEn?.[optIdx]),
+        });
+      });
+      if (uniquePairs.length < 3 || !seenOpt.has(correct.trim())) continue;
+      const mappedOpts: CheckpointOption[] = uniquePairs.map((pair, i) => ({
+        id: pair.vi === correct.trim() ? 'ans' : `o${i}`,
+        vi: pair.vi,
+        en: pair.en,
       }));
       lessonListeningPool.push({
         id: `${milestone.id}-lq-${lesson.id}-${item.id}`,
@@ -938,7 +947,7 @@ export async function buildCheckpointQuestions(
       options: seededShuffle(opts, attemptSeed + seedStep * 53),
       correctOptionId: 'ans',
       explanationVi: `Tuần ${v.weekNumber}: “${v.exampleEn}”${v.exampleVi ? ` — ${v.exampleVi}` : ''}`,
-      explanationEn: `Week ${v.weekNumber}: “${v.exampleEn}” (${v.word}: ${v.meaningVi})`,
+      explanationEn: `Week ${v.weekNumber}: “${v.exampleEn}” (Key phrase: “${v.word}”)`,
     });
   }
 
@@ -1077,6 +1086,18 @@ export async function buildCheckpointQuestions(
   const vocabQuestions: CheckpointQuestion[] = [];
   const usedVocabWeeks = new Set<number>();
 
+  const blankedExamplePool = allVocab
+    .map((item) => {
+      if (isMetaInstructionSentence(item.exampleEn)) return null;
+      const blanked = maskWordInSentence(item.exampleEn, item.word);
+      if (!blanked) return null;
+      return {
+        wordKey: item.word.toLowerCase(),
+        blanked,
+      };
+    })
+    .filter((entry): entry is { wordKey: string; blanked: string } => Boolean(entry));
+
   for (const v of seededShuffle(allVocab, attemptSeed + 505)) {
     if (vocabQuestions.length >= targetVocabCount) break;
     const key = v.word.toLowerCase();
@@ -1084,21 +1105,36 @@ export async function buildCheckpointQuestions(
     if (usedVocabWeeks.has(v.weekNumber) && allVocab.length > 24) continue;
     if (isMetaInstructionSentence(v.exampleEn)) continue;
 
-    const distractors = pickDistinctDistractors(
+    const correctBlankedEn = maskWordInSentence(v.exampleEn, v.word);
+    if (!correctBlankedEn) continue;
+
+    const distractorsVi = pickDistinctDistractors(
       allMeaningPool,
       new Set([v.meaningVi.trim().toLowerCase()]),
       3,
       attemptSeed + seedStep * 179
     );
+    const distractorsEn = pickDistinctDistractors(
+      blankedExamplePool
+        .filter((entry) => entry.wordKey !== key)
+        .map((entry) => entry.blanked),
+      new Set([correctBlankedEn.toLowerCase()]),
+      3,
+      attemptSeed + seedStep * 193
+    );
     seedStep += 1;
-    if (distractors.length < 3) continue;
+    if (distractorsVi.length < 3 || distractorsEn.length < 3) continue;
 
     usedWords.add(key);
     usedVocabWeeks.add(v.weekNumber);
 
     const opts: CheckpointOption[] = [
-      { id: 'ans', vi: v.meaningVi.trim(), en: v.meaningVi.trim() },
-      ...distractors.map((d, i) => ({ id: `d${i}`, vi: d, en: d })),
+      { id: 'ans', vi: v.meaningVi.trim(), en: correctBlankedEn },
+      ...distractorsVi.map((d, i) => ({
+        id: `d${i}`,
+        vi: d,
+        en: distractorsEn[i],
+      })),
     ];
 
     vocabQuestions.push({
@@ -1106,11 +1142,11 @@ export async function buildCheckpointQuestions(
       type: 'vocab',
       weekNumber: v.weekNumber,
       promptVi: `Trong câu “${v.exampleEn}”, từ/cụm “${v.word}” (${v.ipa}) mang nghĩa nào sau đây?`,
-      promptEn: `In “${v.exampleEn}”, what does “${v.word}” (${v.ipa}) mean (Vietnamese equivalent)?`,
+      promptEn: `Which sentence naturally fits “${v.word}”${v.ipa ? ` (${v.ipa})` : ''} in the blank?`,
       options: seededShuffle(opts, attemptSeed + seedStep * 73),
       correctOptionId: 'ans',
       explanationVi: `Tuần ${v.weekNumber}: “${v.word}” = ${v.meaningVi}${v.exampleVi ? ` · Dịch câu: ${v.exampleVi}` : ''}`,
-      explanationEn: `Week ${v.weekNumber}: “${v.word}” = ${v.meaningVi}`,
+      explanationEn: `Week ${v.weekNumber}: “${v.exampleEn}” (Key phrase: “${v.word}”)`,
     });
   }
 

@@ -206,7 +206,7 @@ const CURATED_WORD_COACHING: Record<string, CuratedCoachingEntry> = {
     ipa: '/lʌv/',
     commonMistake: {
       vi: 'Đọc thành “lớp” (/lɜːp/) hoặc biến âm cuối /v/ thành /p/ hay /f/ không rung.',
-      en: 'Turning /ʌ/ into “o/ơ” or replacing the voiced final /v/ with /p/ or /f/.',
+      en: 'Turning /ʌ/ into “o/uh” or replacing the voiced final /v/ with /p/ or /f/.',
     },
     howToFix: {
       vi: 'Thả lỏng miệng đọc nguyên âm ngắn /ʌ/ (giữa “ă” và “ơ”), rồi răng trên chạm nhẹ môi dưới rung cổ họng tạo /v/.',

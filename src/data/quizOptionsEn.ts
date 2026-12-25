@@ -690,6 +690,11 @@ export const QUIZ_OPTIONS_EN: Record<string, string> = {
   'Hủy bỏ hoàn toàn': 'Cancel completely',
   'Chuyển sang sáng Chủ Nhật tuần sau': 'Move to next Sunday morning',
   'Chuyển vào nhà thi đấu': 'Move indoors to the sports hall',
+  'Đang gọi điện thoại': 'Making a phone call',
+  '1 vé': '1 ticket',
+  '2 vé': '2 tickets',
+  '3 vé': '3 tickets',
+  '4 vé': '4 tickets',
 };
 
 export function getQuizOptionEn(opt: string, explicitEn?: string): string {

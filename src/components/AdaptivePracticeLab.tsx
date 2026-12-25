@@ -35,6 +35,7 @@ import {
 import { LanguageMode, LessonDay } from '../types/curriculum';
 import { LabTabId, LessonDifficultyProfile } from '../utils/levelProfile';
 import { formatPosCompact, resolveVocabPos } from '../utils/vocabPos';
+import { formatSpeakerLabel } from '../utils/speakerLabel';
 import { prefetchSpeech, speakText, stopSpeaking } from '../utils/speech';
 import {
   buildExtendedDiscussion,
@@ -1843,7 +1844,7 @@ export const AdaptivePracticeLab: React.FC<AdaptivePracticeLabProps> = ({
                         </span>
                       </button>
                       <span className="text-xs text-slate-500 dark:text-slate-400">
-                        {turn.speakerLabel}
+                        {formatSpeakerLabel(turn.speakerLabel, languageMode, turn.speaker)}
                       </span>
                     </div>
 

@@ -924,9 +924,42 @@ export const VocabNotebook: React.FC<VocabNotebookProps> = ({
 
                 {recallMode === 'type' && !flipped ? (
                   <div className="w-full max-w-md space-y-3" onClick={(e) => e.stopPropagation()}>
-                    <p className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white leading-snug">
-                      {activeCard.meaningVi}
-                    </p>
+                    {isEn ? (
+                      <div className="space-y-1.5">
+                        <p className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug">
+                          {(() => {
+                            const ex = activeCard.exampleEn?.trim();
+                            if (!ex) return 'Listen and type the word or phrase';
+                            const escaped = activeCard.word
+                              .split('/')[0]
+                              .trim()
+                              .replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                            const masked = escaped
+                              ? ex.replace(new RegExp(escaped, 'i'), '______')
+                              : ex;
+                            return masked !== ex ? `“${masked}”` : 'Listen and type the word or phrase';
+                          })()}
+                        </p>
+                        {srsPeekVi ? (
+                          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                            {activeCard.meaningVi}
+                          </p>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setSrsPeekVi(true)}
+                            className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 hover:text-[#00897B] dark:hover:text-emerald-400 transition-colors"
+                          >
+                            <Eye className="w-3 h-3" />
+                            <span>VI hint</span>
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white leading-snug">
+                        {activeCard.meaningVi}
+                      </p>
+                    )}
                     <div className="flex items-center gap-2">
                       <input
                         type="text"
